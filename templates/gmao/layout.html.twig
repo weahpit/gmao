@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/gmao-module.css') }}">{% endblock %}
+{% block body %}
+<div class="gm-module">
+<header class="gm-header"><div><span class="gm-eyebrow">CITRAC · GMAO</span><h1>{% block gmao_title %}Maintenance{% endblock %}</h1><p>Équipements, interventions et traçabilité opérationnelle</p></div><a class="gm-btn gm-btn-light" href="{{ path('gmao_nouvelle') }}">+ Signaler une demande</a></header>
+<nav class="gm-nav" aria-label="Maintenance">
+{% set onglets = {'gmao_dashboard':'Pilotage','gmao_dossiers':'Dossiers','gmao_equipements':'Équipements','gmao_planning':'Planning','gmao_preventif':'Préventif'} %}
+{% for route, label in onglets %}{% if route in ['gmao_dossiers','gmao_equipements'] or is_granted('ROLE_ADMIN') or is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_PDR') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') %}<a class="{{ app.request.attributes.get('_route') == route ? 'active' : '' }}" href="{{ path(route) }}">{{ label }}</a>{% endif %}{% endfor %}
+{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') %}<a href="{{ path('gmao_reprise') }}">Reprise des fiches / alertes</a>{% endif %}
+</nav>
+{% for type, messages in app.flashes %}{% for message in messages %}<div class="alert alert-{{ type }}" role="status">{{ message }}</div>{% endfor %}{% endfor %}
+{% block gmao_content %}{% endblock %}
+</div>
+{% endblock %}

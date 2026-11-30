@@ -16,6 +16,7 @@ use Symfony\Component\Uid\Uuid;
 class PlanMaintenanceOccurrence
 {
     public const A_FAIRE = 'A_FAIRE';
+    public const PROGRAMME = 'PROGRAMME'; // fiche créée, travaux non encore validés
     public const FAIT    = 'FAIT';
     public const IGNORE  = 'IGNORE';
 

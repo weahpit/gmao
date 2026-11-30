@@ -1,0 +1,6 @@
+{% extends 'gmao/layout.html.twig' %}
+{% block title %}Référentiel des équipements · CITRAC{% endblock %}
+{% block gmao_title %}Référentiel des équipements{% endblock %}
+{% block gmao_content %}
+<section class="gm-card"><form method="get" class="gm-filters"><label>Code ou nom<input name="q" value="{{ q }}"></label><button class="gm-btn">Rechercher</button></form><p>{{ total }} équipement(s) · référentiel existant conservé</p><div class="gm-table-wrap"><table class="gm-table"><thead><tr><th>Code</th><th>Nom</th><th>Modèle</th><th>N° série</th><th>Fiche</th></tr></thead><tbody>{% for e in equipements %}<tr><td>{{ e.code }}</td><td>{{ e.nom }}</td><td>{{ e.modele ?: '—' }}</td><td>{{ e.numeroSerie ?: '—' }}</td><td><a href="{{ path('gmao_equipement',{id:e.id}) }}">Ouvrir →</a></td></tr>{% else %}<tr><td colspan="5">Aucun équipement.</td></tr>{% endfor %}</tbody></table></div><div class="gm-pagination">{% if page>1 %}<a href="{{ path('gmao_equipements',{page:page-1,q:q}) }}">← Précédent</a>{% endif %}<span>Page {{ page }}</span>{% if total>page*25 %}<a href="{{ path('gmao_equipements',{page:page+1,q:q}) }}">Suivant →</a>{% endif %}</div></section>
+{% endblock %}

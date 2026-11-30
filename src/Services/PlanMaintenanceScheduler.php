@@ -57,9 +57,15 @@ class PlanMaintenanceScheduler
         $pas = $this->pasModification($periodicite, $intervalle);
 
         $i = 0;
+        $jourAncre=(int)$cursor->format('j');
+        $moisPas=match($periodicite) { 'MENSUELLE'=>$intervalle, 'TRIMESTRIELLE'=>3*$intervalle, 'SEMESTRIELLE'=>6*$intervalle, 'ANNUELLE'=>12*$intervalle, default=>0 };
         while ($cursor <= $fin && $i < 2000) {
             $dates[] = (clone $cursor);
-            $cursor->modify($pas);
+            if ($moisPas>0) {
+                // 31 janvier => dernier jour de février => 31 mars, sans dérive.
+                $cursor->modify('first day of this month')->modify('+'.$moisPas.' month');
+                $cursor->setDate((int)$cursor->format('Y'),(int)$cursor->format('m'),min($jourAncre,(int)$cursor->format('t')));
+            } else $cursor->modify($pas);
             $i++;
         }
 
@@ -131,50 +137,30 @@ class PlanMaintenanceScheduler
         $jusquAu ??= new \DateTime('today');
         $jusquAu->setTime(23, 59, 59);
 
-        $occurrences = $this->em
-            ->getRepository(PlanMaintenanceOccurrence::class)
-            ->findDues($jusquAu);
-
-        $statutOuvert = $this->trouverStatutOuvert();
-        $compteur = 0;
-
-        foreach ($occurrences as $occ) {
-            $plan = $occ->getPlan();
-            if (!$plan) {
-                continue;
+        $connexion=$this->em->getConnection(); $connexion->beginTransaction();
+        try {
+            // One generation at a time, including simultaneous cron/manual invocation.
+            $connexion->executeStatement('SELECT pg_advisory_xact_lock(611300601)');
+            $occurrences=$this->em->getRepository(PlanMaintenanceOccurrence::class)->findDues($jusquAu);
+            $statutOuvert=$this->trouverStatutOuvert(); $compteur=0;
+            $gestion=new \App\Service\Gmao\GestionDossiers($this->em);
+            foreach ($occurrences as $occ) {
+                $this->em->refresh($occ,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+                if ($occ->getFiche() || $occ->getStatut()!==PlanMaintenanceOccurrence::A_FAIRE) continue;
+                $plan=$occ->getPlan(); if (!$plan || !$plan->isActif()) continue;
+                $fiche=(new FicheIntervention())->setReference($this->genererReference($plan,$occ->getDatePrevue()))->setSujet($this->tronquer((string)$plan->getLibelle(),255))->setDescription('Fiche générée automatiquement : '.$plan->getLibelle().' — échéance '.$occ->getDatePrevue()->format('d/m/Y'))->setCreatedAt(new \DateTimeImmutable())->setCreatedBy($createdBy)->setDateDebutPlanifie(clone $occ->getDatePrevue());
+                if ($plan->getTypeIntervention()) $fiche->setTypeIntervention($plan->getTypeIntervention());
+                if ($plan->getZone()) $fiche->setZone($plan->getZone());
+                if ($plan->getEquipementType()) $fiche->setEquipementType($plan->getEquipementType());
+                if ($statutOuvert) $fiche->setStatut($statutOuvert);
+                $lien=$this->em->getRepository(\App\Entity\Gmao\PlanEquipement::class)->findOneBy(['plan'=>$plan]);
+                if ($lien) $fiche->setEquipement($lien->getEquipement());
+                $this->em->persist($fiche); $d=$gestion->importer($fiche,$createdBy); $d->setType('PREVENTIF');
+                $occ->setFiche($fiche)->setStatut(PlanMaintenanceOccurrence::PROGRAMME)->setDateRealisation(null);
+                $plan->setDerniereGeneration(clone $occ->getDatePrevue()); $compteur++;
             }
-
-            $fiche = new FicheIntervention();
-            $fiche->setReference($this->genererReference($plan, $occ->getDatePrevue()));
-            $fiche->setSujet($this->tronquer(strtoupper((string) $plan->getLibelle()), 255));
-            $fiche->setDescription(
-                'Fiche generee automatiquement par le plan de maintenance preventive "'
-                . $plan->getLibelle() . '" (echeance du '
-                . ($occ->getDatePrevue() ? $occ->getDatePrevue()->format('d/m/Y') : '') . ').'
-            );
-            $fiche->setCreatedAt(new \DateTimeImmutable());
-            $fiche->setCreatedBy($createdBy);
-            $fiche->setDateDebutPlanifie($occ->getDatePrevue() ? (clone $occ->getDatePrevue()) : new \DateTime());
-
-            if ($plan->getTypeIntervention()) { $fiche->setTypeIntervention($plan->getTypeIntervention()); }
-            if ($plan->getZone())            { $fiche->setZone($plan->getZone()); }
-            if ($plan->getEquipementType())  { $fiche->setEquipementType($plan->getEquipementType()); }
-            if ($statutOuvert)               { $fiche->setStatut($statutOuvert); }
-
-            $this->em->persist($fiche);
-
-            $occ->setFiche($fiche);
-            $occ->setStatut(PlanMaintenanceOccurrence::FAIT);
-            $occ->setDateRealisation(new \DateTime());
-
-            $plan->setDerniereGeneration($occ->getDatePrevue() ? (clone $occ->getDatePrevue()) : new \DateTime());
-
-            $compteur++;
-        }
-
-        if ($compteur > 0) {
-            $this->em->flush();
-        }
+            $this->em->flush(); $connexion->commit();
+        } catch (\Throwable $e) { if ($connexion->isTransactionActive()) $connexion->rollBack(); $this->em->clear(); throw $e; }
 
         return $compteur;
     }

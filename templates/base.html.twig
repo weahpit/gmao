@@ -742,13 +742,14 @@
                 </div>
             </div>
         {% endif %}
-        {% if is_granted('ROLE_TECHNICIAN')%}
+        {% if is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_ADMIN') or is_granted('ROLE_PDR') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') %}
             <div class="nav-section">
                 {#<span class="nav-section-title">GMAO</span>#}
                 <!-- Groupe Maintenance avec sous-menu -->
                 {% set maintenanceRoutes = ['work_order', 'app_references', 'preventive'] %}
                 {% set maintenanceActive = app.request.attributes.get('_route') starts with 'work_order'
-                    or app.request.attributes.get('_route') starts with 'preventive' %}
+                    or app.request.attributes.get('_route') starts with 'preventive'
+                    or app.request.attributes.get('_route') starts with 'gmao_' %}
                 <div class="nav-group">
                     <button type="button" class="nav-item has-submenu {{ maintenanceActive ? 'has-active' }}">
                         <i data-lucide="wrench"></i>
@@ -757,14 +758,19 @@
                         <i data-lucide="chevron-down" class="nav-chevron"></i>
                     </button>
                     <div class="nav-submenu">
+                        <a href="{{ path('gmao_dashboard') }}" class="nav-subitem"><span class="nav-label">Pilotage maintenance</span></a>
+                        <a href="{{ path('gmao_dossiers') }}" class="nav-subitem"><span class="nav-label">Dossiers d’intervention</span></a>
+                        <a href="{{ path('gmao_equipements') }}" class="nav-subitem"><span class="nav-label">Équipements et QR</span></a>
+                        <a href="{{ path('gmao_planning') }}" class="nav-subitem"><span class="nav-label">Planning maintenance</span></a>
+                        <a href="{{ path('gmao_preventif') }}" class="nav-subitem"><span class="nav-label">Préventif</span></a>
                         <a href="{{ path('app_maintenance_alerte_anomalie') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'work_order' ? 'active' }}">
                             <span class="nav-label">Signaler Anomalie</span>
                         </a>
                         <a href="{{ path('app_maintenance_fiche_intervention') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'work_order' ? 'active' }}">
                             <span class="nav-label">Fiches d'Intervention</span>
                         </a>
-                        <a href="#" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'work_order' ? 'active' }}">
-                            <span class="nav-label">Ordres de travail</span>
+                        <a href="{{ path('gmao_dossiers') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'gmao_' ? 'active' }}">
+                            <span class="nav-label">Ordres de travail V6</span>
                         </a>
 
                         <a href="{{ path('preventive_plan_maintenance') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'preventive' ? 'active' }}">
@@ -782,6 +788,7 @@
                 </a>
             </div>#}
 
+        <div class="nav-section"><a href="{{ path('gmao_dossiers') }}" class="nav-item"><i data-lucide="wrench"></i><span class="nav-label">Mes demandes maintenance</span></a></div>
         {# ----------------------------- MESSAGERIE ----------------------------- #}
         <div class="nav-section">
             <a href="{{ path('app_chat') }}"
