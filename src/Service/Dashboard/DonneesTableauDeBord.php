@@ -260,7 +260,7 @@ class DonneesTableauDeBord
     public function embauchesDeparts(): array
     {
         $mois = $this->moisRecents(6);
-        $debut = new \DateTimeImmutable('first day of -5 months');
+        $debut = new \DateTimeImmutable('first day of -5 months 00:00:00');
 
         $lignes = $this->em->createQuery(
             'SELECT e.dateEmbauche AS embauche, e.dateSortie AS sortie'
@@ -430,50 +430,32 @@ class DonneesTableauDeBord
         );
     }
 
+    /** Operations PDR reelles, sans melanger les stocks cacao. */
     public function fluxStock(): array
     {
-        if (null !== $this->accesPdr->familleImposee()) {
-            return $this->graphique([], []);
-        }
-
+        if (!$this->accesPdr->peutVoir()) return $this->graphique([], []);
         $semaines = $this->semainesRecentes(6);
-        $premierLundi = array_key_first($semaines);
-        $debut = new \DateTimeImmutable($premierLundi . ' 00:00:00');
-
+        $debut = new \DateTimeImmutable(array_key_first($semaines).' 00:00:00');
+        $fin = new \DateTimeImmutable('tomorrow 00:00:00');
         $entrees = array_fill_keys(array_keys($semaines), 0);
-        $sorties = array_fill_keys(array_keys($semaines), 0);
-
-        $lignesEntrees = $this->em->createQuery(
-            'SELECT s.dateSaisie AS d FROM ' . SaisieStock::class . ' s WHERE s.dateSaisie >= :debut'
-        )->setParameter('debut', $debut)->getArrayResult();
-
-        foreach ($lignesEntrees as $ligne) {
-            $date = $this->enDate($ligne['d'] ?? null);
-            if ($date) {
-                $cle = $this->cleSemaine($date, $debut, $semaines);
-                if ($cle !== null) {
-                    $entrees[$cle]++;
-                }
-            }
+        $sorties = $entrees;
+        $rows = $this->em->createQuery(
+            'SELECT m.date_operation AS operation, m.created_at AS creation, m.type_mvt AS sens, n.libelle AS famille'
+            .' FROM '.MouvementEquipement::class.' m LEFT JOIN m.code_equipement e LEFT JOIN e.nature n'
+            .' WHERE (m.date_operation >= :jour AND m.date_operation < :fin)'
+            .' OR (m.date_operation IS NULL AND m.created_at >= :debut AND m.created_at < :fin)'
+        )->setParameter('jour', $debut)->setParameter('debut', $debut)->setParameter('fin', $fin)->getArrayResult();
+        foreach ($rows as $row) {
+            if (!$this->accesPdr->familleAutorisee($row['famille'] ?? null)) continue;
+            $date = $this->enDate($row['operation'] ?? $row['creation'] ?? null);
+            if (!$date || $date < $debut || $date >= $fin) continue;
+            $key = $this->cleSemaine($date, $debut, $semaines);
+            if ($key === null) continue;
+            if ((string)$row['sens'] === '1') $entrees[$key]++; else $sorties[$key]++;
         }
-
-        $lignesSorties = $this->em->createQuery(
-            'SELECT s.dateSortie AS d FROM ' . SortieStock::class . ' s WHERE s.dateSortie >= :debut'
-        )->setParameter('debut', $debut)->getArrayResult();
-
-        foreach ($lignesSorties as $ligne) {
-            $date = $this->enDate($ligne['d'] ?? null);
-            if ($date) {
-                $cle = $this->cleSemaine($date, $debut, $semaines);
-                if ($cle !== null) {
-                    $sorties[$cle]++;
-                }
-            }
-        }
-
         return $this->graphique(array_values($semaines), [
-            ['nom' => 'Entrees', 'donnees' => array_values($entrees)],
-            ['nom' => 'Sorties', 'donnees' => array_values($sorties)],
+            ['nom'=>'Entrees', 'donnees'=>array_values($entrees)],
+            ['nom'=>'Sorties', 'donnees'=>array_values($sorties)],
         ]);
     }
 
@@ -492,7 +474,7 @@ class DonneesTableauDeBord
     public function dechargementParJour(int $jours = 14): array
     {
         $libelles = $this->joursRecents($jours);
-        $debut = new \DateTimeImmutable(sprintf('-%d days', $jours - 1));
+        $debut = new \DateTimeImmutable(sprintf('-%d days 00:00:00', $jours - 1));
 
         $lignes = $this->em->createQuery(
             'SELECT d.dateDechargement AS jour, SUM(d.poidsNet) AS total'
@@ -968,7 +950,7 @@ class DonneesTableauDeBord
     public function courriersFluxMois(): array
     {
         $mois = $this->moisRecents(6);
-        $debut = new \DateTimeImmutable('first day of -5 months');
+        $debut = new \DateTimeImmutable('first day of -5 months 00:00:00');
 
         $lignes = $this->em->createQuery(
             'SELECT c.dateCourrier AS d, c.sens AS sens FROM ' . Courrier::class . ' c'
@@ -1046,7 +1028,7 @@ class DonneesTableauDeBord
     public function interventionsParMoisType(): array
     {
         $mois = $this->moisRecents(6);
-        $debut = new \DateTimeImmutable('first day of -5 months');
+        $debut = new \DateTimeImmutable('first day of -5 months 00:00:00');
 
         $lignes = $this->em->createQuery(
             'SELECT f.created_at AS d, t.libelle AS type'
@@ -1126,7 +1108,7 @@ class DonneesTableauDeBord
     public function activiteMensuelle(): array
     {
         $mois = $this->moisRecents(6);
-        $debut = new \DateTimeImmutable('first day of -5 months');
+        $debut = new \DateTimeImmutable('first day of -5 months 00:00:00');
 
         $courriers = array_fill_keys(array_keys($mois), 0);
         $bons = array_fill_keys(array_keys($mois), 0);
@@ -1677,7 +1659,7 @@ class DonneesTableauDeBord
     public function visitesMedicalesParMois(): array
     {
         $mois = $this->moisRecents(6);
-        $debut = new \DateTimeImmutable('first day of -5 months');
+        $debut = new \DateTimeImmutable('first day of -5 months 00:00:00');
 
         $lignes = $this->em->createQuery(
             'SELECT v.date AS d FROM ' . VisiteMedicale::class . ' v WHERE v.date >= :debut'

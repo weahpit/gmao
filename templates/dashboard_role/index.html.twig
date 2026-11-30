@@ -398,33 +398,11 @@
     </div>
 </div>
 
-<script>
-(function () {
-    var graphiques = {{ graphiques|json_encode|raw }};
+<div id="tdb-graphiques-donnees" hidden data-graphiques="{{ graphiques|json_encode|e('html_attr') }}"></div>
 
-    function dessiner() {
-        if (typeof ApexCharts === 'undefined') {
-            document.querySelectorAll('.tdb-chart').forEach(function (element) {
-                element.innerHTML = '<div class="tdb-error">Graphiques indisponibles : la bibliotheque de graphiques est indisponible.</div>';
-            });
-            return;
-        }
+{% endblock %}
 
-        Object.keys(graphiques || {}).forEach(function (identifiant) {
-            var element = document.getElementById(identifiant);
-            if (!element) {
-                return;
-            }
-            element.innerHTML = '';
-            new ApexCharts(element, graphiques[identifiant]).render();
-        });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', dessiner);
-    } else {
-        dessiner();
-    }
-})();
-</script>
+{% block javascripts %}
+{{ parent() }}
+<script src="{{ asset('js/citrac/tableau-de-bord-v58.js') }}?v=58" defer></script>
 {% endblock %}

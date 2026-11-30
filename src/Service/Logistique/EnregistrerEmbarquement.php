@@ -17,7 +17,13 @@ final class EnregistrerEmbarquement
     /** Creation/edition atomique : stock, TC, formules, dossier et liste de documents. */
     public function enregistrer(array $donnees, array $conteneurs, array $formules, string $auteur, ?Dossier $dossier = null): Dossier
     {
+        foreach (['numero_ot','booking','port_embarquement','numero_bl','rapport_empotage','contrat_africao','port_destination'] as $cle) {
+            if (isset($donnees[$cle]) && is_string($donnees[$cle])) $donnees[$cle] = mb_strtoupper($donnees[$cle], 'UTF-8');
+        }
         foreach ($conteneurs as &$tc) {
+            if (is_array($tc)) foreach (['tc','plomb'] as $cle) {
+                if (isset($tc[$cle]) && is_string($tc[$cle])) $tc[$cle] = mb_strtoupper($tc[$cle], 'UTF-8');
+            }
             if (is_array($tc) && is_array($tc['lots'] ?? null)) foreach ($tc['lots'] as &$l) if (is_array($l)) $l['id'] = strtolower((string) ($l['id'] ?? ''));
             unset($l);
         }
@@ -142,6 +148,7 @@ final class EnregistrerEmbarquement
                 $snapshot[] = ['tc' => $numeroTc, 'typeTc' => $tc['typeTc'], 'plomb' => mb_substr(trim((string) ($tc['plomb'] ?? '')), 0, 100), 'vrac' => (bool) ($tc['vrac'] ?? false), 'lots' => $lignes];
                 $total += $net;
             }
+            $formules = ReglesCvs::repartirPoids($formules, $total);
             $this->cvs->affecter($dossier, $formules, $total);
             $dossier->setTonnage($total / 1000)->setNbTc(count($snapshot));
             foreach (['date_ot'=>'setDateOt', 'date_bl'=>'setDateBl', 'date_empotage' => 'setDateEmpotage', 'date_relevage' => 'setDateRelevage', 'date_embarquement' => 'setDateEmbarquement', 'eta' => 'setEta', 'date_remise' => 'setRemiseDoc'] as $cle => $methode) {

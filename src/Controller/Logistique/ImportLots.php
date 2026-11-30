@@ -38,7 +38,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/logistique/ProductionLots/Import')]
 final class ImportLots extends AbstractController
 {
-    private const MAX_LIGNES = 500;
+    private const MAX_LIGNES = 5000;
 
     /** Libelles acceptes pour chaque colonne du fichier (normalises). */
     private const COLONNES = [
@@ -122,10 +122,24 @@ final class ImportLots extends AbstractController
             return $this->page([sprintf('Le fichier contient %d lignes : limitez l\'import à %d lignes par fichier.', count($lignes), self::MAX_LIGNES)], 400, $fichier->getClientOriginalName());
         }
 
+        // Budget borne pour 5 000 lignes ; les limites du serveur web restent applicables.
+        if (function_exists('set_time_limit') && PHP_SAPI !== 'cli') set_time_limit(300);
+
         $proprietaires = $this->indexer($this->proprietaires->findBy([], ['denomination' => 'ASC']), static fn (Proprietaire $p): string => (string) $p->getDenomination());
         $produits = $this->indexer($this->produits->findBy([], ['libelle' => 'ASC']), static fn (Produit $p): string => (string) $p->getLibelle());
         $magasins = $this->indexer($this->magasins->findBy([], ['libelle' => 'ASC']), static fn (Magasin $m): string => (string) $m->getLibelle());
 
+        $numerosImport = [];
+        foreach ($lignes as $ligne) {
+            $n = mb_strtoupper($this->valeur($ligne, $colonnes, 'numero_lot'));
+            if ($n !== '') $numerosImport[$n] = true;
+        }
+        $existants = [];
+        foreach (array_chunk(array_keys($numerosImport), 500) as $bloc) {
+            $rows = $this->em->createQuery('SELECT l.numero_lot AS numero FROM '.Lot::class.' l WHERE UPPER(l.numero_lot) IN (:numeros)')
+                ->setParameter('numeros', $bloc)->getArrayResult();
+            foreach ($rows as $row) $existants[mb_strtoupper((string)$row['numero'])] = true;
+        }
         $rapport = [];
         $dejaVus = [];
         $compteurs = ['crees' => 0, 'existants' => 0, 'doublons' => 0, 'rejetes' => 0];
@@ -153,7 +167,7 @@ final class ImportLots extends AbstractController
             }
             $dejaVus[$numero] = $numeroLigne;
 
-            if ($this->lots->numeroDejaUtilise($numero)) {
+            if (isset($existants[$numero])) {
                 $rapport[] = ['ligne' => $numeroLigne, 'numero' => $numero, 'statut' => 'existant', 'message' => 'Ce numéro de lot existe déjà en base : aucun écrasement, ligne ignorée.'];
                 ++$compteurs['existants'];
 
@@ -210,6 +224,8 @@ final class ImportLots extends AbstractController
 
             $rapport[] = ['ligne' => $numeroLigne, 'numero' => $numero, 'statut' => 'cree', 'message' => 'Lot créé.'];
             ++$compteurs['crees'];
+            // Evite de conserver 5 000 nouveaux lots dans l'UnitOfWork.
+            if ($resultat['lot'] instanceof Lot) $this->em->detach($resultat['lot']);
         }
 
         if ($compteurs['crees'] > 0) {

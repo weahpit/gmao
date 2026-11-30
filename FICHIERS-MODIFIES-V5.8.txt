@@ -1,0 +1,29 @@
+Base : dernier CitracGmao.zip fourni pour cette demande.
+Tous ses fichiers conserves.
+
+AJOUT    LISEZ-MOI-V5.8.md
+AJOUT    public/css/citrac/majuscules-v58.css
+AJOUT    public/js/citrac/ajax-v5.js
+AJOUT    public/js/citrac/cv-rapide-v5.js
+AJOUT    public/js/citrac/majuscules-v58.js
+AJOUT    public/js/citrac/operations-logistiques.js
+AJOUT    public/js/citrac/tableau-de-bord-v58.js
+MODIFIE  src/Controller/Logistique/AjoutRapideExportController.php
+MODIFIE  src/Controller/Logistique/CvRapideController.php
+MODIFIE  src/Controller/Logistique/ImportLots.php
+MODIFIE  src/Controller/Logistique/OperationsLogistiquesController.php
+AJOUT    src/Migrations/Version20261130090000.php
+MODIFIE  src/Service/Dashboard/DonneesTableauDeBord.php
+MODIFIE  src/Service/Dashboard/OptionsGraphique.php
+MODIFIE  src/Service/Logistique/EnregistrerEmbarquement.php
+MODIFIE  src/Service/Logistique/IndicateursDossier.php
+MODIFIE  src/Service/Logistique/ReglesCvs.php
+MODIFIE  templates/dashboard_role/index.html.twig
+MODIFIE  templates/logistique/embarquement/index.html.twig
+MODIFIE  templates/logistique/embarquement/liste.html.twig
+MODIFIE  templates/logistique/gestion/cvs_formules.html.twig
+MODIFIE  templates/logistique/gestion/modeles.html.twig
+MODIFIE  templates/logistique/gestion/suivi.html.twig
+MODIFIE  templates/logistique/lots/import.html.twig
+MODIFIE  templates/saisie_stock/index.html.twig
+AJOUT    tests/Logistique/ReglesCvsV58Test.php

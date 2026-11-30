@@ -16,7 +16,7 @@ final class IndicateursDossier
         return ['pourcentage'=>$total ? (int) floor(min($realise,$total)*100/$total):0,'total'=>$total,'realise'=>$realise,'jours'=>$jours,'depasse'=>$jours!==null&&$jours>5,'incoherent'=>$incoherent];
     }
     public function pourDossiers(array $dossiers): array {
-        if(!$dossiers)return []; $ids=array_map(static fn($d)=>$d->getId(),$dossiers);
+        if(!$dossiers)return []; $ids=array_map(static fn($d)=>(string)$d->getId(),$dossiers);
         $rows=$this->em->createQueryBuilder()->select('IDENTITY(doc.code_dossier) AS dossier','COUNT(doc.id) AS total','SUM(CASE WHEN doc.transmisLe IS NOT NULL THEN 1 ELSE 0 END) AS transmis')->from(DocsDossier::class,'doc')->where('doc.code_dossier IN (:ids)')->setParameter('ids',$ids)->groupBy('doc.code_dossier')->getQuery()->getArrayResult();
         $docs=[];foreach($rows as $row)$docs[(string)$row['dossier']]=$row;
         $out=[];foreach($dossiers as $d){$row=$docs[(string)$d->getId()]??['total'=>0,'transmis'=>0];

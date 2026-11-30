@@ -45,10 +45,10 @@
 <p>Chaque formule appartient à un CV d’exécution. Plusieurs formules du même CV de déblocage peuvent couvrir le dossier.</p>
 <button type="button" class="exp-btn" data-cv-type="deblocage">+ CV de déblocage</button> <button type="button" class="exp-btn" data-cv-type="execution">+ CV d’exécution</button> <button type="button" class="exp-btn" data-cv-type="formule">+ Créer une formule</button>
 <a class="exp-btn" href="{{ path('logistique_cvs_formules') }}" target="_blank" rel="noopener">Gérer les CV et charger les formules</a>
-<div class="exp-scroll"><table class="exp-table" data-pagination="off"><thead><tr><th>Formule / CV</th><th>Poids affecté (kg)</th><th>Action</th></tr></thead><tbody id="export-formules"></tbody></table></div>
+<div class="exp-scroll"><table class="exp-table" data-pagination="off"><thead><tr><th>Formule / CV</th><th>Poids net des TC / répartition (kg)</th><th>Action</th></tr></thead><tbody id="export-formules"></tbody></table></div>
 <button type="button" id="export-add-formule" class="exp-btn">+ Ajouter une autre formule</button>
-<div class="exp-totals" aria-live="polite"><span>TC : <output id="export-total">0,000</output> kg</span><span>Formules : <output id="export-couvert">0,000</output> kg</span><span id="export-ecart"></span></div>
-<template id="export-formule-options"><option value="">Sélectionnez une formule</option>{% for f in formules %}<option value="{{ f.id }}" data-volume="{{ f.volume }}" data-proprietaire="{{ f.execution.codeCvDeblocage.codeProprietaire.id }}">{{ f.numero }} — {{ f.execution.numeroCvExecution }} / {{ f.execution.codeCvDeblocage.numeroCv }} — {{ f.volume }} kg</option>{% endfor %}</template>
+<p class="exp-note">Une seule formule : poids net total des conteneurs calculé automatiquement. Plusieurs formules : répartissez ce total entre elles, sans dépassement ni écart. Aucun volume initial n’est demandé à la création.</p><div class="exp-totals" aria-live="polite"><span>TC : <output id="export-total">0,000</output> kg</span><span>Formules : <output id="export-couvert">0,000</output> kg</span><span id="export-ecart"></span></div>
+<template id="export-formule-options"><option value="">Sélectionnez une formule</option>{% for f in formules %}<option value="{{ f.id }}" data-volume="{{ f.volume }}" data-proprietaire="{{ f.execution.codeCvDeblocage.codeProprietaire.id }}">{{ f.numero }} — {{ f.execution.numeroCvExecution }} / {{ f.execution.codeCvDeblocage.numeroCv }}</option>{% endfor %}</template>
 <textarea id="export-affectations-initiales" class="exp-hide">{{ affectations|json_encode }}</textarea>
 <textarea id="export-reservations-originales" class="exp-hide">{{ reservationsOriginales|json_encode }}</textarea>
 <textarea id="export-lots" class="exp-hide">{{ lotsDonnees|json_encode }}</textarea>
@@ -74,4 +74,6 @@
 <p id="export-erreur" class="exp-error" role="alert"></p><button class="exp-btn exp-btn-primary" id="export-enregistrer" type="submit">Enregistrer le dossier et ouvrir le suivi documentaire</button>
 {% include 'logistique/gestion/_ajout_rapide.html.twig' %}{% include 'logistique/gestion/_cv_rapide.html.twig' %}</fieldset></form></div>
 {% endblock %}
-{% block javascripts %}<script src="{{ asset('js/citrac/ajout-rapide-export.js') }}" defer></script><script src="{{ asset('js/citrac/operations-logistiques.js') }}" defer></script><script src="{{ asset('js/citrac/cv-rapide-v5.js') }}" defer></script><script src="{{ asset('js/citrac/embarquement-ajax.js') }}?v=57" defer></script>{% endblock %}
+{% block javascripts %}<script src="{{ asset('js/citrac/majuscules-v58.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/ajout-rapide-export.js') }}" defer></script><script src="{{ asset('js/citrac/operations-logistiques.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/cv-rapide-v5.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/embarquement-ajax.js') }}?v=58" defer></script>{% endblock %}
+
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/majuscules-v58.css') }}">{% endblock %}
