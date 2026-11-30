@@ -40,6 +40,7 @@ final class SupervisionController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly StockInitialService $stockInitial,
         private readonly StockCacaoJourService $stockCacaoJour,
+        private readonly \App\Service\Dashboard\SupervisionV59 $supervisionV59,
     ) {}
 
     #[Route('', name: 'app_supervision', methods: ['GET', 'POST'])]
@@ -62,7 +63,7 @@ final class SupervisionController extends AbstractController
             return $this->render('supervision/pin.html.twig', ['erreur' => $erreur]);
         }
 
-        return $this->render('supervision/index.html.twig', [
+        return $this->render('supervision/index_v591.html.twig', [
             'donnees' => $this->collecter($request),
         ]);
     }
@@ -104,7 +105,7 @@ final class SupervisionController extends AbstractController
             'gmao'      => $this->gmao(),
             'stock'     => $this->stock(),
             'cacao'     => $this->cacao(),
-            'cacaoJour' => $this->cacaoJour($jours, $mode),
+            'pilotage' => $this->supervisionV59->collecter(),
             'courrier'  => $this->courrier(),
             'achats'    => $this->achats(),
             'embarqu'   => $this->embarquement(),
@@ -165,42 +166,16 @@ final class SupervisionController extends AbstractController
         ]);
     }
 
+    /** PDR réel : ne pas lire les entités de déchets/refontes sous un libellé PDR. */
     private function stock(): array
     {
         return $this->auCasOu(function (): array {
-            $saisies = $this->em->getRepository(SaisieStock::class);
-            $sorties = $this->em->getRepository(SortieStock::class);
-
-            $entrees = (float) $saisies->createQueryBuilder('s')
-                ->select('coalesce(sum(s.quantite), 0)')->getQuery()->getSingleScalarResult();
-            $sortieQte = (float) $sorties->createQueryBuilder('s')
-                ->select('coalesce(sum(s.quantite), 0)')
-                ->where('s.statut <> :a')->setParameter('a', SortieStock::STATUT_ANNULE)
-                ->getQuery()->getSingleScalarResult();
-            $enAttente = (int) $sorties->count(['statut' => SortieStock::STATUT_EN_ATTENTE]);
-
-            // Cinq rubriques les plus mouvementees (entrees).
-            $parRubrique = [];
-            try {
-                $rows = $saisies->createQueryBuilder('s')
-                    ->select('s.rubrique AS rubrique', 'sum(s.quantite) AS qte')
-                    ->groupBy('s.rubrique')
-                    ->orderBy('qte', 'DESC')
-                    ->setMaxResults(6)
-                    ->getQuery()->getArrayResult();
-                foreach ($rows as $r) {
-                    $parRubrique[mb_strtoupper((string) $r['rubrique'])] = round((float) $r['qte'], 2);
-                }
-            } catch (\Throwable) {
-            }
-
-            return [
-                'entrees'     => round($entrees, 2),
-                'sorties'     => round($sortieQte, 2),
-                'enAttente'   => $enAttente,
-                'parRubrique' => $parRubrique,
-            ];
-        }, ['entrees' => 0, 'sorties' => 0, 'enAttente' => 0, 'parRubrique' => []]);
+            $rows=$this->em->createQuery('SELECT m.type_mvt AS sens, n.libelle AS rubrique, SUM(COALESCE(m.qte,0)) AS qte FROM \App\Entity\MouvementEquipement m LEFT JOIN m.code_equipement e LEFT JOIN e.nature n GROUP BY m.type_mvt, n.libelle')->getArrayResult();
+            $entrees=0.0;$sorties=0.0;$parRubrique=[];
+            foreach($rows as $r){if((string)$r['sens']==='1'){$entrees+=(float)$r['qte'];$lib=trim((string)($r['rubrique']??''))?:'Non classée';$parRubrique[$lib]=($parRubrique[$lib]??0)+(float)$r['qte'];}else{$sorties+=(float)$r['qte'];}}
+            arsort($parRubrique);
+            return ['entrees'=>round($entrees,2),'sorties'=>round($sorties,2),'parRubrique'=>array_slice($parRubrique,0,6,true),'enAttente'=>(int)$this->em->getRepository(\App\Entity\BonSortie::class)->count(['statut'=>\App\Entity\BonSortie::STATUT_EN_ATTENTE])];
+        },['entrees'=>0,'sorties'=>0,'parRubrique'=>[],'enAttente'=>0]);
     }
 
     /** Stocks cacao : stock final par rubrique (initialisation + mouvements). */

@@ -1,0 +1,23 @@
+/* V5.9.1 — surcouche ciblée, non destructive, cacao très clair. */
+.ot-fiche .ot-hero {
+ background:linear-gradient(135deg,#fbf7f2 0%,#f3e8dc 100%) !important;
+ color:#59402f !important;
+ border:1px solid #e5d4c1 !important;
+ box-shadow:0 8px 22px rgba(107,77,49,.07) !important;
+}
+.ot-fiche .ot-hero::before,.ot-fiche .ot-hero::after { background:none !important; opacity:0 !important; }
+.ot-fiche .ot-hero h1,.ot-fiche .ot-hero .val { color:#59402f !important; }
+.ot-fiche .ot-hero .ot-eyebrow,.ot-fiche .ot-hero .ot-sub,
+.ot-fiche .ot-hero .lbl,.ot-fiche .ot-hero small,
+.ot-fiche .ot-hero .ot-kpi-note,.ot-fiche .ot-hero .ot-progress-label { color:#765c46 !important; }
+.ot-fiche .ot-hero .ot-kpi { background:rgba(255,255,255,.72) !important; border:1px solid #e9dccc !important; }
+.ot-fiche .ot-hero .ot-kpi-alert { color:#a93d33 !important; }
+.ot-fiche .ot-hero .ot-progress { background:#e8d7c4 !important; }
+.ot-fiche .ot-hero .ot-progress span { background:#ad8761 !important; }
+.ot-fiche .ot-hero .ot-hero-actions a { background:#fffaf5 !important; color:#6c4c33 !important; border:1px solid #dcc5ad !important; }
+.ot-fiche .ot-hero .ot-hero-actions a.primaire { background:#ebd8c3 !important; color:#59402f !important; }
+.ot-fiche .ot-hero .ot-hero-actions a:hover { background:#e5ccb2 !important; }
+.ot-fiche .ot-hero .ot-badge { background:#f5ede4 !important; color:#765c46 !important; border:1px solid #dfcbb5 !important; }
+.ot-fiche .ot-hero .ot-badge.ok { background:#e9f1e7 !important; color:#466345 !important; }
+.ot-fiche .ot-hero .ot-badge.encours { background:#f6e8cd !important; color:#89622f !important; }
+.ot-container-index { display:inline-flex; align-items:center; justify-content:center; min-width:38px; padding:6px 10px; margin-right:12px; background:#f0e2d2; color:#68482f; border-radius:8px; font-size:1.5rem; font-weight:900; vertical-align:middle; }

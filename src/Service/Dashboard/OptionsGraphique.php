@@ -118,6 +118,9 @@ final class OptionsGraphique
         $series = $donnees['series'] ?? [];
 
         $palette = self::palette($teinte, max(4, count($series) + 1));
+        // Entrée = violet ; sortie = rouge, indépendamment de la teinte de la carte.
+        if (($gadget['code'] ?? '') === 'pdr_flux') $palette = ['#8b5cf6', '#dc2626'];
+        if (($gadget['code'] ?? '') === 'dg_activite') $palette = ['#3b82f6','#14b8a6','#f59e0b','#8b5cf6','#84cc16','#dc2626','#06b6d4','#d946ef'];
 
         $base = [
             'chart' => [

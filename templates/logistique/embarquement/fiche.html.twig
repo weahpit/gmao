@@ -1,6 +1,11 @@
 {% extends 'base.html.twig' %}
 {% block title %}Fiche dossier {{ dossier.numeroOt }} — CITRAC{% endblock %}
 
+{% block stylesheets %}
+{{ parent() }}
+<link rel="stylesheet" href="{{ asset('css/citrac/fiche-dossier-v591.css') }}?v=591">
+{% endblock %}
+
 {% block body %}
 <link rel="stylesheet" href="{{ asset('css/citrac/evolutions-v5.css') }}">
 
@@ -159,9 +164,10 @@
                     <tbody>
                     {% if suivi %}
                         {% for tc in suivi.conteneurs %}
+                            {% set indexConteneur = loop.index %}
                             {% for l in tc.lots %}
                                 <tr>
-                                    <td><strong>{{ tc.tc ?: 'Non renseigné' }}</strong><span class="ot-table-sub">{{ tc.typeTc }}{{ tc.vrac|default(false) ? ' · Vrac' : '' }}{{ tc.plomb ? ' · plomb ' ~ tc.plomb : '' }}</span></td>
+                                    <td>{% if loop.first %}<span class="ot-container-index">{{ indexConteneur }}</span>{% endif %}<strong>{{ tc.tc ?: 'Non renseigné' }}</strong><span class="ot-table-sub">{{ tc.typeTc }}{{ tc.vrac|default(false) ? ' · Vrac' : '' }}{{ tc.plomb ? ' · plomb ' ~ tc.plomb : '' }}</span></td>
                                     <td>{{ l.numero }}</td>
                                     <td class="num">{{ l.nbCartons }}</td>
                                     <td class="num">{{ l.qteExporter is not null ? l.qteExporter|number_format(3, ',', ' ') : '—' }}</td>
