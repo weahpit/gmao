@@ -98,21 +98,42 @@ final class ReglesCvs
         });
     }
 
-    public function creerFormule(CvExecution $execution, string $numero, mixed $volume, ?array $fichier = null): FormuleExport
+    /** Le volume d'une formule est derive de son chargement, jamais saisi a la creation. */
+    public function creerFormule(CvExecution $execution, string $numero, ?array $fichier = null): FormuleExport
     {
         $numero = $this->numero($numero, 60);
         if (!$execution->getCodeCvDeblocage()?->getCodeProprietaire()) throw new \InvalidArgumentException('Le CV d’execution doit etre lie a un deblocage avec proprietaire.');
-        $kg = self::grammes($volume);
-        if ($kg <= 0) throw new \InvalidArgumentException('Le volume de la formule doit etre positif.');
-        return $this->em->wrapInTransaction(function () use ($execution, $numero, $kg, $fichier): FormuleExport {
+        return $this->em->wrapInTransaction(function () use ($execution, $numero, $fichier): FormuleExport {
             $this->em->refresh($execution, LockMode::PESSIMISTIC_WRITE);
-            if ($kg > self::grammes(max(0, $this->bilanExecution($execution)['restant']))) throw new \InvalidArgumentException('La formule depasse le volume du contrat d’execution restant.');
-            if ($this->em->getRepository(FormuleExport::class)->findOneBy(['numero' => $numero])) throw new \InvalidArgumentException('Numero de formule deja utilise.');
-            $f = (new FormuleExport())->setExecution($execution)->setNumero($numero)->setVolume(self::kilos($kg));
+            if ($this->em->getRepository(FormuleExport::class)->findOneBy(['numero'=>$numero])) throw new \InvalidArgumentException('Numero de formule deja utilise.');
+            $f = (new FormuleExport())->setExecution($execution)->setNumero($numero)->setVolume('0.000')->setUtilise('0.000');
             if ($fichier) $f->setFichier($fichier['fichier'])->setNomOriginal($fichier['nom']);
             $this->em->persist($f);
             return $f;
         });
+    }
+
+    /** Une formule : total automatique. Plusieurs : repartition, somme exactement egale au net TC. */
+    public static function repartirPoids(array $affectations, int $poidsGrammes): array
+    {
+        if ($poidsGrammes < 0) throw new \InvalidArgumentException('Poids negatif interdit.');
+        foreach ($affectations as $a) if (!is_array($a)) throw new \InvalidArgumentException('Formule invalide.');
+        $affectations = array_values(array_filter($affectations, static fn(array $a): bool => trim((string)($a['id'] ?? '')) !== '' || trim((string)($a['volume'] ?? '')) !== ''));
+        if (!$affectations) return [];
+        if (count($affectations) === 1 || $poidsGrammes === 0) {
+            foreach ($affectations as &$a) $a['volume'] = self::kilos($poidsGrammes);
+            unset($a);
+        } else {
+            $somme = 0;
+            foreach ($affectations as &$a) {
+                $g = self::grammes(($a['volume'] ?? '') === '' ? 0 : $a['volume']);
+                $somme += $g;
+                $a['volume'] = self::kilos($g);
+            }
+            unset($a);
+            if ($somme !== $poidsGrammes) throw new \InvalidArgumentException('La repartition entre formules doit totaliser exactement le poids net des conteneurs : '.self::kilos($poidsGrammes).' kg.');
+        }
+        return $affectations;
     }
 
     /** Saisie progressive : couverture partielle autorisee, plafonds toujours controles. */
@@ -120,6 +141,7 @@ final class ReglesCvs
     {
         if (!$this->em->getConnection()->isTransactionActive()) throw new \LogicException('Affectation hors transaction.');
         if ($poidsGrammes < 0) throw new \InvalidArgumentException('Poids negatif interdit.');
+        $affectations = self::repartirPoids($affectations, $poidsGrammes);
         $fichiers = $dossier->getId() ? $this->em->getRepository(FormuleExport::class)->findBy(['dossier' => $dossier]) : [];
         $choisies = [];
         foreach ($affectations as $a) {
@@ -150,7 +172,6 @@ final class ReglesCvs
             $f = $a['formule'];
             $this->em->refresh($f, LockMode::PESSIMISTIC_WRITE);
             if ($f->getDossier() && (string) $f->getDossier()->getId() !== (string) $dossier->getId()) throw new \InvalidArgumentException('Une formule est deja affectee a un autre dossier.');
-            if ($a['kg'] > self::grammes($f->getVolume())) throw new \InvalidArgumentException('Volume superieur a celui de la formule ' . $f->getNumero());
             $e = $f->getExecution(); $deb = $e->getCodeCvDeblocage();
             if (!$deb || (string) $deb->getCodeProprietaire()?->getId() !== (string) $dossier->getProprietaire()?->getId()) throw new \InvalidArgumentException('Le proprietaire du dossier et celui des CV doivent correspondre.');
             // Un dossier reste sur un seul CV deblocage ; plusieurs executions sont possibles.
@@ -164,8 +185,8 @@ final class ReglesCvs
             $reste = self::grammes(max(0, $this->bilanExecution($e)['restant'])) + ($ancien[$id] ?? 0);
             if (($nouveau[$id] ?? 0) > $reste) throw new \InvalidArgumentException('Contrat ' . $e->getNumeroCvExecution() . ' insuffisant : ' . self::kilos($reste) . ' kg disponibles.');
         }
-        foreach ($fichiers as $f) $f->setDossier(null)->setUtilise('0.000');
-        foreach ($choisies as $a) $a['formule']->setDossier($dossier)->setUtilise(self::kilos($a['imputation']));
+        foreach ($fichiers as $f) $f->setDossier(null)->setVolume('0.000')->setUtilise('0.000');
+        foreach ($choisies as $a) $a['formule']->setDossier($dossier)->setVolume(self::kilos($a['imputation']))->setUtilise(self::kilos($a['imputation']));
         $dossier->setCvDeblocage($deblocageId)->setCvExecution($nouveau ? (string) array_key_first($nouveau) : null)->setFormule($choisies !== []);
     }
 
@@ -178,7 +199,7 @@ final class ReglesCvs
 
     private function periode(?string $v): ?string
     {
-        $v = trim((string) $v);
+        $v = mb_strtoupper(trim((string) $v), 'UTF-8');
         if (mb_strlen($v) > 100) throw new \InvalidArgumentException('Période : 100 caractères maximum.');
         return $v !== '' ? $v : null;
     }

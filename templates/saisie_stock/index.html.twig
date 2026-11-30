@@ -166,7 +166,7 @@
             </small>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+            <table data-pagination="off" class="table table-sm align-middle mb-0">
                 <thead>
                 <tr>
                     {% set th = 'background: #547cd3;color: white' %}
@@ -246,7 +246,7 @@
                                             {{ qteEntrees|number_format(2, ',', ' ') }} {{ unite }}
                                         </span>
                                     </div>
-                                    <table class="ss-natures-table">
+                                    <table data-pagination="off" class="ss-natures-table">
                                         <thead>
                                         <tr>
                                             <th>Nature</th>
@@ -337,7 +337,7 @@
     <div class="ss-section-title">Entrées de stock (saisies)</div>
     <div class="ss-table">
         <div class="table-responsive">
-            <table class="table align-middle">
+            <table data-pagination="off" class="table align-middle">
                 <thead>
                     <tr>
                         <th>Date saisie</th>
@@ -393,7 +393,7 @@
     <div class="ss-section-title">Sorties de stock</div>
     <div class="ss-table">
         <div class="table-responsive">
-            <table class="table align-middle">
+            <table data-pagination="off" class="table align-middle">
                 <thead>
                     <tr>
                         <th>Date sortie</th>

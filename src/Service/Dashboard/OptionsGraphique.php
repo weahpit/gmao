@@ -184,7 +184,10 @@ final class OptionsGraphique
         }
 
         $options = array_merge($base, [
-            'series' => $series,
+            'series' => array_map(static fn(array $serie): array => [
+                'name' => (string)($serie['nom'] ?? $serie['name'] ?? ''),
+                'data' => array_map(static fn($value): float => is_numeric($value) ? (float)$value : 0.0, $serie['donnees'] ?? $serie['data'] ?? []),
+            ], $series),
             'xaxis' => [
                 'categories' => $categories,
                 'labels' => [

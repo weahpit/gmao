@@ -1,0 +1,86 @@
+/* Initialisation tardive : les bibliotheques du gabarit de base sont deja chargees.
+   Repli SVG autonome si le CDN ApexCharts est inaccessible. Aucune donnee injectee en HTML. */
+(() => {
+    'use strict';
+    const node = document.getElementById('tdb-graphiques-donnees');
+    if (!node) return;
+    let graphs;
+    try { graphs = JSON.parse(node.dataset.graphiques || '{}'); }
+    catch { node.hidden = false; node.textContent = 'Données des graphiques illisibles.'; return; }
+    const ns = 'http://www.w3.org/2000/svg';
+    const svgElement = (tag, attrs, text) => {
+        const el = document.createElementNS(ns, tag);
+        Object.entries(attrs || {}).forEach(([key,value]) => el.setAttribute(key, String(value)));
+        if (text !== undefined) el.textContent = String(text);
+        return el;
+    };
+    function nativeChart(host, options) {
+        host.replaceChildren();
+        const rawSeries = options.series || [];
+        const series = rawSeries.length && rawSeries.every(v=>typeof v==='number') ? [{name:'Total',data:rawSeries}] : rawSeries;
+        const categories = options.xaxis?.categories || options.labels || [];
+        if (!series.length || !categories.length || !series.some(s => Array.isArray(s.data))) {
+            const message = document.createElement('p');
+            message.className = 'tdb-note'; message.textContent = 'Aucune donnée pour cette période.';
+            host.append(message); return;
+        }
+        const colors = options.colors?.length ? options.colors : ['#54756b','#b39674','#5c7892'];
+        const width = Math.max(560, categories.length * 54), height = 330;
+        const left = 70, right = 20, top = 18, bottom = 105;
+        const plotW = width-left-right, plotH = height-top-bottom;
+        const numbers = series.flatMap(s => s.data.map(v => Number(v) || 0));
+        const maximum = Math.max(1, ...numbers) * 1.08;
+        const step = plotW/categories.length;
+        const x = i => left + step*(i+.5);
+        const y = value => top+plotH-(Math.max(0,Number(value)||0)/maximum)*plotH;
+        const svg = svgElement('svg', {viewBox:`0 0 ${width} ${height}`,width,height,role:'img','aria-label':host.closest('.tdb-card')?.querySelector('h2')?.textContent || 'Graphique'});
+        svg.style.maxWidth = 'none';svg.style.display='block';
+        const wrapper = document.createElement('div');wrapper.style.overflowX='auto';wrapper.append(svg);
+        const formatter = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
+        for (let i=0;i<=4;i++) {
+            const value=maximum*i/4, yy=y(value);
+            svg.append(svgElement('line',{x1:left,y1:yy,x2:width-right,y2:yy,stroke:'#e1e7e4'}));
+            svg.append(svgElement('text',{x:left-8,y:yy+4,'text-anchor':'end','font-size':10,fill:'#5b6460'},formatter.format(value)));
+        }
+        categories.forEach((category,i)=>svg.append(svgElement('text',{x:x(i),y:top+plotH+15,transform:`rotate(35 ${x(i)} ${top+plotH+15})`,'font-size':11,fill:'#4b5550'},category)));
+        const bars = ['bar','donut','pie'].includes(options.chart?.type);
+        series.forEach((serie,si)=>{
+            const color=colors[si%colors.length];
+            if (bars) {
+                const barW=Math.max(2,step*.75/series.length);
+                serie.data.forEach((value,i)=>{
+                    const yy=y(value),bar=svgElement('rect',{x:left+step*i+step*.125+si*barW,y:yy,width:barW-1,height:top+plotH-yy,fill:color,rx:2});
+                    bar.append(svgElement('title',{},`${categories[i]} — ${serie.name}: ${formatter.format(Number(value)||0)}`));svg.append(bar);
+                });
+            } else {
+                svg.append(svgElement('polyline',{points:serie.data.map((v,i)=>`${x(i)},${y(v)}`).join(' '),fill:'none',stroke:color,'stroke-width':2.5}));
+                serie.data.forEach((v,i)=>{const point=svgElement('circle',{cx:x(i),cy:y(v),r:3,fill:color});point.append(svgElement('title',{},`${categories[i]} — ${serie.name}: ${formatter.format(Number(v)||0)}`));svg.append(point);});
+            }
+        });
+        host.append(wrapper);
+        const legend=document.createElement('div');legend.className='tdb-note';
+        series.forEach((serie,i)=>{const label=document.createElement('span');label.style.color=colors[i%colors.length];label.style.marginRight='14px';label.textContent='■ '+serie.name;legend.append(label);});host.append(legend);
+        const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Voir les valeurs';details.append(summary);
+        const table=document.createElement('table');table.className='table table-sm';table.dataset.pagination='off';
+        const head=document.createElement('thead'),tr=document.createElement('tr');
+        ['Période / catégorie',...series.map(s=>s.name)].forEach(value=>{const th=document.createElement('th');th.textContent=value;tr.append(th);});head.append(tr);table.append(head);
+        const body=document.createElement('tbody');categories.forEach((category,i)=>{const row=document.createElement('tr');[category,...series.map(s=>formatter.format(Number(s.data[i])||0))].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell);});body.append(row);});table.append(body);details.append(table);host.append(details);
+    }
+    async function draw() {
+        for (const [id, options] of Object.entries(graphs || {})) {
+            const host=document.getElementById(id);if (!host) continue;
+            try {
+                host.replaceChildren();
+                if (typeof window.ApexCharts === 'function') {
+                    const chart = new window.ApexCharts(host, options);
+                    try { await chart.render(); }
+                    catch { try { chart.destroy(); } catch {} nativeChart(host, options); }
+                } else nativeChart(host, options);
+                host.dataset.chartReady='1';
+            } catch {
+                const message=document.createElement('p');message.className='tdb-error';message.textContent='Ce graphique n’a pas pu être affiché. Les autres graphiques restent disponibles.';host.replaceChildren(message);
+            }
+        }
+    }
+    if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',draw,{once:true}); else draw();
+})();

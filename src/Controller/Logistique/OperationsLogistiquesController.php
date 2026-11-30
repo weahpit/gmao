@@ -58,7 +58,7 @@ final class OperationsLogistiquesController extends AbstractController
                 } elseif ($action === 'formule') {
                     $fichier = $request->files->get('fichier');
                     if ($fichier instanceof UploadedFile && $fichier->getError() !== UPLOAD_ERR_NO_FILE) $nouveauFichier = $this->stockage->enregistrer($fichier);
-                    $this->cvs->creerFormule($this->trouver(CvExecution::class, $request->request->get('execution')), (string) $request->request->get('numero'), $request->request->get('volume'), $nouveauFichier);
+                    $this->cvs->creerFormule($this->trouver(CvExecution::class, $request->request->get('execution')), (string) $request->request->get('numero'), $nouveauFichier);
                     $nouveauFichier = null;
                 } elseif ($action === 'fichier_formule') {
                     $fichier = $request->files->get('fichier');

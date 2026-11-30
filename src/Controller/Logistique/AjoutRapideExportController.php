@@ -24,7 +24,7 @@ final class AjoutRapideExportController extends AbstractController
         if (!$autorise) return $this->json(['message'=>'Acces reserve aux operations logistiques.'],403);
         if (!$this->isCsrfTokenValid('operations_logistiques', (string) $request->request->get('_token'))) return $this->json(['message'=>'Formulaire expire : rechargez la page.'],403);
         $type = (string) $request->request->get('type');
-        $libelle = trim((string) $request->request->get('libelle'));
+        $libelle = mb_strtoupper(trim((string) $request->request->get('libelle')), 'UTF-8');
         $choix = [
             'banque'=>[Banque::class,'libelle','setLibelle',100],
             'transitaire'=>[Transitaire::class,'libelle','setLibelle',150],

@@ -33,7 +33,7 @@ final class CvRapideController extends AbstractController
             if($type==='execution'){$deb=$em->find(CvDeblocage::class,Uuid::fromString($parent));if(!$deb||(string)$deb->getCodeProprietaire()?->getId()!==$id)throw new \InvalidArgumentException('CV parent d’un autre propriétaire.');$cv=$cvs->creerExecution($deb,$numero,$volume,$periode);return $this->json(['id'=>(string)$cv->getId(),'libelle'=>$cv->getNumeroCvExecution()]);}
             $exe=$em->find(CvExecution::class,Uuid::fromString($parent));if(!$exe||(string)$exe->getCodeCvDeblocage()?->getCodeProprietaire()?->getId()!==$id)throw new \InvalidArgumentException('Exécution d’un autre propriétaire.');
             $upload=$r->files->get('fichier');if($upload instanceof UploadedFile&&$upload->getError()!==UPLOAD_ERR_NO_FILE)$file=$stock->enregistrer($upload);
-            $f=$cvs->creerFormule($exe,$numero,$volume,$file);$file=null;
+            $f=$cvs->creerFormule($exe,$numero,$file);$file=null;
             return $this->json(['id'=>(string)$f->getId(),'libelle'=>$f->getNumero().' — '.$exe->getNumeroCvExecution(),'volume'=>$f->getVolume(),'proprietaire'=>$id]);
         } catch(\Throwable $e){if($file)$stock->supprimer($file['fichier']);return $this->json(['message'=>$e->getMessage()],422);}
     }
