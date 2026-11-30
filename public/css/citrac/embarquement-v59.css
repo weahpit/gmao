@@ -1,0 +1,47 @@
+/* CITRAC — numérotation des conteneurs saisis (V5.9)
+   Le numéro est ajouté par operations-logistiques.js à chaque rendu : il reste
+   consécutif après ajout ou retrait d'un conteneur. */
+.exp-tc-entete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #e9ded5;
+}
+.exp-tc-numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #6d4a2f;
+  color: #fff;
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 10px rgba(93, 63, 38, .18);
+}
+.exp-tc-libelle {
+  font-size: .88rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #6b5544;
+}
+@media (max-width: 640px) {
+  .exp-tc-numero { min-width: 40px; height: 40px; font-size: 1.4rem; }
+  .exp-tc-libelle { font-size: .78rem; }
+}
+
+/* V5.9.1 : numéro ET libellé clairement visibles même avec le thème installé. */
+#export-tcs .exp-tc-entete { display:flex !important; align-items:center; gap:16px !important; flex-wrap:wrap; }
+#export-tcs .exp-tc-numero { min-width:56px; height:56px; font-size:2.1rem !important; font-weight:900 !important; flex-shrink:0; }
+#export-tcs .exp-tc-libelle { font-size:1.35rem !important; font-weight:800 !important; line-height:1.35; }
+@media(max-width:640px) {
+ #export-tcs .exp-tc-numero { min-width:48px; height:48px; font-size:1.8rem !important; }
+ #export-tcs .exp-tc-libelle { font-size:1.15rem !important; }
+}

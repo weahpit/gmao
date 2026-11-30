@@ -1,0 +1,13 @@
+.sup-chart { width:100%; min-height:280px; margin-top:12px; }
+.sup-chart svg { font-family:system-ui,Arial,sans-serif; }
+.sup-chart .tdb-note { font-size:12px; margin:12px 0; display:flex; flex-wrap:wrap; gap:8px; }
+.sup-chart details { font-size:13px; margin-top:10px; }
+.sup-chart table { width:100%; border-collapse:collapse; }
+.sup-chart th,.sup-chart td { padding:7px; border-bottom:1px solid #eee7de; text-align:left; }
+.sup-selects { display:flex; flex-wrap:wrap; gap:12px; font-size:13px; }
+.sup-selects select { padding:8px; border:1px solid #ded5cc; border-radius:8px; background:#fff; max-width:100%; }
+.sup-table-wrap { max-height:420px; overflow:auto; margin-top:14px; }
+.sup-table-wrap th { position:sticky; top:0; background:#fbf9f6; }
+.sup-error { color:#a43232; padding:12px; background:#fff0ee; border-radius:8px; font-size:13px; }
+.sup-page .sup-kpis .kpi-val { overflow-wrap:anywhere; }
+@media(max-width:640px){ .sup-selects { width:100%; } .sup-selects label { width:100%; } .sup-selects select { width:100%; } }

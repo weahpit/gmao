@@ -17,7 +17,11 @@
  function render(){
   const host=document.getElementById('export-tcs');host.replaceChildren();selected.clear();tcs.forEach(tc=>(tc.lots||[]).forEach(l=>{if(l.id)selected.add(l.id);}));
   tcs.forEach((tc,idx)=>{
-   const card=el('div','exp-card');const grid=el('div','exp-grid');
+   const card=el('div','exp-card');
+   const entete=el('div','exp-tc-entete');
+   entete.append(el('span','exp-tc-numero',String(idx+1)),el('span','exp-tc-libelle','Conteneur '+(idx+1)+' / '+tcs.length));
+   card.append(entete);
+   const grid=el('div','exp-grid');
    grid.append(label('N° conteneur',input('text',tc.tc,v=>tc.tc=v)),label('N° plomb',input('text',tc.plomb,v=>tc.plomb=v)));
    const type=el('select');['Tc20','Tc40'].forEach(v=>{const o=new Option(v,v);o.selected=tc.typeTc===v;type.add(o);});type.addEventListener('change',()=>{tc.typeTc=type.value;sync();});grid.append(label('Type',type));
    const vrac=input('checkbox','',()=>tc.vrac=vrac.checked);vrac.checked=!!tc.vrac;grid.append(label('Vrac',vrac));card.append(grid);

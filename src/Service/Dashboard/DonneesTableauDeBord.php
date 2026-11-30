@@ -412,22 +412,31 @@ class DonneesTableauDeBord
         );
     }
 
+    /** V5.9 : vraies sorties PDR, regroupées par famille (nature).
+     * Les profils AQ conservent la restriction EPI, au lieu d'un graphique vide.
+     */
     public function topRubriquesSorties(): array
     {
-        if (null !== $this->accesPdr->familleImposee()) {
-            return $this->graphique([], []);
+        if (!$this->accesPdr->peutVoir()) return $this->graphique([], []);
+        $debut = new \DateTimeImmutable('today -29 days');
+        $fin = new \DateTimeImmutable('tomorrow');
+        $rows = $this->em->createQuery(
+            'SELECT n.libelle AS famille, SUM(COALESCE(m.qte, 0)) AS total'
+            .' FROM '.MouvementEquipement::class.' m LEFT JOIN m.code_equipement e LEFT JOIN e.nature n'
+            .' WHERE (m.type_mvt <> :entree OR m.type_mvt IS NULL)'
+            .' AND ((m.date_operation >= :debut AND m.date_operation < :fin)'
+            .' OR (m.date_operation IS NULL AND m.created_at >= :debut AND m.created_at < :fin))'
+            .' GROUP BY n.libelle ORDER BY total DESC'
+        )->setParameters(['entree'=>'1', 'debut'=>$debut, 'fin'=>$fin])->getArrayResult();
+        $categories = []; $valeurs = [];
+        foreach ($rows as $row) {
+            if (!$this->accesPdr->familleAutorisee($row['famille'] ?? null)) continue;
+            if ((float)$row['total'] <= 0) continue;
+            $categories[] = trim((string)($row['famille'] ?? '')) ?: 'Non classée';
+            $valeurs[] = round((float)$row['total'], 2);
+            if (count($categories) === 5) break;
         }
-
-        return $this->tableau(
-            'SELECT s.rubrique AS libelle, SUM(s.quantite) AS total'
-            . ' FROM ' . SortieStock::class . ' s'
-            . ' WHERE s.dateSortie >= :debut GROUP BY s.rubrique ORDER BY total DESC',
-            ['debut' => new \DateTimeImmutable('-30 days')],
-            'libelle',
-            'total',
-            [],
-            5
-        );
+        return $this->graphique($categories, [['nom'=>'Quantités sorties PDR', 'donnees'=>$valeurs]]);
     }
 
     /** Operations PDR reelles, sans melanger les stocks cacao. */
@@ -1105,50 +1114,50 @@ class DonneesTableauDeBord
         return ['valeur' => $nombre, 'unite' => 'demandes', 'detail' => 'Demandes achat a traiter par la direction.'];
     }
 
+    /** Nombre d'opérations, jamais des stocks/poids mélangés sur un même axe. */
     public function activiteMensuelle(): array
     {
         $mois = $this->moisRecents(6);
         $debut = new \DateTimeImmutable('first day of -5 months 00:00:00');
-
-        $courriers = array_fill_keys(array_keys($mois), 0);
-        $bons = array_fill_keys(array_keys($mois), 0);
-        $interventions = array_fill_keys(array_keys($mois), 0);
-
-        $lignesCourrier = $this->em->createQuery(
-            'SELECT c.createdAt AS d FROM ' . Courrier::class . ' c WHERE c.createdAt >= :debut'
-        )->setParameter('debut', $debut)->getArrayResult();
-        foreach ($lignesCourrier as $ligne) {
-            $date = $this->enDate($ligne['d'] ?? null);
-            if ($date && isset($courriers[$date->format('Y-m')])) {
-                $courriers[$date->format('Y-m')]++;
+        $fin = new \DateTimeImmutable('tomorrow');
+        $sources = [
+            ['Courriers', Courrier::class, ['createdAt']],
+            ['Bons de sortie', BonSortie::class, ['created_at']],
+            ['Interventions', FicheIntervention::class, ['created_at']],
+            ['Mouvements stock PDR', MouvementEquipement::class, ['date_operation','created_at']],
+            ['Entrées déchets / refontes', SaisieStock::class, ['dateSaisie','createdAt']],
+            ['Sorties déchets / refontes', SortieStock::class, ['dateSortie','createdAt']],
+            ['Embarquements', Dossier::class, ['date_embarquement']],
+            ['Lots produits', Lot::class, ['date_prod']],
+        ];
+        $series = [];
+        foreach ($sources as [$nom, $classe, $dates]) {
+            $valeurs = array_fill_keys(array_keys($mois), 0);
+            foreach ($this->comptagesJournaliers($classe, $dates, $debut, $fin) as $row) {
+                $cle = substr((string)$row['jour'], 0, 7);
+                if (isset($valeurs[$cle])) $valeurs[$cle] += (int)$row['nombre'];
             }
+            $series[] = ['nom'=>$nom, 'donnees'=>array_values($valeurs)];
         }
+        return $this->graphique(array_values($mois), $series);
+    }
 
-        $lignesBons = $this->em->createQuery(
-            'SELECT b.created_at AS d FROM ' . BonSortie::class . ' b WHERE b.created_at >= :debut'
-        )->setParameter('debut', $debut)->getArrayResult();
-        foreach ($lignesBons as $ligne) {
-            $date = $this->enDate($ligne['d'] ?? null);
-            if ($date && isset($bons[$date->format('Y-m')])) {
-                $bons[$date->format('Y-m')]++;
-            }
-        }
-
-        $lignesInterventions = $this->em->createQuery(
-            'SELECT f.created_at AS d FROM ' . FicheIntervention::class . ' f WHERE f.created_at >= :debut'
-        )->setParameter('debut', $debut)->getArrayResult();
-        foreach ($lignesInterventions as $ligne) {
-            $date = $this->enDate($ligne['d'] ?? null);
-            if ($date && isset($interventions[$date->format('Y-m')])) {
-                $interventions[$date->format('Y-m')]++;
-            }
-        }
-
-        return $this->graphique(array_values($mois), [
-            ['nom' => 'Courriers', 'donnees' => array_values($courriers)],
-            ['nom' => 'Bons de sortie', 'donnees' => array_values($bons)],
-            ['nom' => 'Interventions', 'donnees' => array_values($interventions)],
-        ]);
+    /** Agrégation SQL bornée : au plus une ligne par jour, noms issus de Doctrine. */
+    private function comptagesJournaliers(string $classe, array $dates, \DateTimeImmutable $du, \DateTimeImmutable $au): array
+    {
+        $m = $this->em->getClassMetadata($classe);
+        $platform = $this->em->getConnection()->getDatabasePlatform();
+        $q = static fn(string $v): string => $platform->quoteIdentifier($v);
+        $table = $m->getTableName();
+        if ($m->getSchemaName() && !str_contains($table, '.')) $table = $m->getSchemaName().'.'.$table;
+        $table = implode('.', array_map($q, explode('.', $table)));
+        $colonnes = array_map(fn(string $field): string => $q($m->getColumnName($field)), $dates);
+        $date = count($colonnes) === 1 ? $colonnes[0] : 'COALESCE('.implode(',', $colonnes).')';
+        return $this->em->getConnection()->fetchAllAssociative(
+            'SELECT CAST('.$date.' AS DATE) AS jour, COUNT(*) AS nombre FROM '.$table
+            .' WHERE '.$date.' >= :du AND '.$date.' < :au GROUP BY CAST('.$date.' AS DATE) ORDER BY jour',
+            ['du'=>$du->format('Y-m-d'), 'au'=>$au->format('Y-m-d')]
+        );
     }
 
     // -----------------------------------------------------------------

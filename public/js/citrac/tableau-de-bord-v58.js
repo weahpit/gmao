@@ -2,11 +2,6 @@
    Repli SVG autonome si le CDN ApexCharts est inaccessible. Aucune donnee injectee en HTML. */
 (() => {
     'use strict';
-    const node = document.getElementById('tdb-graphiques-donnees');
-    if (!node) return;
-    let graphs;
-    try { graphs = JSON.parse(node.dataset.graphiques || '{}'); }
-    catch { node.hidden = false; node.textContent = 'Données des graphiques illisibles.'; return; }
     const ns = 'http://www.w3.org/2000/svg';
     const svgElement = (tag, attrs, text) => {
         const el = document.createElementNS(ns, tag);
@@ -30,15 +25,16 @@
         const plotW = width-left-right, plotH = height-top-bottom;
         const numbers = series.flatMap(s => s.data.map(v => Number(v) || 0));
         const maximum = Math.max(1, ...numbers) * 1.08;
+        const minimum = Math.min(0, ...numbers) * 1.08;
         const step = plotW/categories.length;
         const x = i => left + step*(i+.5);
-        const y = value => top+plotH-(Math.max(0,Number(value)||0)/maximum)*plotH;
-        const svg = svgElement('svg', {viewBox:`0 0 ${width} ${height}`,width,height,role:'img','aria-label':host.closest('.tdb-card')?.querySelector('h2')?.textContent || 'Graphique'});
+        const y = value => top+plotH-(((Number(value)||0)-minimum)/(maximum-minimum))*plotH;
+        const svg = svgElement('svg', {viewBox:`0 0 ${width} ${height}`,width,height,role:'img','aria-label':host.closest('.tdb-card, .panneau')?.querySelector('h2')?.textContent || 'Graphique'});
         svg.style.maxWidth = 'none';svg.style.display='block';
         const wrapper = document.createElement('div');wrapper.style.overflowX='auto';wrapper.append(svg);
         const formatter = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
         for (let i=0;i<=4;i++) {
-            const value=maximum*i/4, yy=y(value);
+            const value=minimum+(maximum-minimum)*i/4, yy=y(value);
             svg.append(svgElement('line',{x1:left,y1:yy,x2:width-right,y2:yy,stroke:'#e1e7e4'}));
             svg.append(svgElement('text',{x:left-8,y:yy+4,'text-anchor':'end','font-size':10,fill:'#5b6460'},formatter.format(value)));
         }
@@ -49,7 +45,7 @@
             if (bars) {
                 const barW=Math.max(2,step*.75/series.length);
                 serie.data.forEach((value,i)=>{
-                    const yy=y(value),bar=svgElement('rect',{x:left+step*i+step*.125+si*barW,y:yy,width:barW-1,height:top+plotH-yy,fill:color,rx:2});
+                    const yy=y(value),bar=svgElement('rect',{x:left+step*i+step*.125+si*barW,y:Math.min(yy,y(0)),width:barW-1,height:Math.abs(y(0)-yy),fill:color,rx:2});
                     bar.append(svgElement('title',{},`${categories[i]} — ${serie.name}: ${formatter.format(Number(value)||0)}`));svg.append(bar);
                 });
             } else {
@@ -66,6 +62,12 @@
         ['Période / catégorie',...series.map(s=>s.name)].forEach(value=>{const th=document.createElement('th');th.textContent=value;tr.append(th);});head.append(tr);table.append(head);
         const body=document.createElement('tbody');categories.forEach((category,i)=>{const row=document.createElement('tr');[category,...series.map(s=>formatter.format(Number(s.data[i])||0))].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell);});body.append(row);});table.append(body);details.append(table);host.append(details);
     }
+    window.CitracGraphiqueNatif = nativeChart;
+    const node = document.getElementById('tdb-graphiques-donnees');
+    if (!node) return;
+    let graphs;
+    try { graphs = JSON.parse(node.dataset.graphiques || '{}'); }
+    catch { node.hidden = false; node.textContent = 'Données des graphiques illisibles.'; return; }
     async function draw() {
         for (const [id, options] of Object.entries(graphs || {})) {
             const host=document.getElementById(id);if (!host) continue;
