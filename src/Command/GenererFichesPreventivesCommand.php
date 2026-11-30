@@ -40,8 +40,8 @@ class GenererFichesPreventivesCommand extends Command
         $dateOpt = $input->getOption('date');
         $jusquAu = null;
         if ($dateOpt) {
-            $jusquAu = \DateTime::createFromFormat('Y-m-d', $dateOpt) ?: null;
-            if (!$jusquAu) {
+            $jusquAu = \DateTime::createFromFormat('!Y-m-d', $dateOpt) ?: null;
+            if (!$jusquAu || $jusquAu->format('Y-m-d')!==$dateOpt) {
                 $io->error('Date invalide. Format attendu : Y-m-d');
                 return Command::FAILURE;
             }

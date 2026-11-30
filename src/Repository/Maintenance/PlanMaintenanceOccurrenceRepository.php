@@ -27,6 +27,7 @@ class PlanMaintenanceOccurrenceRepository extends ServiceEntityRepository
             ->andWhere('o.statut = :s')->setParameter('s', PlanMaintenanceOccurrence::A_FAIRE)
             ->andWhere('o.date_prevue <= :d')->setParameter('d', $jusquAu)
             ->andWhere('p.actif = true')
+            ->andWhere('o.fiche IS NULL')
             ->orderBy('o.date_prevue', 'ASC')
             ->getQuery()
             ->getResult();

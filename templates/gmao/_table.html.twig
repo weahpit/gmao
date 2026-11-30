@@ -1,0 +1,3 @@
+<div class="gm-table-wrap"><table class="gm-table"><thead><tr><th>Référence / sujet</th><th>Équipement</th><th>Priorité</th><th>Statut</th><th>Échéance</th></tr></thead><tbody>
+{% for d in dossiers %}<tr><td><a href="{{ path('gmao_detail', {id:d.id}) }}"><strong>{{ d.reference }}</strong></a><br>{{ d.sujet }}</td><td>{{ d.equipement ? d.equipement.nom : 'À affecter' }}</td><td><span class="gm-badge {{ d.priorite == 'CRITIQUE' ? 'gm-danger' : '' }}">{{ d.priorite }}</span></td><td><span class="gm-badge">{{ d.statutLabel }}</span></td><td>{{ d.finPrevue ? d.finPrevue|date('d/m/Y H:i') : 'Non planifiée' }}</td></tr>
+{% else %}<tr><td colspan="5">Aucun dossier pour cette sélection.</td></tr>{% endfor %}</tbody></table></div>

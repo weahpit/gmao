@@ -1,0 +1,6 @@
+{% extends 'gmao/layout.html.twig' %}
+{% block title %}Signaler une demande · CITRAC{% endblock %}
+{% block gmao_title %}Signaler une demande{% endblock %}
+{% block gmao_content %}
+<section class="gm-card"><h2>Décrire le besoin</h2><form method="post" class="gm-form"><input type="hidden" name="_token" value="{{ csrf_token('gmao_nouvelle') }}"><label>Sujet<input name="sujet" maxlength="255" required></label><label>Équipement{% include 'gmao/_equipement_select.html.twig' with {champ:'equipement',actuel:equipement} %}</label><label>Service demandeur<input name="service" maxlength="255"></label><label>Priorité<select name="priorite"><option>BASSE</option><option selected>NORMALE</option><option>HAUTE</option><option>CRITIQUE</option></select></label><label class="gm-wide">Description de l’anomalie / du besoin<textarea name="description" rows="5" maxlength="10000" required></textarea></label><button class="gm-btn">Enregistrer la demande</button></form></section>
+{% endblock %}

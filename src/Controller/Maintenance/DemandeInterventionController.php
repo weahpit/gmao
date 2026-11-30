@@ -11,8 +11,6 @@ final class DemandeInterventionController extends AbstractController
     #[Route('/demande/intervention', name: 'app_demande_intervention')]
     public function index(): Response
     {
-        return $this->render('demande_intervention/index.html.twig', [
-            'controller_name' => 'DemandeInterventionController',
-        ]);
+        return $this->redirectToRoute('gmao_dossiers');
     }
 }

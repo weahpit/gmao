@@ -335,6 +335,8 @@ final class ApiMouvementsStockController extends AbstractController
         pdfService $servicePdf
     ): JsonResponse {
 
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        if (!$this->isGranted('ROLE_ADMIN') && !$this->isGranted('ROLE_PDR')) throw $this->createAccessDeniedException();
         $articles = json_decode(
             $request->request->get('articles', '[]'),
             true
@@ -343,13 +345,15 @@ final class ApiMouvementsStockController extends AbstractController
         $typeOperation =
             $request->request->get('type_operation');
 
-        if (empty($articles)) {
+        if (!is_array($articles) || empty($articles) || count($articles)>500) {
 
             return $this->json([
                 'code' => 'error',
                 'msg'  => 'Aucun article sélectionné.'
             ], 400);
         }
+
+        if (!in_array($typeOperation,['1','2'],true)) return $this->json(['code'=>'error','msg'=>'Type d’opération invalide.'],400);
 
         // L'utilisateur peut cocher « Générer un bon de sortie CITRAC ».
         // Si la case est décochée, aucun bon n'est généré ni enregistré.
@@ -389,7 +393,9 @@ final class ApiMouvementsStockController extends AbstractController
                     );
                 }
 
-                $quantite = (float)$item['quantite'];
+                $em->refresh($equipement, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+                if ($equipement->getCodeEquipementType()) $em->refresh($equipement->getCodeEquipementType(), \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+                $quantite = \App\Service\Gmao\ReglesWorkflow::entier($item['quantite'] ?? null,1,1000000);
 
                 if ($quantite <= 0) {
                     throw new \Exception(
@@ -417,7 +423,7 @@ final class ApiMouvementsStockController extends AbstractController
                  */
                 else {
 
-                    if ($quantite > $stockAvant) {
+                    if ($quantite > (new \App\Service\Gmao\GestionPdr($em, new \App\Service\Gmao\GestionDossiers($em)))->disponible($equipement)) {
 
                         throw new \Exception(
                             sprintf(
@@ -444,9 +450,9 @@ final class ApiMouvementsStockController extends AbstractController
                 /*
                  * Mise à jour stock équipement Type
                  */
-                if ($typeOperation === '1') {
+                if ($equipement->getCodeEquipementType() && $typeOperation === '1') {
                     $equipement->getCodeEquipementType()->setQte($equipement->getCodeEquipementType()->getQte() + $quantite);
-                } else {
+                } elseif ($equipement->getCodeEquipementType()) {
                     $equipement->getCodeEquipementType()->setQte($equipement->getCodeEquipementType()->getQte() - $quantite);
                 }
                 /*
@@ -711,9 +717,10 @@ final class ApiMouvementsStockController extends AbstractController
                 'bon_pdf'       => $bonPdfBase64
             ]);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
 
-            $connection->rollBack();
+            if ($connection->isTransactionActive()) $connection->rollBack();
+            $em->clear();
 
             return $this->json([
                 'code' => 'error',

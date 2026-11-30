@@ -1,0 +1,9 @@
+{% extends 'gmao/layout.html.twig' %}
+{% block title %}Pilotage maintenance · CITRAC{% endblock %}
+{% block gmao_title %}Pilotage maintenance{% endblock %}
+{% block gmao_content %}
+<div class="gm-kpis"><article><span>Dossiers en retard</span><strong>{{ retards }}</strong></article><article><span>Préventif arrivé à échéance</span><strong>{{ aFaire }}</strong></article><article><span>Temps saisi</span><strong>{{ (minutes / 60)|number_format(1, ',', ' ') }} h</strong></article><article><span>Coût enregistré</span><strong>{{ (cout + coutPdr)|number_format(0, ',', ' ') }} FCFA</strong></article></div>
+<section class="gm-card"><h2>Répartition des dossiers</h2><div class="gm-chips">{% for s in stats %}<span class="gm-badge">{{ s.statut }} · {{ s.nombre }}</span>{% else %}<p>Aucune demande enregistrée.</p>{% endfor %}</div></section>
+<section class="gm-card"><h2>Interventions à suivre</h2>{% include 'gmao/_table.html.twig' with {dossiers:urgents} %}</section>
+<section class="gm-card"><h2>Pannes récurrentes · 10 équipements</h2><p class="gm-muted">Dossiers correctifs clôturés V6. Arrêt saisi par le technicien ; les anciens historiques non repris ne sont pas inclus.</p><div class="gm-table-wrap"><table class="gm-table"><thead><tr><th>Équipement</th><th>Interventions</th><th>Arrêt cumulé</th><th>Arrêt moyen / intervention</th></tr></thead><tbody>{% for p in pannes %}<tr><td>{{ p.nom }}</td><td>{{ p.pannes }}</td><td>{{ p.arret }} min</td><td>{{ (p.arret / p.pannes)|number_format(1, ',', ' ') }} min</td></tr>{% else %}<tr><td colspan="4">Les indicateurs seront alimentés après les premières clôtures.</td></tr>{% endfor %}</tbody></table></div><p class="gm-muted">MTBF et disponibilité ne sont pas calculés : une durée de fonctionnement mesurée est nécessaire. Le coût comprend pièces nettes, main-d’œuvre et frais saisis, sans double compter les achats.</p></section>
+{% endblock %}
