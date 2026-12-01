@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Logistique;
 
+use App\Service\Logistique\CalculEmballages;
+
 use App\Entity\Logistique\{Dossier, CvDeblocage, CvExecution, FormuleExport, SuiviEmbarquement, Proprietaire, Client, Navire, Destination, ModeleDoc, DetailsModeleDoc, DocType, DocsDossier, Banque, Transitaire, CompagnieNavigation};
 use App\Entity\Production\{Produit, Lot};
 use App\Service\Logistique\{ReglesCvs, DocumentsExport, StockageDocumentsExport, EnregistrerEmbarquement};
@@ -182,7 +184,12 @@ final class OperationsLogistiquesController extends AbstractController
         $qbLots->where('COALESCE(l.poids_net_dispo,l.pn_th,0) > 0');
         if ($idsReserves) $qbLots->orWhere('l.id IN (:ids)')->setParameter('ids',array_map(static fn($id)=>Uuid::fromString($id),array_unique($idsReserves)));
         $lots=$qbLots->orderBy('l.numero_lot','ASC')->getQuery()->getResult(); $lotsDonnees=[];
-        foreach ($lots as $lot) $lotsDonnees[]=['id'=>(string) $lot->getId(), 'numero'=>$lot->getNumeroLot(), 'produit'=>(string) $lot->getCodeProduit()?->getId(), 'pn'=>$lot->getPoidsNetDispo() ?? $lot->getPnTh() ?? 0, 'pnReference'=>$lot->getPnTh() ?? 0, 'pb'=>$lot->getPbTht() ?? 0, 'colis'=>$lot->getSacsRestants() ?? (int) ($lot->getNbSacs() ?? 0)];
+        foreach ($lots as $lot) {
+            $unitaire = CalculEmballages::poidsUnitaire($lot);
+            $initial = $lot->getNbSacs() > 0 ? (int) round($lot->getNbSacs()) : ($unitaire > 0 ? (int) round(($lot->getPnTh() ?? 0) / $unitaire) : 0);
+            $dispo = $lot->getPoidsNetDispo() ?? $lot->getPnTh() ?? 0;
+            $lotsDonnees[] = ['id'=>(string) $lot->getId(), 'numero'=>$lot->getNumeroLot(), 'produit'=>(string) $lot->getCodeProduit()?->getId(), 'pn'=>$dispo, 'pnReference'=>$lot->getPnTh() ?? 0, 'colisReference'=>$initial, 'poidsNetEmballage'=>$unitaire, 'pb'=>$lot->getPbTht() ?? 0, 'colis'=>$lot->getSacsRestants() ?? ($unitaire > 0 ? (int) round($dispo / $unitaire) : 0)];
+        }
         return $this->render('logistique/embarquement/index.html.twig', [
             'dossier'=>$dossier,'suivi'=>$suivi,'donnees'=>$donnees,'conteneurs'=>$tc,'affectations'=>$affectations,'lotsDonnees'=>$lotsDonnees,
             'reservationsOriginales'=>$suivi?->getConteneurs() ?? [],

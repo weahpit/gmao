@@ -2,6 +2,7 @@
 {% block title %}{{ dossier ? 'Gestion du dossier' : 'Nouvel embarquement' }}{% endblock %}
 {% block body %}
 <link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}">
+<link rel="stylesheet" href="{{ asset('css/citrac/embarquement-v61.css') }}?v=61">
 <link rel="stylesheet" href="{{ asset('css/citrac/embarquement-sections.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/lecture-compacte.css') }}">
     <style>
@@ -74,6 +75,6 @@
 <p id="export-erreur" class="exp-error" role="alert"></p><button class="exp-btn exp-btn-primary" id="export-enregistrer" type="submit">Enregistrer le dossier et ouvrir le suivi documentaire</button>
 {% include 'logistique/gestion/_ajout_rapide.html.twig' %}{% include 'logistique/gestion/_cv_rapide.html.twig' %}</fieldset></form></div>
 {% endblock %}
-{% block javascripts %}<script src="{{ asset('js/citrac/majuscules-v58.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/ajout-rapide-export.js') }}" defer></script><script src="{{ asset('js/citrac/operations-logistiques.js') }}?v=59" defer></script><script src="{{ asset('js/citrac/cv-rapide-v5.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/embarquement-ajax.js') }}?v=58" defer></script>{% endblock %}
+{% block javascripts %}<script src="{{ asset('js/citrac/majuscules-v58.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/ajout-rapide-export.js') }}" defer></script><script src="{{ asset('js/citrac/operations-logistiques.js') }}?v=61" defer></script><script src="{{ asset('js/citrac/cv-rapide-v5.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/embarquement-ajax.js') }}?v=58" defer></script>{% endblock %}
 
 {% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/majuscules-v58.css') }}"><link rel="stylesheet" href="{{ asset('css/citrac/embarquement-v59.css') }}?v=591">{% endblock %}

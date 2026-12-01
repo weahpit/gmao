@@ -1553,47 +1553,62 @@ class DonneesTableauDeBord
      */
     public function volumeCvParDeblocage(int $limite = 8): array
     {
-        $deblocages = $this->em->createQuery(
-            'SELECT d.numero_cv AS numero, d.poids AS accorde FROM ' . CvDeblocage::class . ' d'
-            . ' ORDER BY d.numero_cv ASC'
-        )->setMaxResults(max(1, $limite))->getArrayResult();
-
-        if ($deblocages === []) {
-            return $this->graphique([], []);
+        $deblocages = $this->em->getRepository(CvDeblocage::class)->findBy([], ['numero_cv'=>'ASC'], max(1, $limite));
+        if (!$deblocages) return $this->graphique([], []);
+        $ids = array_map(static fn($cv)=>(string) $cv->getId(), $deblocages);
+        $executions = $this->em->createQueryBuilder()->select('e', 'cv')
+            ->from(CvExecution::class, 'e')->join('e.code_cv_deblocage', 'cv')
+            ->where('cv.id IN (:ids)')->setParameter('ids', array_map(static fn($id)=>\Symfony\Component\Uid\Uuid::fromString($id), $ids))
+            ->orderBy('e.numero_cv_execution', 'ASC')->getQuery()->getResult();
+        $executionIds = array_map(static fn($e)=>(string) $e->getId(), $executions);
+        $consommes = [];
+        if ($executionIds) {
+            $rows = $this->em->createQueryBuilder()->select('IDENTITY(f.execution) AS executionId', 'SUM(f.utilise) AS total')
+                ->from(FormuleExport::class, 'f')->where('f.execution IN (:ids)')
+                ->setParameter('ids', array_map(static fn($id)=>\Symfony\Component\Uid\Uuid::fromString($id), $executionIds))
+                ->groupBy('f.execution')->getQuery()->getArrayResult();
+            foreach ($rows as $row) $consommes[strtolower((string) $row['executionId'])] = (float) ($row['total'] ?? 0);
         }
-
-        $octroyes = $this->sommesParCv(
-            'SELECT d.numero_cv AS numero, SUM(e.poids) AS total'
-            . ' FROM ' . CvExecution::class . ' e JOIN e.code_cv_deblocage d'
-            . ' GROUP BY d.numero_cv'
-        );
-        $utilises = $this->sommesParCv(
-            'SELECT d.numero_cv AS numero, SUM(f.utilise) AS total'
-            . ' FROM ' . FormuleExport::class . ' f JOIN f.execution e JOIN e.code_cv_deblocage d'
-            . ' GROUP BY d.numero_cv'
-        );
-
-        $categories = [];
-        $accordes = [];
-        $octroyesSerie = [];
-        $utilisesSerie = [];
-
-        foreach ($deblocages as $ligne) {
-            $numero = (string) ($ligne['numero'] ?? '');
-            if ($numero === '') {
-                continue;
+        // Les dossiers historiques sans formule ne sont pas comptes une seconde
+        // fois lorsqu'ils ont ensuite ete rattaches a des formules.
+        $historiques = $this->em->createQueryBuilder()->select('LOWER(d.cv_execution) AS reference', 'SUM(d.tonnage) AS total')
+            ->from(Dossier::class, 'd')->where('d.cv_execution IS NOT NULL')
+            ->andWhere('NOT EXISTS (SELECT f2.id FROM ' . FormuleExport::class . ' f2 WHERE f2.dossier = d)')
+            ->groupBy('d.cv_execution')->getQuery()->getArrayResult();
+        $parReference = [];
+        foreach ($historiques as $row) $parReference[(string) $row['reference']] = ($parReference[(string) $row['reference']] ?? 0) + (float) ($row['total'] ?? 0);
+        $numeroCounts = [];
+        $refs = $this->em->createQuery('SELECT e.numero_cv_execution AS numero FROM ' . CvExecution::class . ' e')->getArrayResult();
+        foreach ($refs as $row) { $n = mb_strtolower((string) $row['numero']); $numeroCounts[$n] = ($numeroCounts[$n] ?? 0) + 1; }
+        $parDeblocage = []; $parExecution = [];
+        foreach ($executions as $e) {
+            $id = strtolower((string) $e->getId()); $numero = mb_strtolower((string) $e->getNumeroCvExecution());
+            $utilise = ($consommes[$id] ?? 0) + ($parReference[$id] ?? 0);
+            // Un numero historique ambigu ne doit pas etre impute a deux CV.
+            if (($numeroCounts[$numero] ?? 0) === 1 && $numero !== $id) $utilise += $parReference[$numero] ?? 0;
+            $parExecution[$id] = $utilise;
+            $idDeb = (string) $e->getCodeCvDeblocage()->getId();
+            $parDeblocage[$idDeb] = ($parDeblocage[$idDeb] ?? 0) + $utilise;
+        }
+        $categories = []; $restants = []; $utilises = []; $totalAccorde = 0;
+        foreach ($deblocages as $cv) {
+            $idDeb = (string) $cv->getId(); $accorde = (float) ($cv->getPoids() ?? 0); $totalAccorde += $accorde;
+            $categories[] = 'Déblocage ' . $cv->getNumeroCv();
+            // Solde a consommer : diminue uniquement quand les formules sont
+            // imputees, pas lors d'une simple creation de contrat ou de formule.
+            $restants[] = round($accorde - ($parDeblocage[$idDeb] ?? 0), 3); $utilises[] = 0;
+            foreach ($executions as $e) {
+                if ((string) $e->getCodeCvDeblocage()->getId() !== $idDeb) continue;
+                $categories[] = 'Exécution ' . $e->getNumeroCvExecution() . ' / ' . $cv->getNumeroCv();
+                $restants[] = 0; $utilises[] = round($parExecution[strtolower((string) $e->getId())] ?? 0, 3);
             }
-            $categories[] = $numero;
-            $accordes[] = round((float) ($ligne['accorde'] ?? 0), 2);
-            $octroyesSerie[] = round($octroyes[$numero] ?? 0, 2);
-            $utilisesSerie[] = round($utilises[$numero] ?? 0, 2);
         }
-
-        return $this->graphique($categories, [
-            ['nom' => 'Volume accorde (kg)', 'donnees' => $accordes],
-            ['nom' => 'Octroye aux executions (kg)', 'donnees' => $octroyesSerie],
-            ['nom' => 'Utilise par les formules (kg)', 'donnees' => $utilisesSerie],
+        $resultat = $this->graphique($categories, [
+            ['nom'=>'Déblocage : solde à consommer (kg)', 'donnees'=>$restants],
+            ['nom'=>'Exécutions : consommation imputée (kg)', 'donnees'=>$utilises],
         ]);
+        $resultat['total'] = round($totalAccorde, 3);
+        return $resultat;
     }
 
     /**

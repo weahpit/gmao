@@ -1,2 +1,31 @@
-/* Maintenance existante : surcouche douce, sans modifier les scripts ni champs. */
-.main-content .card,.main-content .panel{border-color:#e7ded3;border-radius:14px;background:#fffdfa}.main-content .card-header{background:#f5efe6;color:#5a371e;border-bottom-color:#e7ded3}.main-content table thead th{background:#f5efe6;color:#5a371e;border-color:#e7ded3}.main-content .btn-primary,.main-content .btn-success{background:#5a371e;border-color:#5a371e}.main-content input,.main-content select,.main-content textarea{border-color:#d9cfc2;border-radius:8px}@media(max-width:767px){.main-content .table-responsive{overflow-x:auto}.main-content .row>*{max-width:100%}}
+/* V6.1 — anciennes pages maintenance, vert foret light.
+   Feuille deja chargee uniquement par les vues maintenance de la V6.
+   Les priorites ciblées neutralisent leurs anciens styles cacao/inline.
+   Les couleurs d'alerte danger/warning et les comportements restent intacts. */
+.main-content{--gm-forest:#355c49;--gm-sage:#eaf3ec;--gm-line:#d5e3d7;--gm-paper:#fcfefb;--gm-muted:#64776b}
+.main-content .page-header{background:linear-gradient(125deg,#edf5ed,#e0eee1)!important;border:1px solid #d0e2d2!important;border-radius:14px;padding:20px;color:#304f3d!important}
+.main-content .page-title,.main-content h1,.main-content h2,.main-content h3{color:#355c49!important}
+.main-content .card,.main-content .panel,.main-content #div_interventions{border:1px solid #d5e3d7!important;border-radius:14px;background:#fcfefb!important;box-shadow:0 3px 12px #355c4906}
+.main-content .card-header{background:#eaf3ec!important;color:#355c49!important;border-bottom-color:#d5e3d7!important}
+.main-content table thead,.main-content table thead tr,.main-content table thead th{background:#eaf3ec!important;color:#355c49!important;border-color:#d5e3d7!important}
+.main-content table tbody td{border-color:#e0eae1!important}
+.main-content table tbody tr:nth-child(even){background:#f6faf6!important}
+.main-content table tbody tr:hover{background:#eaf3ec!important}
+.main-content .btn-primary,.main-content .btn-success{background:#486e55!important;border-color:#486e55!important;color:#fff!important}
+.main-content .btn-primary:hover,.main-content .btn-success:hover{background:#365840!important;border-color:#365840!important}
+.main-content .btn-outline-primary,.main-content .btn-outline-success,.main-content .fi-btn-print,.main-content .pm-icon-btn{background:#f8fcf7!important;color:#355c49!important;border:1px solid #b3cdb8!important}
+.main-content .fi-ref,.main-content .pm-ref,.main-content .fi-step{color:#486e55!important}
+.main-content input:not([type=checkbox]):not([type=radio]),.main-content select,.main-content textarea,.main-content .choices__inner{border-color:#cdded1!important;border-radius:8px;background:#fcfefb!important;color:#2f4438!important}
+.main-content input:focus,.main-content select:focus,.main-content textarea:focus{outline-color:#83a78a!important;box-shadow:0 0 0 3px #6c957421!important}
+.main-content input[type=checkbox],.main-content input[type=radio]{accent-color:#52795c}
+.main-content .fi-progress,.main-content .pm-prog-bar-wrap{background:#e3eee4!important}
+.main-content .fi-progress-bar,.main-content .pm-prog-bar{background:linear-gradient(90deg,#a4c6ac,#6e9878)!important}
+.main-content .fi-progress-label{color:#244332!important;text-shadow:none!important}
+.main-content .pm-tab{background:#f3f8f2!important;color:#355c49!important;border-color:#d5e3d7!important}
+.main-content .pm-tab.active,.main-content .pm-row-head,.main-content .pm-month{background:#deecdf!important;color:#355c49!important;border-color:#cbded0!important}
+.main-content .pm-week{background:#f0f6ef!important;color:#466b52!important}
+.main-content .pm-cell-on{background:#d8eadc!important;color:#355c49!important}
+body .modal .modal-header{background:#eaf3ec!important;color:#355c49!important;border-color:#d5e3d7!important}
+body .modal .modal-title{color:#355c49!important}
+body .modal .btn-primary,body .modal .btn-success{background:#486e55!important;border-color:#486e55!important;color:#fff!important}
+@media(max-width:767px){.main-content .table-responsive{overflow-x:auto}.main-content .row>*{max-width:100%}.main-content .page-header{padding:16px}}
