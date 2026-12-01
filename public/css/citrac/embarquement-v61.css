@@ -1,0 +1,31 @@
+/* Actions compactes, accessibles et coherentes avec le theme cacao. */
+.ot-page .ot-icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+    margin: 2px;
+    border: 1px solid #d9c8bb;
+    border-radius: 10px;
+    background: #f7f2ed;
+    color: #704c35;
+    vertical-align: middle;
+}
+.ot-page .ot-icon-action:hover { background: #e9ded5; color: #4b3021; }
+.ot-page .ot-icon-action:focus-visible { outline: 2px solid #7a4c33; outline-offset: 3px; }
+.ot-page .ot-icon-action.danger { color: #9c433b; border-color: #e2c6c2; background: #faf0ee; }
+.ot-page .ot-icon-action svg { display: block; flex-shrink: 0; pointer-events: none; }
+.ot-page td[data-label="Actions"] .ot-cell-value { white-space: nowrap; }
+@media (max-width: 767px) {
+    .ot-page td[data-label="Actions"] .ot-cell-value { white-space: normal; }
+    .ot-page .ot-icon-action { width: 40px; height: 40px; }
+}
+
+/* Tableau de chargement : conserver des listes lisibles sur mobile. */
+#export-tcs .exp-table { min-width: 1080px; }
+#export-tcs .exp-table td:first-child select { min-width: 240px; }
+#export-tcs .exp-table td:nth-child(2) input { width: 105px; min-width: 105px; }
+#export-tcs .exp-table td:nth-child(3) input { min-width: 140px; }

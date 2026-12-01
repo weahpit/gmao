@@ -295,7 +295,8 @@ class pdfService
         string $sousTitre,
         array $criteres,
         array $tableaux,
-        string $orientation = 'P'
+        string $orientation = 'P',
+        array $images = []
     ): string {
         $this->pdf = new CitracPdf($orientation, 'mm', 'A4');
         $this->pdf->logoPath      = $this->projectDir . '/public/images/CITRAC.png';
@@ -320,6 +321,20 @@ class pdfService
             );
         }
 
+        foreach ($images as $image) {
+            $chemin = (string) ($image['chemin'] ?? '');
+            $taille = is_file($chemin) ? getimagesize($chemin) : false;
+            if (!$taille || $taille[0] <= 0 || $taille[1] <= 0) throw new \RuntimeException('Photo du rapport PDF manquante ou illisible.');
+            $this->pdf->AddPage();
+            $this->pdf->SetFont('Arial', 'B', 10);
+            $this->pdf->MultiCell(0, 6, $this->pdf->txt((string) ($image['titre'] ?? 'Photo')));
+            $y = $this->pdf->GetY() + 4;
+            $largeur = $this->pdf->GetPageWidth() - 20;
+            $hauteur = $this->pdf->GetPageHeight() - 20 - $y;
+            $echelle = min($largeur / $taille[0], $hauteur / $taille[1]);
+            $w = $taille[0] * $echelle; $h = $taille[1] * $echelle;
+            $this->pdf->Image($chemin, 10 + ($largeur - $w) / 2, $y, $w, $h);
+        }
         return $this->pdf->Output('S');
     }
 
