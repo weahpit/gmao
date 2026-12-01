@@ -1,0 +1,147 @@
+{
+  "source": "Stocks_Palette_et_Sacherie.xlsx — Feuil1",
+  "dateInventaire": null,
+  "lignes": [
+    {
+      "famille": "SACHERIE",
+      "proprietaire": "CITRAC",
+      "categorie": "BROUSSE",
+      "quantite": 15000,
+      "cellule": "C5",
+      "observation": "Nombre estimé dans le fichier source."
+    },
+    {
+      "famille": "SACHERIE",
+      "proprietaire": "CITRAC",
+      "categorie": "NAVETTE",
+      "quantite": 300000,
+      "cellule": "D5",
+      "observation": "Nombre estimé dans le fichier source."
+    },
+    {
+      "famille": "SACHERIE",
+      "proprietaire": "CITRAC",
+      "categorie": "EXPORT",
+      "quantite": 0,
+      "cellule": "E5",
+      "observation": "Nombre estimé dans le fichier source."
+    },
+    {
+      "famille": "SACHERIE",
+      "proprietaire": "CITRAC",
+      "categorie": "HS",
+      "quantite": 150000,
+      "cellule": "F5",
+      "observation": "Nombre estimé dans le fichier source."
+    },
+    {
+      "famille": "SACHERIE",
+      "proprietaire": "IVCAO",
+      "categorie": "BROUSSE",
+      "quantite": null,
+      "cellule": "C6",
+      "observation": ""
+    },
+    {
+      "famille": "SACHERIE",
+      "proprietaire": "IVCAO",
+      "categorie": "NAVETTE",
+      "quantite": null,
+      "cellule": "D6",
+      "observation": ""
+    },
+    {
+      "famille": "SACHERIE",
+      "proprietaire": "IVCAO",
+      "categorie": "EXPORT",
+      "quantite": 4980,
+      "cellule": "E6",
+      "observation": ""
+    },
+    {
+      "famille": "SACHERIE",
+      "proprietaire": "IVCAO",
+      "categorie": "HS",
+      "quantite": null,
+      "cellule": "F6",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "CITRAC",
+      "categorie": "ABIMEE",
+      "quantite": null,
+      "cellule": "C13",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "CITRAC",
+      "categorie": "USAGEE",
+      "quantite": 28,
+      "cellule": "D13",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "CITRAC",
+      "categorie": "NEUVE",
+      "quantite": 249,
+      "cellule": "E13",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "SHAZA",
+      "categorie": "ABIMEE",
+      "quantite": null,
+      "cellule": "C14",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "SHAZA",
+      "categorie": "USAGEE",
+      "quantite": 12,
+      "cellule": "D14",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "SHAZA",
+      "categorie": "NEUVE",
+      "quantite": null,
+      "cellule": "E14",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "AUTRES",
+      "categorie": "ABIMEE",
+      "quantite": null,
+      "cellule": "C15",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "AUTRES",
+      "categorie": "USAGEE",
+      "quantite": 19,
+      "cellule": "D15",
+      "observation": ""
+    },
+    {
+      "famille": "PALETTES",
+      "proprietaire": "AUTRES",
+      "categorie": "NEUVE",
+      "quantite": null,
+      "cellule": "E15",
+      "observation": ""
+    }
+  ],
+  "totauxSource": {
+    "sacherie": 469980,
+    "palettes": 308,
+    "palettesAbimees": 0
+  }
+}
