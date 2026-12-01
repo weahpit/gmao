@@ -2,7 +2,7 @@
 namespace App\Controller\Stock;
 use App\Service\Stock\StockEmballagesService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\{Request,Response};
+use Symfony\Component\HttpFoundation\{Request,Response,StreamedResponse};
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Uuid;
 use Doctrine\ORM\EntityManagerInterface;
@@ -41,6 +41,16 @@ final class StocksEmballagesController extends AbstractController
     public function inventaire(Request $request): Response { return $this->afficher($request,'inventaire'); }
     #[Route('/consultation',name:'app_stocks_emballages_consultation',methods:['GET'])]
     public function consultation(Request $request): Response { return $this->afficher($request,'consultation'); }
+    private function filtreConsultation(Request $request): array {
+        $ligne=(string)$request->query->get('ligne','');
+        if($ligne!==''&&!Uuid::isValid($ligne))throw $this->createNotFoundException('Filtre de ligne invalide.');
+        $famille=(string)$request->query->get('famille','');
+        if(!in_array($famille,['','PALETTES','SACHERIE'],true))throw $this->createNotFoundException('Type de stock invalide.');
+        $lignes=$this->service->lignes();
+        if($ligne!==''&&!array_filter($lignes,static fn(array $l): bool=>$l['id']===$ligne))throw $this->createNotFoundException('Ligne de stock introuvable.');
+        $lignes=array_values(array_filter($lignes,static fn(array $l): bool=>($ligne===''||$l['id']===$ligne)&&($famille===''||$l['famille']===$famille)));
+        return ['ligne'=>$ligne,'famille'=>$famille,'lignes'=>$lignes];
+    }
     private function afficher(Request $request,string $page): Response {
         $template='stocks_emballages/'.$page.'.html.twig';
         $operation=['entrees'=>'ENTREE','sortie'=>'SORTIE','inventaire'=>'INVENTAIRE','consultation'=>'CONSULTATION'][$page];
@@ -79,10 +89,51 @@ final class StocksEmballagesController extends AbstractController
                 $this->addFlash('success',$message);return $this->redirectToRoute('app_stocks_emballages_'.$page);
             }catch(\InvalidArgumentException $e){$erreur=$e->getMessage();}
         }
-        $lignes=$this->service->lignes();$totaux=['SACHERIE'=>['physique'=>0,'disponible'=>0,'inconnues'=>0],'PALETTES'=>['physique'=>0,'disponible'=>0,'inconnues'=>0]];
+        $criteres=$page==='consultation'?$this->filtreConsultation($request):['ligne'=>'','famille'=>'','lignes'=>$this->service->lignes()];
+        $lignes=$criteres['lignes'];$totaux=['SACHERIE'=>['physique'=>0,'disponible'=>0,'inconnues'=>0],'PALETTES'=>['physique'=>0,'disponible'=>0,'inconnues'=>0]];
         foreach($lignes as $l){$f=$l['famille'];if($l['quantite']===null)++$totaux[$f]['inconnues'];else{$totaux[$f]['physique']+=(int)$l['quantite'];$totaux[$f]['disponible']+=(int)$l['disponible'];}}
-        $filtre=(string)$request->query->get('ligne','');if($filtre!==''&&!Uuid::isValid($filtre))$filtre='';
-        return $this->render($template,['installe'=>true,'page_module'=>$page,'operation'=>$operation,'admin'=>$admin,'dg'=>$dg,'erreur'=>$erreur,'saisie'=>$saisie,'lignes'=>$lignes,'totaux'=>$totaux,'categories'=>StockEmballagesService::CATEGORIES,'categories_saisie'=>$page==='inventaire'?StockEmballagesService::CATEGORIES:StockEmballagesService::CATEGORIES_ACTIVES,'proprietaires'=>$this->service->proprietaires(),'journal'=>$page==='consultation'?$this->service->journal(max(1,$request->query->getInt('page',1)),$filtre):['lignes'=>[],'total'=>0,'page'=>1,'pages'=>1],'filtre'=>$filtre,'attentes'=>in_array($page,['sortie','consultation'],true)?$this->service->attentes():[],'valides'=>in_array($page,['sortie','consultation'],true)?$this->service->bonsValides():[],'services'=>$page==='sortie'?$this->em->getRepository(Services::class)->findAll():[],'requete'=>(string)Uuid::v4()]);
+        $filtre=$criteres['ligne'];$familleFiltre=$criteres['famille'];
+        return $this->render($template,['installe'=>true,'page_module'=>$page,'operation'=>$operation,'admin'=>$admin,'dg'=>$dg,'erreur'=>$erreur,'saisie'=>$saisie,'lignes'=>$lignes,'totaux'=>$totaux,'categories'=>StockEmballagesService::CATEGORIES,'categories_saisie'=>$page==='inventaire'?StockEmballagesService::CATEGORIES:StockEmballagesService::CATEGORIES_ACTIVES,'proprietaires'=>$this->service->proprietaires(),'journal'=>$page==='consultation'?$this->service->journal(max(1,$request->query->getInt('page',1)),$filtre,$familleFiltre):['lignes'=>[],'total'=>0,'page'=>1,'pages'=>1],'filtre'=>$filtre,'famille_filtre'=>$familleFiltre,'lignes_filtre'=>$page==='consultation'?$this->service->lignes():$lignes,'attentes'=>in_array($page,['sortie','consultation'],true)?$this->service->attentes():[],'valides'=>in_array($page,['sortie','consultation'],true)?$this->service->bonsValides():[],'services'=>$page==='sortie'?$this->em->getRepository(Services::class)->findAll():[],'requete'=>(string)Uuid::v4()]);
+    }
+    private static function csvValeur(mixed $valeur): string {
+        $texte=(string)($valeur??'');
+        return preg_match('/^[\s\x00-\x1F]*[=+@-]/u',$texte)?"'".$texte:$texte;
+    }
+    private static function nombreExport(mixed $v): string { return $v===null?'Non renseigné':number_format((int)$v,0,',',' '); }
+    private static function dateExport(?string $v): string { return $v?(new \DateTimeImmutable($v))->format('d/m/Y'):'—'; }
+    #[Route('/consultation/export.csv',name:'app_stocks_emballages_csv',methods:['GET'])]
+    public function exportCsv(Request $request): Response {
+        $this->acces();if(!$this->service->disponible())throw $this->createNotFoundException('Module non installé.');
+        $c=$this->filtreConsultation($request);
+        $response=new StreamedResponse(function()use($c){
+            $fh=fopen('php://output','wb');if($fh===false)throw new \RuntimeException('Flux CSV indisponible.');
+            fwrite($fh,"\xEF\xBB\xBF");
+            $ecrire=static function(array $ligne)use($fh): void {fputcsv($fh,array_map([self::class,'csvValeur'],$ligne),';','"','');};
+            $ecrire(['Section','Date','Type stock','Propriétaire','Catégorie','Opération','Quantité (unités)','Solde comptable','Réservé','Disponible','Solde après','Statut','Motif','Référence / bon','Agent','Décision DG','Dernier inventaire']);
+            foreach($c['lignes'] as $l)$ecrire(['SITUATION','',$l['famille']==='PALETTES'?'Stock Palette':'Stock Sacherie',$l['proprietaire'],StockEmballagesService::CATEGORIES[$l['famille']][$l['categorie']],'','',self::nombreExport($l['quantite']),self::nombreExport($l['reserve']),self::nombreExport($l['disponible']),'','','','','','',self::dateExport($l['date_inventaire'])]);
+            foreach($this->service->journalExport($c['ligne'],$c['famille']) as $m)$ecrire(['MOUVEMENT',self::dateExport($m['date_operation']),$m['famille']==='PALETTES'?'Stock Palette':'Stock Sacherie',$m['proprietaire'],StockEmballagesService::CATEGORIES[$m['famille']][$m['categorie']],$m['type'],self::nombreExport($m['quantite']),'','','',self::nombreExport($m['apres']),$m['statut'],$m['motif'],($m['numero_bon']??'').(($m['reference']??'')!==''?' / '.$m['reference']:''),$m['agent'],($m['signature_agent']??'').' '.($m['signature_motif']??''),'']);
+            fclose($fh);
+        });
+        $response->headers->set('Content-Type','text/csv; charset=UTF-8');
+        $response->headers->set('Content-Disposition','attachment; filename="consultation-palettes-sacherie-'.date('Ymd-His').'.csv"');
+        $response->headers->set('Cache-Control','private, no-store');$response->headers->set('X-Content-Type-Options','nosniff');return $response;
+    }
+    #[Route('/consultation/export.pdf',name:'app_stocks_emballages_export_pdf',methods:['GET'])]
+    public function exportConsultationPdf(Request $request,pdfService $pdf): Response {
+        $this->acces();if(!$this->service->disponible())throw $this->createNotFoundException('Module non installé.');
+        $c=$this->filtreConsultation($request);$situation=[];$entrees=[];$sorties=[];$autres=[];$compteur=0;
+        foreach($c['lignes'] as $l)$situation[]=[$l['famille']==='PALETTES'?'Stock Palette':'Stock Sacherie',$l['proprietaire'],StockEmballagesService::CATEGORIES[$l['famille']][$l['categorie']],self::nombreExport($l['quantite']),self::nombreExport($l['reserve']),self::nombreExport($l['disponible']),self::dateExport($l['date_inventaire'])];
+        foreach($this->service->journalExport($c['ligne'],$c['famille']) as $m){
+            if(++$compteur>10000)throw $this->createAccessDeniedException('Ce rapport dépasse 10 000 mouvements. Filtrez un type ou une ligne, ou utilisez le CSV complet. Aucun PDF tronqué n’est généré.');
+            $ligne=[self::dateExport($m['date_operation']),$m['proprietaire'].' / '.StockEmballagesService::CATEGORIES[$m['famille']][$m['categorie']],$m['type'],self::nombreExport($m['quantite']),self::nombreExport($m['apres']),$m['statut'],($m['numero_bon']??'').' '.($m['reference']??''),$m['motif'].' / '.$m['agent']];
+            if($m['type']==='ENTREE')$entrees[]=$ligne;elseif($m['type']==='SORTIE')$sorties[]=$ligne;else $autres[]=$ligne;
+        }
+        $libelle=$c['famille']==='PALETTES'?'Stock Palette':($c['famille']==='SACHERIE'?'Stock Sacherie':'Palettes et Sacherie');
+        $criteres=[['Type de stock',$libelle],['Ligne / propriétaire / catégorie',$c['ligne']!==''?($c['lignes']? $c['lignes'][0]['proprietaire'].' / '.StockEmballagesService::CATEGORIES[$c['lignes'][0]['famille']][$c['lignes'][0]['categorie']]:'Aucune ligne compatible'):'Toutes les lignes'],['Période','Toutes les dates du filtre'],['Édition',date('d/m/Y H:i')],['Volume',count($c['lignes']).' lignes et '.$compteur.' mouvements'],['Unité','Nombre d’unités ; les cellules non inventoriées ne valent pas zéro'],['Règle comptable','Sortie déduite à l’enregistrement ; DG puis guérite, sans seconde déduction']];
+        $tables=[['titre'=>'Situation actuelle par propriétaire et catégorie','entetes'=>['Type stock','Propriétaire','Catégorie','Solde comptable','Réservé','Disponible','Inventaire'],'poids'=>[15,15,23,12,10,12,13],'align'=>['L','L','L','R','R','R','C'],'lignes'=>$situation]];
+        foreach(['Entrées de stock'=>$entrees,'Sorties de stock'=>$sorties,'Inventaires et changements d’état'=>$autres] as $titre=>$lignes)$tables[]=['titre'=>$titre,'entetes'=>['Date','Propriétaire / catégorie','Opération','Quantité','Solde après','Statut','Bon / référence','Motif / agent'],'poids'=>[10,23,12,9,10,12,14,25],'align'=>['C','L','L','R','R','L','L','L'],'lignes'=>$lignes];
+        $bytes=$pdf->genererRapport('Consultation des stocks — '.$libelle,'Situation actuelle et historique complet des filtres',$criteres,$tables,'L');
+        return new Response($bytes,200,['Content-Type'=>'application/pdf','Content-Disposition'=>'inline; filename="consultation-palettes-sacherie.pdf"','Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
     }
     #[Route('/bon/{id}',name:'app_stocks_emballages_bon',methods:['GET'])]
     public function bon(string $id): Response {

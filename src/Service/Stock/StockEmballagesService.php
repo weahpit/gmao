@@ -28,13 +28,26 @@ final class StockEmballagesService
     public function lignes(): array {
         return $this->db()->fetchAllAssociative("SELECT s.*, COALESCE(r.q,0) AS reserve, s.quantite-COALESCE(r.q,0) AS disponible FROM stock_emballage s LEFT JOIN (SELECT stock_id,SUM(quantite) q FROM stock_emballage_mouvement WHERE statut IN ('EN_ATTENTE','VALIDE') AND deduit=FALSE GROUP BY stock_id) r ON r.stock_id=s.id ORDER BY s.famille,s.proprietaire,s.categorie");
     }
-    public function journal(int $page, string $stock=''): array {
-        $where=$stock!==''?' WHERE (m.stock_id=:stock OR m.cible_id=:stock)':'';
-        $args=$stock!==''?['stock'=>$stock]:[];
-        $total=(int)$this->db()->fetchOne('SELECT COUNT(*) FROM stock_emballage_mouvement m'.$where,$args);
+    private function conditionsJournal(string $stock='',string $famille=''): array {
+        $clauses=[];$args=[];
+        if($stock!==''){$clauses[]='(m.stock_id=:stock OR m.cible_id=:stock)';$args['stock']=$stock;}
+        if($famille!==''){$clauses[]='s.famille=:famille';$args['famille']=$famille;}
+        return [$clauses?' WHERE '.implode(' AND ',$clauses):'',$args];
+    }
+    private function requeteJournal(): string {
+        return 'SELECT m.*,b.reference AS numero_bon,b.statut AS statut_bon,s.famille,s.proprietaire,s.categorie,c.categorie AS cible_categorie FROM stock_emballage_mouvement m JOIN stock_emballage s ON s.id=m.stock_id LEFT JOIN stock_emballage c ON c.id=m.cible_id LEFT JOIN bon_sortie b ON b.id=m.bon_id';
+    }
+    public function journal(int $page,string $stock='',string $famille=''): array {
+        [$where,$args]=$this->conditionsJournal($stock,$famille);
+        $total=(int)$this->db()->fetchOne('SELECT COUNT(*) FROM stock_emballage_mouvement m JOIN stock_emballage s ON s.id=m.stock_id'.$where,$args);
         $page=max(1,min($page,max(1,(int)ceil($total/50))));
-        $rows=$this->db()->fetchAllAssociative('SELECT m.*,b.reference AS numero_bon,b.statut AS statut_bon,s.famille,s.proprietaire,s.categorie,c.categorie AS cible_categorie FROM stock_emballage_mouvement m JOIN stock_emballage s ON s.id=m.stock_id LEFT JOIN stock_emballage c ON c.id=m.cible_id LEFT JOIN bon_sortie b ON b.id=m.bon_id'.$where.' ORDER BY m.created_at DESC,m.id LIMIT 50 OFFSET '.(($page-1)*50),$args);
+        $rows=$this->db()->fetchAllAssociative($this->requeteJournal().$where.' ORDER BY m.created_at DESC,m.id LIMIT 50 OFFSET '.(($page-1)*50),$args);
         return ['lignes'=>$rows,'total'=>$total,'page'=>$page,'pages'=>max(1,(int)ceil($total/50))];
+    }
+    /** Export complet du filtre, sans la limite de pagination écran. */
+    public function journalExport(string $stock='',string $famille=''): iterable {
+        [$where,$args]=$this->conditionsJournal($stock,$famille);
+        yield from $this->db()->iterateAssociative($this->requeteJournal().$where.' ORDER BY m.created_at DESC,m.id',$args);
     }
     public function bon(string $id): array {
         if(!Uuid::isValid($id))throw new \InvalidArgumentException('Bon introuvable.');
