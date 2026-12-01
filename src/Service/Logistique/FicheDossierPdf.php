@@ -36,8 +36,6 @@ final class FicheDossierPdf
     {
         $tableaux = [];
         $lignes = [];
-        foreach ($data['champs'] as $cle=>$valeur) $lignes[] = [$cle, $this->texte($valeur)];
-        $tableaux[] = $this->tableau('Toutes les données du dossier', ['Champ','Valeur'], $lignes, [30,70]);
         $i = $data['indicateur'];
         $tableaux[] = $this->tableau('Avancement et délai documentaire', ['Indicateur','Valeur'], [
             ['Avancement', $i['pourcentage'].' % — '.$i['realise'].' / '.$i['total'].' étapes'],
@@ -89,7 +87,7 @@ final class FicheDossierPdf
         foreach ($data['photosHistoriques'] as $photo) $lignes[] = [$this->texte($photo->getFilename()), $this->texte($photo->getFichier())];
         $tableaux[] = $this->tableau('Pièces photographiques historiques (références)', ['Nom','Fichier'], $lignes);
         if (!$images) $tableaux[] = $this->tableau('Photos d’empotage', ['Information'], [['Aucune photo d’empotage enregistrée.']]);
-        $bytes = $this->pdf->genererRapport('Fiche dossier d’embarquement', 'OT : '.$dossier->getNumeroOt(), [], $tableaux, 'P', $images);
+        $bytes = $this->pdf->genererRapport('Fiche dossier d’embarquement', 'OT : '.$dossier->getNumeroOt(), [], $tableaux, 'P', $images, 4);
         $nom = 'CITRAC-dossier-'.preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $dossier->getNumeroOt()).'.pdf';
         return new Response($bytes, 200, ['Content-Type'=>'application/pdf', 'Content-Disposition'=>'inline; filename="'.$nom.'"', 'Cache-Control'=>'private, no-store', 'X-Content-Type-Options'=>'nosniff']);
     }

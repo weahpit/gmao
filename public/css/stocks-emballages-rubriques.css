@@ -1,0 +1,51 @@
+/* V66 — Habillage isolé des pages Palettes et Sacherie, inspiré d’Embarquement. */
+.se-page.se-pdr.se-rubriques{--se-ink:#203747;--se-blue:#034c71;--se-line:#bbcedb;--se-muted:#405968;color:var(--se-ink);background:#edf3f7;border-radius:18px;padding:22px;max-width:1440px;box-sizing:border-box}
+.se-page.se-pdr.se-rubriques .page-header{background:linear-gradient(120deg,#073751,#07547a)!important;border:1px solid #073751!important;border-radius:14px;padding:24px;box-shadow:0 6px 18px #07375120;align-items:flex-start;margin-bottom:22px}
+.se-page.se-pdr.se-rubriques .page-title{font-size:1.8rem;font-weight:800;line-height:1.3;color:#fff!important;margin:0 0 10px;letter-spacing:-.015em}
+.se-page.se-pdr.se-rubriques .stock-counter{color:#e3edf4!important;font-size:.95rem;font-weight:500;margin:0;line-height:1.6}
+.se-page.se-pdr.se-rubriques .table-actions{gap:8px}
+.se-page.se-pdr.se-rubriques .table-actions .btn{background:#fff!important;color:#084968!important;border:1px solid #d0e0ea!important;font-weight:750;padding:10px 16px;border-radius:9px;line-height:1.35;text-decoration:none;box-shadow:none}
+.se-page.se-pdr.se-rubriques .table-actions .btn[aria-current=page]{background:#d5e9f4!important;color:#072e44!important;border-color:#fff!important;box-shadow:inset 0 -3px 0 #1d789f!important}
+.se-page.se-pdr.se-rubriques .se-rub-section{padding:0!important;margin:20px 0;border:1px solid var(--se-line)!important;border-radius:13px!important;background:#fff!important;box-shadow:0 5px 16px #153f5810;min-width:0}
+.se-page.se-pdr.se-rubriques .se-rub-head{display:flex;align-items:center;gap:13px;background:var(--se-blue);color:#fff!important;padding:18px 22px;list-style:none;cursor:pointer;border-radius:12px;min-width:0}
+.se-page.se-pdr.se-rubriques details[open]>.se-rub-head{border-radius:12px 12px 0 0}
+.se-page.se-pdr.se-rubriques .se-rub-head::-webkit-details-marker{display:none}
+.se-page.se-pdr.se-rubriques .se-rub-head h2{flex:1;margin:0!important;color:#fff!important;font-size:1.22rem!important;font-weight:800!important;line-height:1.4;letter-spacing:.005em;min-width:0;overflow-wrap:anywhere}
+.se-page.se-pdr.se-rubriques .se-rub-head::after{content:'+';font-size:1.65rem;font-weight:650;line-height:1;flex:none;color:#fff}
+.se-page.se-pdr.se-rubriques details[open]>.se-rub-head::after{content:'−'}
+.se-page.se-pdr.se-rubriques .se-rub-icon{flex:0 0 22px;color:#fff}
+.se-page.se-pdr.se-rubriques .se-rub-content{padding:24px;min-width:0;color:var(--se-ink);font-size:1rem;line-height:1.6}
+.se-page.se-pdr.se-rubriques .se-rub-content p{color:var(--se-ink);line-height:1.65}
+.se-page.se-pdr.se-rubriques .se-rub-content .se-intro{margin:0 0 18px;padding:13px 16px;background:#eaf3f9;border-left:4px solid #1d789f;border-radius:6px;color:#224353;font-weight:500}
+.se-page.se-pdr.se-rubriques .se-form{gap:22px;margin-top:20px}
+.se-page.se-pdr.se-rubriques .se-form label,.se-page.se-pdr.se-rubriques .se-decision label{color:#16384b;font-size:.98rem;font-weight:750;gap:9px}
+.se-page.se-pdr.se-rubriques .se-form .modern-input,.se-page.se-pdr.se-rubriques .se-decision .modern-input{background:#f9fbfd!important;border:1px solid #90aabc!important;color:#163747!important;border-radius:8px;min-height:46px;font-size:1rem;font-weight:500;line-height:1.4;padding:12px;box-shadow:none}
+.se-page.se-pdr.se-rubriques .se-form textarea.modern-input{min-height:116px;resize:vertical}
+.se-page.se-pdr.se-rubriques input::placeholder{color:#526879;opacity:1}
+.se-page.se-pdr.se-rubriques .se-form small,.se-page.se-pdr.se-rubriques .se-kpi small{color:#405968!important;font-weight:500;line-height:1.5}
+.se-page.se-pdr.se-rubriques .modern-input:focus{outline:3px solid #bddfee;outline-offset:1px;border-color:#07547a!important}
+.se-page.se-pdr.se-rubriques .se-form .se-wide:has(>button){padding-top:18px;border-top:1px solid #c6d7e3;margin-top:4px}
+.se-page.se-pdr.se-rubriques .btn-submit-stock-primary,.se-page.se-pdr.se-rubriques .btn-submit-stock-danger{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;padding:13px 24px;font-size:1rem;font-weight:800;letter-spacing:.01em;color:#fff!important;border:1px solid transparent;cursor:pointer;box-shadow:0 4px 9px #16374718;white-space:normal}
+.se-page.se-pdr.se-rubriques .btn-submit-stock-primary{background:#14604f!important;border-color:#0f5142}
+.se-page.se-pdr.se-rubriques .btn-submit-stock-danger{background:#9f3236!important;border-color:#882a2d}
+.se-page.se-pdr.se-rubriques .btn{font-weight:700;border-radius:8px}
+.se-page.se-pdr.se-rubriques .btn-outline-primary{background:#edf5fb!important;color:#064767!important;border:1px solid #80a9bf!important}
+.se-page.se-pdr.se-rubriques .btn-primary{background:#07547a;color:#fff;border-color:#034c71}
+.se-page.se-pdr.se-rubriques .btn-success{background:#14604f;color:#fff;border-color:#0f5142}
+.se-page.se-pdr.se-rubriques .btn-outline-danger{background:#fff5f5;color:#8d272c;border-color:#bf7377}
+.se-page.se-pdr.se-rubriques .btn:hover,.se-page.se-pdr.se-rubriques [class*=btn-submit]:hover{filter:brightness(.94)}
+.se-page.se-pdr.se-rubriques a:focus-visible,.se-page.se-pdr.se-rubriques button:focus-visible,.se-page.se-pdr.se-rubriques summary:focus-visible{outline:3px solid #c3a23c;outline-offset:3px}
+.se-page.se-pdr.se-rubriques .se-kpi{background:#fff;border:1px solid #adc9da;border-top:5px solid var(--se-blue);border-radius:12px;padding:22px;box-shadow:0 4px 12px #153f5810}
+.se-page.se-pdr.se-rubriques .se-kpi>span{font-size:1.08rem;font-weight:800;color:#133f58}
+.se-page.se-pdr.se-rubriques .se-kpi strong{font-size:2rem;font-weight:850;color:#034c71!important}
+.se-page.se-pdr.se-rubriques .se-note{color:#263f50;background:#e0edf5;border:1px solid #abc8da;font-size:.95rem;line-height:1.65}
+.se-page.se-pdr.se-rubriques .modern-table{color:#203747;font-size:.95rem}
+.se-page.se-pdr.se-rubriques .modern-table th{background:#dcebf4!important;color:#143c53!important;font-weight:800;border-bottom:2px solid #7fabc2;padding:14px 12px}
+.se-page.se-pdr.se-rubriques .modern-table td{color:#203747!important;border-bottom:1px solid #cbdbe6;padding:13px 12px}
+.se-page.se-pdr.se-rubriques .modern-table tbody tr:nth-child(even){background:#f3f7fa}
+.se-page.se-pdr.se-rubriques .modern-table tbody tr:hover{background:#e7f0f6}
+.se-page.se-pdr.se-rubriques .se-badge{background:#fff;color:#034c71;border:1px solid #c5dfef;font-weight:800;vertical-align:middle}
+.se-page.se-pdr.se-rubriques .se-demande{border:1px solid #b9cedc;border-left:4px solid #b28226;border-radius:8px;background:#fbfcfe;padding:18px;margin-bottom:14px}
+.se-page.se-pdr.se-rubriques .se-demande strong{color:#143d55;font-weight:800}
+@media(max-width:700px){.se-page.se-pdr.se-rubriques{padding:12px;border-radius:12px}.se-page.se-pdr.se-rubriques .page-header{padding:20px 16px}.se-page.se-pdr.se-rubriques .page-title{font-size:1.45rem}.se-page.se-pdr.se-rubriques .table-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.se-page.se-pdr.se-rubriques .table-actions .btn{text-align:center;padding:10px 8px}.se-page.se-pdr.se-rubriques .se-rub-head{padding:16px;gap:10px}.se-page.se-pdr.se-rubriques .se-rub-head h2{font-size:1.13rem!important}.se-page.se-pdr.se-rubriques .se-rub-content{padding:18px 14px}.se-page.se-pdr.se-rubriques .se-form{grid-template-columns:1fr;gap:18px}.se-page.se-pdr.se-rubriques .se-wide{grid-column:1/-1}.se-page.se-pdr.se-rubriques [class*=btn-submit]{width:100%}.se-page.se-pdr.se-rubriques .se-decision .btn{flex:1 1 150px}.se-page.se-pdr.se-rubriques .se-demande{padding:14px}.se-page.se-pdr.se-rubriques .table-wrapper{max-width:100%;overflow-x:auto}}
+@media print{.se-page.se-pdr.se-rubriques{background:#fff;padding:0}.se-page.se-pdr.se-rubriques .page-header{background:#fff;border:1px solid #333;box-shadow:none}.se-page.se-pdr.se-rubriques .page-title,.se-page.se-pdr.se-rubriques .stock-counter{color:#111!important}.se-page.se-pdr.se-rubriques .table-actions{display:none}.se-page.se-pdr.se-rubriques .se-rub-head{background:#fff;border-bottom:1px solid #333;color:#111!important}.se-page.se-pdr.se-rubriques .se-rub-head h2{color:#111!important}.se-page.se-pdr.se-rubriques .se-rub-head::after,.se-page.se-pdr.se-rubriques .se-rub-icon{display:none}.se-page.se-pdr.se-rubriques .se-rub-section{box-shadow:none}.se-page.se-pdr.se-rubriques .se-rub-content{padding:12px}}

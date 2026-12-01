@@ -528,14 +528,6 @@
 
         {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_DL') or is_granted('ROLE_SAISIE_STOCK') or is_granted('ROLE_PDR') %}
             <div class="nav-section">
-                <a href="{{ path('app_stocks_emballages') }}" class="nav-item {{ app.request.attributes.get('_route') starts with 'app_stocks_emballages' ? 'active' : '' }}">
-                    <i data-lucide="boxes"></i><span class="nav-label">Palettes et sacherie</span>
-                </a>
-            </div>
-        {% endif %}
-
-        {% if is_granted('ROLE_PDR') or is_granted('ROLE_SAISIE_STOCK')%}
-            <div class="nav-section">
                 {#<span class="nav-section-title">Stocks</span>#}
                 <!-- Groupe Stock avec sous-menu -->
 
@@ -544,7 +536,8 @@
                     or app.request.attributes.get('_route') starts with 'app_saisies_stock'
                     or app.request.attributes.get('_route') starts with 'app_saisie_stock_nouvelle'
                     or app.request.attributes.get('_route') starts with 'app_sorties_stock'
-                    or app.request.attributes.get('_route') starts with 'app_stock_initialisation' %}
+                    or app.request.attributes.get('_route') starts with 'app_stock_initialisation'
+                    or app.request.attributes.get('_route') starts with 'app_stocks_emballages' %}
                 <div class="nav-group">
                     <button type="button" class="nav-item has-submenu {{ stockActive ? 'has-active' }}">
                         <i data-lucide="package"></i>
@@ -553,6 +546,12 @@
                     </button>
 
                     <div class="nav-submenu">
+                        <span class="nav-section-title">Palettes et Sacherie</span>
+                        <a href="{{ path('app_stocks_emballages_entrees') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'app_stocks_emballages_entrees' ? 'active' : '' }}"><span class="nav-label">Entrées</span></a>
+                        <a href="{{ path('app_stocks_emballages_sortie') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'app_stocks_emballages_sortie' ? 'active' : '' }}"><span class="nav-label">Sortie</span></a>
+                        <a href="{{ path('app_stocks_emballages_inventaire') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'app_stocks_emballages_inventaire' ? 'active' : '' }}"><span class="nav-label">Inventaire</span></a>
+                        <a href="{{ path('app_stocks_emballages_consultation') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'app_stocks_emballages_consultation' ? 'active' : '' }}"><span class="nav-label">Consultation</span></a>
+                        <hr>
                         {% if is_granted('ROLE_PDR')%}
                             <span class="nav-section-title">Magasin PDR</span>
                             <a href="#" class="nav-subitem" id="btnAticles" data-bs-toggle="modal" data-bs-target="#modalEq">
