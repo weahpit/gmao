@@ -17,4 +17,12 @@ verifier($known===9 && $blank===8,'9 valeurs et 8 cellules vides');
 verifier($totals['SACHERIE']===469980 && $totals['PALETTES']===308,'Totaux source');
 verifier($cells['E5']['quantite']===0 && $cells['C13']['quantite']===null,'Zéro explicite distinct de cellule vide');
 verifier($cells['C5']['observation']!=='' && $cells['E6']['observation']==='','Mention estimée uniquement CITRAC sacherie');
+// V67 : six catégories actives ; la septième reste lisible pour les archives.
+verifier(array_keys(Stock::CATEGORIES_ACTIVES['PALETTES'])===['ABIMEE','NEUVE','USAGEE'],'Trois catégories Palette');
+verifier(array_keys(Stock::CATEGORIES_ACTIVES['SACHERIE'])===['BROUSSE','EXPORT','HS'],'Trois catégories Sacherie');
+verifier(!isset(Stock::CATEGORIES_ACTIVES['SACHERIE']['NAVETTE'])&&isset(Stock::CATEGORIES['SACHERIE']['NAVETTE']),'NAVETTE historique conservée');
+verifier(Stock::PROPRIETAIRES_DEFAUT===['CITRAC','IVCAO','SHAZA'],'Propriétaires demandés');
+verifier(Stock::normaliserProprietaire('  citrac  ')==='CITRAC','Normalisation majuscules');
+verifier(Stock::normaliserProprietaire('  nouveau   proprietaire  ')==='NOUVEAU PROPRIETAIRE','Normalisation espaces');
+foreach(['','   ',str_repeat('X',101),"TEST\0"] as $nom)rejeter(fn()=>Stock::normaliserProprietaire($nom),'Propriétaire invalide');
 echo $tests." contrôles unitaires OK. Les transactions PostgreSQL et les routes Symfony restent à tester séparément.\n";
