@@ -296,7 +296,8 @@ class pdfService
         array $criteres,
         array $tableaux,
         string $orientation = 'P',
-        array $images = []
+        array $images = [],
+        int $photosParPage = 1
     ): string {
         $this->pdf = new CitracPdf($orientation, 'mm', 'A4');
         $this->pdf->logoPath      = $this->projectDir . '/public/images/CITRAC.png';
@@ -321,6 +322,7 @@ class pdfService
             );
         }
 
+        if ($photosParPage === 1) {
         foreach ($images as $image) {
             $chemin = (string) ($image['chemin'] ?? '');
             $taille = is_file($chemin) ? getimagesize($chemin) : false;
@@ -335,7 +337,71 @@ class pdfService
             $w = $taille[0] * $echelle; $h = $taille[1] * $echelle;
             $this->pdf->Image($chemin, 10 + ($largeur - $w) / 2, $y, $w, $h);
         }
+        } else {
+            $this->ecrireGaleriePhotos($images, $photosParPage);
+        }
         return $this->pdf->Output('S');
+    }
+
+    /** Galerie opt-in : aucun autre rapport n'est modifié par défaut. */
+    private function ecrireGaleriePhotos(array $images, int $maximum): void
+    {
+        if (!in_array($maximum, [2, 4], true)) {
+            throw new \InvalidArgumentException('Choisir 1, 2 ou 4 photos par page.');
+        }
+        $photos = [];
+        foreach ($images as $image) {
+            $chemin = (string) ($image['chemin'] ?? '');
+            $taille = is_file($chemin) ? getimagesize($chemin) : false;
+            if (!$taille || $taille[0] <= 0 || $taille[1] <= 0) {
+                throw new \RuntimeException('Photo du rapport PDF manquante ou illisible : '.basename($chemin));
+            }
+            $photos[] = ['chemin'=>$chemin, 'titre'=>(string) ($image['titre'] ?? 'Photo'), 'w'=>$taille[0], 'h'=>$taille[1]];
+        }
+        $pdf = $this->pdf;
+        $i = 0;
+        while ($i < count($photos)) {
+            $reste = count($photos) - $i;
+            $nombre = min(2, $reste);
+            // Quatre images paysage/carrées restent lisibles dans une grille 2 x 2.
+            if ($maximum === 4 && $reste >= 4) {
+                $paysages = true;
+                for ($j = 0; $j < 4; ++$j) {
+                    if ($photos[$i+$j]['w'] < $photos[$i+$j]['h']) $paysages = false;
+                }
+                if ($paysages) $nombre = 4;
+            }
+            $colonnes = $nombre === 4 ? 2 : 1;
+            if ($nombre === 2 && $photos[$i]['w'] < $photos[$i]['h'] && $photos[$i+1]['w'] < $photos[$i+1]['h']) $colonnes = 2;
+            $lignes = (int) ceil($nombre / $colonnes);
+            $pdf->AddPage();
+            $pdf->SetXY(10, 48);
+            $pdf->SetFont('Arial', 'B', 10);
+            $pdf->SetTextColor(60, 45, 30);
+            $pdf->Cell(0, 7, $pdf->txt('Photos d’empotage — '.($i+1).' à '.($i+$nombre)), 0, 1);
+            $haut = $pdf->GetY() + 4;
+            $espace = 8.0;
+            $largeur = ($pdf->GetPageWidth() - 20 - ($colonnes-1)*$espace) / $colonnes;
+            $hauteur = ($pdf->GetPageHeight() - 20 - $haut - ($lignes-1)*$espace) / $lignes;
+            for ($j = 0; $j < $nombre; ++$j) {
+                $photo = $photos[$i+$j];
+                $x = 10 + ($j % $colonnes)*($largeur+$espace);
+                $y = $haut + (int) floor($j/$colonnes)*($hauteur+$espace);
+                $pdf->SetFont('Arial', '', 8.5);
+                $titre = $pdf->txt($photo['titre']);
+                $hTitre = max(1, $pdf->NbLines($largeur, $titre))*4.4;
+                $zonePhoto = $hauteur - $hTitre - 5;
+                if ($zonePhoto <= 10) throw new \RuntimeException('Légende de photo trop longue pour la grille : '.basename($photo['chemin']));
+                $pdf->SetTextColor(40, 40, 40);
+                $pdf->SetXY($x, $y);
+                $pdf->MultiCell($largeur, 4.4, $titre, 0, 'L');
+                $echelle = min($largeur / $photo['w'], $zonePhoto / $photo['h']);
+                $w = $photo['w']*$echelle;
+                $h = $photo['h']*$echelle;
+                $pdf->Image($photo['chemin'], $x+($largeur-$w)/2, $y+$hTitre+5+($zonePhoto-$h)/2, $w, $h);
+            }
+            $i += $nombre;
+        }
     }
 
     /** Bloc « criteres de filtre » : un libelle a gauche, la valeur a droite. */

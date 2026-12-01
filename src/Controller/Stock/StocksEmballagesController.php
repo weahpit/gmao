@@ -22,8 +22,30 @@ final class StocksEmballagesController extends AbstractController
     }
     #[Route('',name:'app_stocks_emballages',methods:['GET','POST'])]
     public function index(Request $request): Response {
+        // Compatibilité avec les liens V62–V64, y compris les anciens formulaires POST.
+        $page=$request->query->get('operation')==='SORTIE'?'sortie':'entrees';
+        if($request->isMethod('POST')){
+            $type=(string)$request->request->get('type','');
+            if(in_array($type,['INITIALISATION','INVENTAIRE','TRANSFERT'],true)||in_array($request->request->get('action'),['reprise','creer'],true))$page='inventaire';
+            elseif($type==='SORTIE')$page='sortie';
+            return $this->afficher($request,$page);
+        }
+        $this->acces();
+        return $this->redirectToRoute('app_stocks_emballages_'.$page,['ligne'=>$request->query->get('ligne',''),'page'=>max(1,$request->query->getInt('page',1))]);
+    }
+    #[Route('/entrees',name:'app_stocks_emballages_entrees',methods:['GET','POST'])]
+    public function entrees(Request $request): Response { return $this->afficher($request,'entrees'); }
+    #[Route('/sortie',name:'app_stocks_emballages_sortie',methods:['GET','POST'])]
+    public function sortie(Request $request): Response { return $this->afficher($request,'sortie'); }
+    #[Route('/inventaire',name:'app_stocks_emballages_inventaire',methods:['GET','POST'])]
+    public function inventaire(Request $request): Response { return $this->afficher($request,'inventaire'); }
+    #[Route('/consultation',name:'app_stocks_emballages_consultation',methods:['GET'])]
+    public function consultation(Request $request): Response { return $this->afficher($request,'consultation'); }
+    private function afficher(Request $request,string $page): Response {
+        $template='stocks_emballages/'.$page.'.html.twig';
+        $operation=['entrees'=>'ENTREE','sortie'=>'SORTIE','inventaire'=>'INVENTAIRE','consultation'=>'CONSULTATION'][$page];
         $this->acces();$admin=$this->isGranted('ROLE_ADMIN');$dg=$admin||$this->isGranted('ROLE_DG');
-        if(!$this->service->disponible())return $this->render('stocks_emballages/index.html.twig',['installe'=>false,'admin'=>$admin,'dg'=>$dg]);
+        if(!$this->service->disponible())return $this->render($template,['installe'=>false,'admin'=>$admin,'dg'=>$dg,'page_module'=>$page,'operation'=>$operation]);
         $erreur=null;$saisie=[];
         if($request->isMethod('POST')){
             $saisie=$request->request->all();
@@ -31,6 +53,12 @@ final class StocksEmballagesController extends AbstractController
             $action=(string)$request->request->get('action');
             if(in_array($action,['reprise','creer'],true)||in_array($saisie['type']??'',['INITIALISATION','INVENTAIRE'],true))$this->denyAccessUnlessGranted('ROLE_ADMIN');
             try{
+                if($page==='consultation')throw $this->createAccessDeniedException('La consultation est en lecture seule.');
+                if($action!=='mouvement'&&$page!=='inventaire')throw new \InvalidArgumentException('Cette action est réservée à la page Inventaire.');
+                if($action==='mouvement'){
+                    $autorisations=['entrees'=>['ENTREE'],'sortie'=>['SORTIE'],'inventaire'=>['INITIALISATION','INVENTAIRE','TRANSFERT']];
+                    if(!in_array($saisie['type']??'',$autorisations[$page]??[],true))throw new \InvalidArgumentException('Cette opération ne correspond pas à la page ouverte.');
+                }
                 [$agent,$agentId]=$this->acteur();
                 if($action==='reprise'){
                     if($request->request->get('confirmer')!=='oui')throw new \InvalidArgumentException('Confirmez que la date correspond à l’inventaire source.');
@@ -43,13 +71,13 @@ final class StocksEmballagesController extends AbstractController
                     $v=[];foreach(['stock','type','quantite','date','motif','reference','requete','cible','service','demandeur','destinataire','emplacement'] as $k)$v[$k]=(string)$request->request->get($k,'');
                     $this->service->mouvement($v,$agent,$agentId);$message=$v['type']==='SORTIE'?'Sortie comptable enregistrée et bon PDR créé. Attendre la signature DG puis le contrôle guérite avant toute sortie du site.':'Opération enregistrée.';
                 }else throw new \InvalidArgumentException('Action inconnue.');
-                $this->addFlash('success',$message);return $this->redirectToRoute('app_stocks_emballages');
+                $this->addFlash('success',$message);return $this->redirectToRoute('app_stocks_emballages_'.$page);
             }catch(\InvalidArgumentException $e){$erreur=$e->getMessage();}
         }
         $lignes=$this->service->lignes();$totaux=['SACHERIE'=>['physique'=>0,'disponible'=>0,'inconnues'=>0],'PALETTES'=>['physique'=>0,'disponible'=>0,'inconnues'=>0]];
         foreach($lignes as $l){$f=$l['famille'];if($l['quantite']===null)++$totaux[$f]['inconnues'];else{$totaux[$f]['physique']+=(int)$l['quantite'];$totaux[$f]['disponible']+=(int)$l['disponible'];}}
         $filtre=(string)$request->query->get('ligne','');if($filtre!==''&&!Uuid::isValid($filtre))$filtre='';
-        return $this->render('stocks_emballages/index.html.twig',['installe'=>true,'operation'=>(in_array($request->query->get('operation'),['ENTREE','SORTIE'],true)?$request->query->get('operation'):'ENTREE'),'admin'=>$admin,'dg'=>$dg,'erreur'=>$erreur,'saisie'=>$saisie,'lignes'=>$lignes,'totaux'=>$totaux,'categories'=>StockEmballagesService::CATEGORIES,'journal'=>$this->service->journal(max(1,$request->query->getInt('page',1)),$filtre),'filtre'=>$filtre,'attentes'=>$this->service->attentes(),'valides'=>$this->service->bonsValides(),'services'=>$this->em->getRepository(Services::class)->findAll(),'requete'=>(string)Uuid::v4()]);
+        return $this->render($template,['installe'=>true,'page_module'=>$page,'operation'=>$operation,'admin'=>$admin,'dg'=>$dg,'erreur'=>$erreur,'saisie'=>$saisie,'lignes'=>$lignes,'totaux'=>$totaux,'categories'=>StockEmballagesService::CATEGORIES,'journal'=>$page==='consultation'?$this->service->journal(max(1,$request->query->getInt('page',1)),$filtre):['lignes'=>[],'total'=>0,'page'=>1,'pages'=>1],'filtre'=>$filtre,'attentes'=>in_array($page,['sortie','consultation'],true)?$this->service->attentes():[],'valides'=>in_array($page,['sortie','consultation'],true)?$this->service->bonsValides():[],'services'=>$page==='sortie'?$this->em->getRepository(Services::class)->findAll():[],'requete'=>(string)Uuid::v4()]);
     }
     #[Route('/bon/{id}',name:'app_stocks_emballages_bon',methods:['GET'])]
     public function bon(string $id): Response {
@@ -76,6 +104,6 @@ final class StocksEmballagesController extends AbstractController
         $decision=(string)$request->request->get('decision');if(!in_array($decision,['valider','annuler'],true))throw $this->createNotFoundException('Décision inconnue.');
         try{[$a,$aid]=$this->acteur();$this->service->signer($id,$decision==='valider',$a,$aid,(string)$request->request->get('motif'));$this->addFlash('success','Décision enregistrée.');}
         catch(\InvalidArgumentException $e){$this->addFlash('error',$e->getMessage());}
-        return $this->redirectToRoute('app_stocks_emballages');
+        return $this->redirectToRoute('app_stocks_emballages_sortie');
     }
 }
