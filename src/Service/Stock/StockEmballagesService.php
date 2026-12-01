@@ -10,7 +10,9 @@ use Symfony\Bundle\SecurityBundle\Security;
 /** Comptage en unités, indépendant des stocks kg/litres et des lots cacao. */
 final class StockEmballagesService
 {
-    public const CATEGORIES = ['SACHERIE'=>['BROUSSE'=>'Sacs brousses','NAVETTE'=>'Sacs navettes','EXPORT'=>'Sacs exports','HS'=>'Sacs HS'], 'PALETTES'=>['ABIMEE'=>'Palettes abîmées','USAGEE'=>'Palettes usagées','NEUVE'=>'Palettes neuves']];
+    public const CATEGORIES = ['PALETTES'=>['ABIMEE'=>'Palettes abîmées','NEUVE'=>'Palettes neuves','USAGEE'=>'Palettes usagées'], 'SACHERIE'=>['BROUSSE'=>'Sacs brousse','EXPORT'=>'Sacs export','HS'=>'Sacs HS','NAVETTE'=>'Sacs navettes (ancienne catégorie)']];
+    public const CATEGORIES_ACTIVES = ['PALETTES'=>['ABIMEE'=>'Palettes abîmées','NEUVE'=>'Palettes neuves','USAGEE'=>'Palettes usagées'], 'SACHERIE'=>['BROUSSE'=>'Sacs brousse','EXPORT'=>'Sacs export','HS'=>'Sacs HS']];
+    public const PROPRIETAIRES_DEFAUT = ['CITRAC','IVCAO','SHAZA'];
     public function __construct(private EntityManagerInterface $em, #[Autowire('%kernel.project_dir%')] private string $projectDir, private Security $security) {}
     private function db(): \Doctrine\DBAL\Connection { return $this->em->getConnection(); }
     public function disponible(): bool { return (int)$this->db()->fetchOne("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='stock_emballage_mouvement' AND column_name='bon_id'")>0; }
@@ -49,6 +51,42 @@ final class StockEmballagesService
         $this->db()->executeStatement('INSERT INTO stock_emballage (id,famille,proprietaire,categorie,observation) VALUES (?,?,?,?,?) ON CONFLICT (famille,proprietaire,categorie) DO NOTHING',[(string)Uuid::v4(),$famille,$proprietaire,$categorie,$observation]);
         return (string)$this->db()->fetchOne('SELECT id FROM stock_emballage WHERE famille=? AND proprietaire=? AND categorie=?',[$famille,$proprietaire,$categorie]);
     }
+    public static function normaliserProprietaire(string $nom): string {
+        $nom=mb_strtoupper(trim(preg_replace('/\s+/u',' ',$nom)??''));
+        if($nom===''||mb_strlen($nom)>100||preg_match('/[\x00-\x1F\x7F]/u',$nom))throw new \InvalidArgumentException('Le propriétaire doit contenir entre 1 et 100 caractères, sans caractère de contrôle.');
+        return $nom;
+    }
+    public function proprietaires(): array {
+        $noms=self::PROPRIETAIRES_DEFAUT;
+        foreach($this->db()->fetchFirstColumn('SELECT DISTINCT proprietaire FROM stock_emballage') as $nom)$noms[]=self::normaliserProprietaire($nom);
+        $noms=array_values(array_unique($noms));sort($noms,SORT_NATURAL|SORT_FLAG_CASE);return $noms;
+    }
+    /** Ajout idempotent des six lignes, sans inventer de quantité de départ. */
+    public function ajouterProprietaire(string $nom): string {
+        $nom=self::normaliserProprietaire($nom);
+        return $this->db()->transactional(function()use($nom){
+            $this->db()->executeStatement('SELECT pg_advisory_xact_lock(6767067)');
+            foreach(self::CATEGORIES_ACTIVES as $famille=>$categories)foreach($categories as $categorie=>$libelle){
+                if($this->chercherLigne($famille,$categorie,$nom)===null)$this->creer($famille,$nom,$categorie);
+            }
+            return $nom;
+        });
+    }
+    public function initialiserProprietaires(): void {
+        foreach($this->proprietaires() as $nom)$this->ajouterProprietaire($nom);
+    }
+    private function chercherLigne(string $famille,string $categorie,string $nom): ?string {
+        $ids=$this->db()->fetchFirstColumn("SELECT id FROM stock_emballage WHERE famille=? AND categorie=? AND UPPER(REGEXP_REPLACE(BTRIM(proprietaire),'[[:space:]]+',' ','g'))=?",[$famille,$categorie,$nom]);
+        if(count($ids)>1)throw new \InvalidArgumentException('Plusieurs lignes correspondent à ce propriétaire et cette catégorie. Faites vérifier les doublons avant toute opération.');
+        return $ids? (string)$ids[0]:null;
+    }
+    public function resoudreLigne(string $famille,string $categorie,string $nom,bool $historique=false): string {
+        $categories=$historique?self::CATEGORIES:self::CATEGORIES_ACTIVES;
+        if(!isset($categories[$famille][$categorie]))throw new \InvalidArgumentException('La catégorie ne correspond pas au type de stock choisi. Choisissez une catégorie dans le groupe Stock Palette ou Stock Sacherie correspondant.');
+        $nom=self::normaliserProprietaire($nom);$id=$this->chercherLigne($famille,$categorie,$nom);
+        if($id===null)throw new \InvalidArgumentException('Cette ligne de stock n’existe pas encore. Demandez à l’administrateur d’ajouter ce propriétaire, puis de réaliser son inventaire initial.');
+        return $id;
+    }
     public function referentiel(): void {
         $source=json_decode(file_get_contents($this->projectDir.'/docs/stocks-emballages-source.json'),true,512,JSON_THROW_ON_ERROR);
         foreach($source['lignes'] as $l) $this->creer($l['famille'],$l['proprietaire'],$l['categorie'],$l['observation']);
@@ -85,6 +123,7 @@ final class StockEmballagesService
             foreach(array_unique($ids) as $id){$r=$this->db()->fetchAssociative('SELECT * FROM stock_emballage WHERE id=? FOR UPDATE',[$id]);if(!$r)throw new \InvalidArgumentException('Ligne de stock introuvable.');$locked[$id]=$r;}
             if($this->db()->fetchOne('SELECT id FROM stock_emballage_mouvement WHERE requete=?',[$key]))return;
             $s=$locked[$v['stock']];$avant=$s['quantite']===null?null:(int)$s['quantite'];
+            if(in_array($type,['ENTREE','SORTIE'],true)&&!isset(self::CATEGORIES_ACTIVES[$s['famille']][$s['categorie']]))throw new \InvalidArgumentException('Cette ancienne catégorie n’est plus proposée pour les nouvelles entrées et sorties. Son stock et son historique restent consultables.');
             if($type==='INITIALISATION'&&$avant!==null)throw new \InvalidArgumentException('Cette ligne est déjà inventoriée. Utilisez un inventaire correctif.');
             if($type!=='INITIALISATION'&&$avant===null)throw new \InvalidArgumentException('Initialisez cette ligne avant les mouvements.');
             if($s['date_inventaire']!==null&&$date<$s['date_inventaire'])throw new \InvalidArgumentException('La date ne peut pas précéder le dernier inventaire.');
