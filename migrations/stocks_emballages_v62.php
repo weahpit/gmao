@@ -1,0 +1,9 @@
+<?php
+// Installation PostgreSQL ciblée : aucune modification des tables historiques.
+return [
+"CREATE TABLE IF NOT EXISTS stock_emballage (id UUID PRIMARY KEY, famille VARCHAR(20) NOT NULL CHECK (famille IN ('SACHERIE','PALETTES')), proprietaire VARCHAR(100) NOT NULL, categorie VARCHAR(20) NOT NULL CHECK ((famille='SACHERIE' AND categorie IN ('BROUSSE','NAVETTE','EXPORT','HS')) OR (famille='PALETTES' AND categorie IN ('ABIMEE','USAGEE','NEUVE'))), quantite INTEGER NULL CHECK (quantite >= 0), date_inventaire DATE NULL, observation VARCHAR(500) NOT NULL DEFAULT '', UNIQUE(famille,proprietaire,categorie))",
+"CREATE TABLE IF NOT EXISTS stock_emballage_mouvement (id UUID PRIMARY KEY, stock_id UUID NOT NULL REFERENCES stock_emballage(id), cible_id UUID NULL REFERENCES stock_emballage(id), type VARCHAR(20) NOT NULL CHECK (type IN ('INITIALISATION','INVENTAIRE','ENTREE','SORTIE','TRANSFERT')), quantite INTEGER NOT NULL CHECK (quantite >= 0), avant INTEGER NULL, apres INTEGER NULL, date_operation DATE NOT NULL, motif VARCHAR(500) NOT NULL, reference VARCHAR(150) NOT NULL DEFAULT '', agent VARCHAR(180) NOT NULL, agent_id VARCHAR(64) NOT NULL DEFAULT '', statut VARCHAR(20) NOT NULL CHECK (statut IN ('APPLIQUE','EN_ATTENTE','VALIDE','ANNULE')), signature_agent VARCHAR(180) NULL, signature_agent_id VARCHAR(64) NULL, signature_date TIMESTAMP NULL, signature_motif VARCHAR(500) NULL, requete VARCHAR(64) NOT NULL UNIQUE, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+"CREATE INDEX IF NOT EXISTS stock_emballage_mouvement_stock_idx ON stock_emballage_mouvement(stock_id,created_at DESC)",
+"CREATE INDEX IF NOT EXISTS stock_emballage_mouvement_cible_idx ON stock_emballage_mouvement(cible_id)",
+"CREATE INDEX IF NOT EXISTS stock_emballage_mouvement_attente_idx ON stock_emballage_mouvement(stock_id) WHERE statut='EN_ATTENTE'"
+];

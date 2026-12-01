@@ -526,6 +526,14 @@
             </div>
         {% endif %}
 
+        {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_DL') or is_granted('ROLE_SAISIE_STOCK') or is_granted('ROLE_PDR') %}
+            <div class="nav-section">
+                <a href="{{ path('app_stocks_emballages') }}" class="nav-item {{ app.request.attributes.get('_route') starts with 'app_stocks_emballages' ? 'active' : '' }}">
+                    <i data-lucide="boxes"></i><span class="nav-label">Palettes et sacherie</span>
+                </a>
+            </div>
+        {% endif %}
+
         {% if is_granted('ROLE_PDR') or is_granted('ROLE_SAISIE_STOCK')%}
             <div class="nav-section">
                 {#<span class="nav-section-title">Stocks</span>#}
