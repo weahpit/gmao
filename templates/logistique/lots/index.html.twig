@@ -193,6 +193,7 @@
     </form>
 {% endif %}
 {% set situations = situation_lots(lots) %}
+{% set historiques = historique_lots(lots) %}
 <table class="dc-table dc-keep">
                                 <thead>
                                     <tr>
@@ -218,6 +219,9 @@
                                         </td>
                                         <td>
                                             <span class="lot-num">{{ lot.numeroLot }}</span>
+                                            <details class="mt-2"><summary aria-label="Historique du lot {{ lot.numeroLot }}">(+) Historique</summary>
+                                                {% include 'logistique/lots/_historique.html.twig' with {lot: lot, evenements: historiques[cleLot]|default([])} only %}
+                                            </details>
                                             <span class="lot-sous">{{ lot.codeProduit ? lot.codeProduit.libelle : 'Produit non renseigné' }}</span>
                                         </td>
                                         <td>{{ lot.codeProprio ? lot.codeProprio.denomination : '—' }}</td>

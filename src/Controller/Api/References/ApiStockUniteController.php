@@ -123,35 +123,10 @@ final class ApiStockUniteController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteStockUnite/{$id_stock_unite}', name: 'app_api_delete_stock_unite')]
+    #[Route('api/deleteStockUnite/{id_stock_unite}', name: 'app_api_delete_stock_unite', methods: ['GET','POST'])]
     public function app_api_delete_stock_unite(Request $request,  $id_stock_unite): Response
     {
-        $reponse = array();
-        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
-        if ($this->isGranted("ROLE_ADMIN")) {
-            try {
-                $stock_unite = $this->em->getRepository(Unite::class)->find(Uuid::fromString($id_stock_unite));
-
-                if ($stock_unite){
-                    $this->em->remove($stock_unite);
-                    $this->em->flush();
-                    $reponse = array(
-                        'code'=>'success',
-                        'msg'=>'Unité Stock supprimée avec succès !'
-                    );
-                } else {
-                    $reponse = array(
-                        'code'=>'warning',
-                        'msg'=>'Merci de sélectionner une Unité !'
-                    );
-                }
-
-            } catch (\Throwable $throwable) {
-                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
-            }
-        } else {
-            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
-        }
-        return new JsonResponse($reponse);
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
     }
 }

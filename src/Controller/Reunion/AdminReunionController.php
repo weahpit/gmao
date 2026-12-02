@@ -54,7 +54,7 @@ final class AdminReunionController extends AbstractController
     }
 
     #[Route('', name: 'app_admin_reunions', methods: ['GET', 'POST'])]
-    public function index(Request $request, ReunionRepository $repo): Response
+    public function index(Request $request, ReunionRepository $repo, \Psr\Log\LoggerInterface $logger): Response
     {
         $erreurs = [];
 
@@ -91,14 +91,22 @@ final class AdminReunionController extends AbstractController
                         $reunion->setDateFin(new \DateTimeImmutable($dateFin));
                     }
 
+                    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+                    $essais=0;
+                    do {
+                        if (++$essais>100) throw new \RuntimeException('Impossible de générer un code disponible.');
+                        $code = ''; for ($i=0; $i<4; ++$i) $code .= $alphabet[random_int(0,35)];
+                    } while ($repo->findOneBy(['codeAcces'=>$code]));
+                    $reunion->setCodeAcces($code);
                     $this->em->persist($reunion);
                     $this->em->flush();
 
                     $this->addFlash('success', 'Reunion creee et publiee : les participants peuvent s\'enregistrer.');
 
                     return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
-                } catch (\Throwable) {
-                    $erreurs[] = 'Les dates saisies sont invalides.';
+                } catch (\Throwable $e) {
+                    $logger->error('Création réunion refusée', ['exception'=>$e]);
+                    $erreurs[] = 'Création refusée : vérifiez les dates et les migrations. Consultez le journal serveur pour le détail.';
                 }
             }
         }
@@ -439,5 +447,20 @@ final class AdminReunionController extends AbstractController
             'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="presences-' . date('Ymd-His') . '.csv"',
         ]);
+    }
+    #[Route('/admin/reunions/{id}/whatsapp', name: 'app_admin_reunions_whatsapp', methods: ['POST'])]
+    public function whatsapp(string $id, Request $request, ReunionRepository $repo): Response
+    {
+        if (!$this->isCsrfTokenValid('reunion_whatsapp_'.$id, (string)$request->request->get('_token'))) throw $this->createAccessDeniedException();
+        $reunion=$repo->find($id); if (!$reunion) throw $this->createNotFoundException();
+        $telephone=preg_replace('/[\s().-]/u','',trim((string)$request->request->get('telephone')));
+        $telephone=preg_replace('/^\+|^00/','',$telephone);
+        if (!preg_match('/^[1-9][0-9]{7,14}$/D',$telephone)) {
+            $this->addFlash('danger','Indiquez le numéro WhatsApp international avec indicatif pays.');
+            return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id]);
+        }
+        $lien=$this->generateUrl('app_presence_reunion',['jeton'=>$reunion->getJeton()], UrlGeneratorInterface::ABSOLUTE_URL);
+        $texte='Invitation : '.$reunion->getTitre().' — Code d’accès : '.$reunion->getCodeAcces().' — '.$lien;
+        return new \Symfony\Component\HttpFoundation\RedirectResponse('https://wa.me/'.$telephone.'?text='.rawurlencode($texte));
     }
 }

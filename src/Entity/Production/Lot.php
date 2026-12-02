@@ -96,8 +96,18 @@ class Lot
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $origine = null;
 
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(name: 'scission_parent_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
+    private ?Lot $scissionParent = null;
+    #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'scissionParent')]
+    private Collection $scissionEnfants;
+    public function getScissionEnfants(): Collection { return $this->scissionEnfants; }
+    public function getScissionParent(): ?Lot { return $this->scissionParent; }
+    public function setScissionParent(?Lot $lot): static { $this->scissionParent=$lot; return $this; }
+
     public function __construct()
     {
+        $this->scissionEnfants = new ArrayCollection();
         $this->code_dossier = new ArrayCollection();
         $this->lotsOrigine = new ArrayCollection();
         $this->lotsFils = new ArrayCollection();

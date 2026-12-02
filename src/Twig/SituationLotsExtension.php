@@ -21,6 +21,7 @@ final class SituationLotsExtension extends AbstractExtension
     public function getFunctions(): array
     {
         return [
+            new TwigFunction('historique_lots', [$this, 'historiques']),
             new TwigFunction('situation_lots', [$this, 'situations']),
             new TwigFunction('situation_lot', [$this, 'situation']),
         ];
@@ -70,6 +71,17 @@ final class SituationLotsExtension extends AbstractExtension
             ];
         }
         return $out;
+    }
+
+    public function historiques(iterable $lots): array {
+        $ids=[]; foreach ($lots as $lot) $ids[]=(string)$lot->getId();
+        if (!$ids) return [];
+        $rows=$this->em->getConnection()->executeQuery('SELECT lot_id, action, cree_le, avant, apres FROM production.lot_historique WHERE lot_id IN (?) ORDER BY cree_le,id',[$ids],[\Doctrine\DBAL\ArrayParameterType::STRING])->fetchAllAssociative();
+        $out=[]; foreach($rows as $row) {
+            $row['avant']=$row['avant'] ? json_decode($row['avant'],true,512,JSON_THROW_ON_ERROR) : [];
+            $row['apres']=$row['apres'] ? json_decode($row['apres'],true,512,JSON_THROW_ON_ERROR) : [];
+            $out[$row['lot_id']][]=$row;
+        } return $out;
     }
 
     public function situation(?Lot $lot): array

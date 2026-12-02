@@ -1,0 +1,18 @@
+<div class="p-2" style="min-width:260px;white-space:normal">
+<strong>Situation et traçabilité</strong>
+<p>Créé le {{ lot.createdAt|date('d/m/Y H:i') }} par {{ lot.createdBy }}.<br>Qualité actuelle : {{ lot.qualite|default('Non renseignée') }}.<br>Origine déclarée : {{ lot.origine|default('Non renseignée') }}.</p>
+{% if lot.scissionParent %}<p>Scission du lot {{ lot.scissionParent.numeroLot }}.</p>{% elseif lot.scission %}<p>Lot scindé : lien parent antérieur non enregistré.</p>{% endif %}
+<p>Lots issus de scission : {% for enfant in lot.scissionEnfants %}{{ enfant.numeroLot }} ({{ enfant.qualite }}){% if not loop.last %}, {% endif %}{% else %}Aucun lien enregistré{% endfor %}.</p>
+<p>Composition : {% for origine in lot.lotsOrigine %}{{ origine.numeroLot }}{% if not loop.last %}, {% endif %}{% else %}Aucune{% endfor %}.</p>
+<p>OT liés : {% for dossier in lot.codeDossier %}{{ dossier.numeroOt }}{% if dossier.dateOt %} ({{ dossier.dateOt|date('d/m/Y') }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}Aucun{% endfor %}.</p>
+<strong>Journal depuis V70</strong>
+<ol>{% for e in evenements %}<li>{{ e.cree_le|date('d/m/Y H:i:s') }} — {{ e.action }}
+{% if e.action in ['CREATION','MODIFICATION','INITIALISATION'] %}
+{% set a=e.apres %}{% set b=e.avant %}
+{% for champ, libelle in {numero_lot:'Numéro',qualite:'Qualité',pn_th:'PN TH (kg)',poids_net_dispo:'PN disponible (kg)',nb_sacs:'Sacs',origine:'Origine',scission:'Scission',scission_parent_id:'Lot parent',code_magasin_id:'Magasin',code_produit_id:'Produit'} %}
+{% if a[champ]|default(null) != b[champ]|default(null) %}<div>{{ libelle }} : {{ b[champ]|default('—') }} → {{ a[champ]|default('—') }}</div>{% endif %}
+{% endfor %}
+{% if a.updated_by|default(a.created_by|default('')) %}<small>Auteur : {{ a.updated_by|default(a.created_by|default('')) }}</small>{% endif %}
+{% else %}<div>OT : {{ e.apres.numero_ot|default(e.avant.numero_ot|default('Non renseigné')) }}</div>{% endif %}
+</li>{% else %}<li>Aucun événement enregistré.</li>{% endfor %}</ol>
+<small>Les anciennes modifications non journalisées ne peuvent pas être reconstituées. Les identifiants techniques sont conservés dans les changements de références.</small></div>
