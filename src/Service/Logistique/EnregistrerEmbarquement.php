@@ -79,17 +79,13 @@ final class EnregistrerEmbarquement
             if (!$creation && !$suivi && (!$dossier->getTcs()->isEmpty() || ($dossier->getTonnage() ?? 0) > 0)) throw new \InvalidArgumentException('Dossier historique sans detail des lots charges : rapprochez les donnees avant toute edition des quantites.');
             if ($suivi) $this->em->refresh($suivi, LockMode::PESSIMISTIC_WRITE);
             $suivi ??= (new SuiviEmbarquement())->setDossier($dossier);
-            $anciensSacs = []; $demandesSacs = []; $ancienneReservation = []; $demandes = []; $lots = []; $numeros = [];
-            // Nombre de conteneurs deja utilises par lot dans le dossier enregistre :
-            // sert a tolerer les anciens dossiers ou un lot figurait deux fois, tout
-            // en refusant desormais ce cas sur une nouvelle saisie.
-            $anciensEmplacements = [];
+            $anciensSacs = []; $ancienneReservation = []; $demandes = []; $lots = []; $numeros = [];
+            // Les reservations de ce dossier sont restituees avant recalcul.
+            // Un lot peut etre reparti entre plusieurs conteneurs.
             foreach ($suivi->getConteneurs() as $tc) foreach ($tc['lots'] as $l) {
                 $id = $l['id']; $ancienneReservation[$id] = ($ancienneReservation[$id] ?? 0) + ReglesCvs::grammes(($l['qteExporter'] ?? '') === '' ? 0 : $l['qteExporter']);
-                $anciensEmplacements[$id] = ($anciensEmplacements[$id] ?? 0) + 1;
                 $anciensSacs[$id] = ($anciensSacs[$id] ?? 0) + (int) ($l['nbCartons'] ?? 0);
             }
-            $emplacements = [];
             foreach ($conteneurs as $tc) {
                 if (!is_array($tc) || !is_array($tc['lots'] ?? null)) throw new \InvalidArgumentException('Liste des lots du conteneur invalide.');
                 $numeroTc = strtoupper(trim((string) ($tc['tc'] ?? '')));
@@ -106,9 +102,8 @@ final class EnregistrerEmbarquement
                     $kg = ReglesCvs::grammes(($l['qteExporter'] ?? '') === '' ? 0 : $l['qteExporter']);
                     $colis = filter_var(($l['nbCartons'] ?? '') === '' ? 0 : $l['nbCartons'], FILTER_VALIDATE_INT);
                     if ($colis === false || $colis < 0 || $colis > 10000000) throw new \InvalidArgumentException('Nombre de sacs invalide.');
+                    if ($kg <= 0) throw new \InvalidArgumentException('Le poids net charge doit etre superieur a zero.');
                     $demandes[$id] = ($demandes[$id] ?? 0) + $kg;
-                    $demandesSacs[$id] = ($demandesSacs[$id] ?? 0) + $colis;
-                    $emplacements[$id] = ($emplacements[$id] ?? 0) + 1;
                 }
             }
             $idsLots = array_unique(array_merge(array_keys($ancienneReservation), array_keys($demandes)));
@@ -120,11 +115,29 @@ final class EnregistrerEmbarquement
                 $disponible = $base + ($ancienneReservation[$id] ?? 0);
                 if (isset($demandes[$id]) && (string) $lot->getCodeProduit()?->getId() !== (string) $produit->getId()) throw new \InvalidArgumentException('Un lot ne correspond pas au produit du dossier.');
                 if (($demandes[$id] ?? 0) > $disponible) throw new \InvalidArgumentException('Lot ' . $lot->getNumeroLot() . ' : seulement ' . ReglesCvs::kilos($disponible) . ' kg disponibles.');
-                $limite = max(1, (int) ($anciensEmplacements[$id] ?? 1));
-                if (($emplacements[$id] ?? 0) > $limite) throw new \InvalidArgumentException('Le lot ' . $lot->getNumeroLot() . ' est deja charge dans un autre conteneur : un lot ne peut etre reparti que sur un seul conteneur.');
-                $sacs = ($lot->getSacsRestants() ?? (int) ($lot->getNbSacs() ?? 0)) + ($anciensSacs[$id] ?? 0);
-                if (($demandesSacs[$id] ?? 0) > $sacs) throw new \InvalidArgumentException('Lot '.$lot->getNumeroLot().' : seulement '.$sacs.' sacs disponibles.');
-                $lot->setSacsRestants($sacs - ($demandesSacs[$id] ?? 0));
+                $unitaire = CalculEmballages::poidsUnitaire($lot);
+                $refNet = ReglesCvs::grammes($lot->getPnTh() ?? 0);
+                $refSacs = $lot->getNbSacs() > 0 ? (int) round($lot->getNbSacs()) : ($unitaire > 0 ? (int) round(($lot->getPnTh() ?? 0) / $unitaire) : 0);
+                $sacs = max(0, ($lot->getSacsRestants() ?? ($unitaire > 0 ? (int) round($base / 1000 / $unitaire) : 0)) + ($anciensSacs[$id] ?? 0));
+                $restePoids = $disponible;
+                $resteSacs = $sacs;
+                // Recalcul serveur : ne jamais faire confiance au nombre envoye
+                // par le navigateur. Ordre identique a celui du formulaire.
+                foreach ($conteneurs as &$conteneur) {
+                    foreach ($conteneur['lots'] as &$ligne) {
+                        if ($ligne['id'] !== $id) continue;
+                        $charge = ReglesCvs::grammes($ligne['qteExporter']);
+                        $nombre = !empty($conteneur['vrac']) ? 0 : CalculEmballages::nombre(
+                            $charge, $refNet, $refSacs, $restePoids, $resteSacs, $unitaire
+                        );
+                        $ligne['nbCartons'] = $nombre;
+                        $resteSacs -= $nombre;
+                        $restePoids -= $charge;
+                    }
+                    unset($ligne);
+                }
+                unset($conteneur);
+                $lot->setSacsRestants($resteSacs);
                 $lot->setPoidsNetDispo(($disponible - ($demandes[$id] ?? 0)) / 1000);
                 $lots[$id] = $lot;
             }

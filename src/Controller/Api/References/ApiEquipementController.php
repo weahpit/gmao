@@ -498,11 +498,36 @@ final class ApiEquipementController extends AbstractController
         return new JsonResponse($reponse);
     }
 
-    #[Route('api/deleteEquipement/{id_equipement}', name: 'app_api_delete_equipement', methods: ['GET','POST'])]
-    public function app_api_delete_equipement(Request $request, string $id_equipement): Response
+    #[Route('api/deleteEquipement/{$id_equipement}', name: 'app_api_delete_equipement')]
+    public function app_api_delete_equipement(Request $request, int $id_equipement): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $equipement = $this->em->getRepository(Equipement::class)->find($id_equipement);
+
+                if ($equipement){
+                    $this->em->remove($equipement);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'Nature Equipement supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner une nature d\'équipements !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 
     #[Route('api/MajModele', name: 'MajModele')]

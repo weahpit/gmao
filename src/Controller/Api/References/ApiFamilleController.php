@@ -115,10 +115,36 @@ final class ApiFamilleController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteFamille/{id_famille}', name: 'app_api_delete_famille', methods: ['GET','POST'])]
-    public function app_api_delete_famille(Request $request, string $id_famille): Response
+    #[Route('api/deleteFamille/{$id_famille}', name: 'app_api_delete_famille')]
+    public function app_api_delete_famille(Request $request, int $id_famille): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $uuid = Uuid::v5(Uuid::fromString(Uuid::NAMESPACE_URL), (string)$id_famille);
+                $famille = $this->em->getRepository(Famille::class)->find($uuid);
+
+                if ($famille){
+                    $this->em->remove($famille);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'Famille supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner une famille d\'équipements !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 }

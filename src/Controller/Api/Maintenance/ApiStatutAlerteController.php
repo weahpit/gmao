@@ -110,10 +110,35 @@ final class ApiStatutAlerteController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteStatutAlerte/{id_statut_alerte}', name: 'app_api_delete_statut_alerte', methods: ['GET','POST'])]
+    #[Route('api/deleteStatutAlerte/{$id_statut_alerte}', name: 'app_api_delete_statut_alerte')]
     public function app_api_delete_statut_alerte($id_statut_alerte): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $statut_alerte = $this->em->getRepository(StatutAlerte::class)->find(Uuid::fromString($id_statut_alerte));
+
+                if ($statut_alerte){
+                    $this->em->remove($statut_alerte);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'StatutAlerte supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner une StatutAlerte !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 }

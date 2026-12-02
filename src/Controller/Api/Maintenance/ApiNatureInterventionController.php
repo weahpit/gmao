@@ -111,10 +111,35 @@ final class ApiNatureInterventionController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteNatureIntervention/{id_nature_intervention}', name: 'app_api_delete_nature_intervention', methods: ['GET','POST'])]
+    #[Route('api/deleteNatureIntervention/{$id_nature_intervention}', name: 'app_api_delete_nature_intervention')]
     public function app_api_delete_nature_intervention($id_nature_intervention): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $nature_intervention = $this->em->getRepository(NatureIntervention::class)->find(Uuid::fromString($id_nature_intervention));
+
+                if ($nature_intervention){
+                    $this->em->remove($nature_intervention);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'Nature Intervention supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner une Nature Intervention !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 }

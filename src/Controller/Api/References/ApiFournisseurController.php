@@ -151,10 +151,35 @@ final class ApiFournisseurController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteFournisseur/{id_fournisseur}', name: 'app_api_delete_fournisseur', methods: ['GET','POST'])]
-    public function app_api_delete_fournisseur(Request $request, string $id_fournisseur): Response
+    #[Route('api/deleteFournisseur/{$id_fournisseur}', name: 'app_api_delete_fournisseur')]
+    public function app_api_delete_fournisseur(Request $request, int $id_fournisseur): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $fournisseur = $this->em->getRepository(Fournisseur::class)->find($id_fournisseur);
+
+                if ($fournisseur){
+                    $this->em->remove($fournisseur);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'Nature Equipement supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner une nature d\'équipements !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 }

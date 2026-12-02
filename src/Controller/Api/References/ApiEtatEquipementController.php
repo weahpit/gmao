@@ -107,10 +107,35 @@ final class ApiEtatEquipementController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteEtatEquipement/{id_etat_equipement}', name: 'app_api_delete_etat_equipement', methods: ['GET','POST'])]
-    public function app_api_delete_etat_equipement(Request $request, string $id_etat_equipement): Response
+    #[Route('api/deleteEtatEquipement/{$id_etat_equipement}', name: 'app_api_delete_etat_equipement')]
+    public function app_api_delete_etat_equipement(Request $request, int $id_etat_equipement): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $etat_equipement = $this->em->getRepository(EtatEquipement::class)->find($id_etat_equipement);
+
+                if ($etat_equipement){
+                    $this->em->remove($etat_equipement);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'Etat Equipement supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner une etat_equipement d\'équipements !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 }

@@ -109,10 +109,35 @@ final class ApiTypeEqController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteTypeEq/{id_type_eq}', name: 'app_api_delete_type_eq', methods: ['GET','POST'])]
-    public function app_api_delete_type_eq(Request $request, string $id_type_eq): Response
+    #[Route('api/deleteTypeEq/{$id_type_eq}', name: 'app_api_delete_type_eq')]
+    public function app_api_delete_type_eq(Request $request, int $id_type_eq): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $type_eq = $this->em->getRepository(TypeEq::class)->find($id_type_eq);
+
+                if ($type_eq){
+                    $this->em->remove($type_eq);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'Nature Equipement supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner un type d\'équipements !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 }

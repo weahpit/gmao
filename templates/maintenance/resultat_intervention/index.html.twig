@@ -11,7 +11,7 @@
     <span class="breadcrumb-item">Resultats Interventions</span>
 {% endblock %}
 
-{% block body %}{% if is_granted('ROLE_ADMIN') %}<p><a class="btn btn-sm btn-cacao" href="{{ path('references_edition_liste',{type:'maintenance-resultatintervention'}) }}">Modifier / supprimer les références</a></p>{% endif %}
+{% block body %}
     <div class="page-header">
         <h1 class="page-title">Resultats Interventions</h1>
         <a href="#"  id="btn_add_resultat_intervention" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAddResultatIntervention">

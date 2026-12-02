@@ -109,10 +109,35 @@ final class ApiCriticiteEquipementController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteCriticite/{id_criticite_equipement}', name: 'app_api_delete_criticite_equipement', methods: ['GET','POST'])]
-    public function app_api_delete_criticite_equipement(Request $request, string $id_criticite_equipement): Response
+    #[Route('api/deleteCriticite/{$id_criticite_equipement}', name: 'app_api_delete_criticite_equipement')]
+    public function app_api_delete_criticite_equipement(Request $request, int $id_criticite_equipement): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $criticite_equipement = $this->em->getRepository(Criticite::class)->find($id_criticite_equipement);
+
+                if ($criticite_equipement){
+                    $this->em->remove($criticite_equipement);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'Criticite Equipement supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner une criticite d\'équipements !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 }
