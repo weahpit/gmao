@@ -111,10 +111,35 @@ final class ApiResultatInterventionController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteResultatIntervention/{id_resultat_intervention}', name: 'app_api_delete_resultat_intervention', methods: ['GET','POST'])]
+    #[Route('api/deleteResultatIntervention/{$id_resultat_intervention}', name: 'app_api_delete_resultat_intervention')]
     public function app_api_delete_resultat_intervention($id_resultat_intervention): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
+        $reponse = array();
+        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
+        if ($this->isGranted("ROLE_ADMIN")) {
+            try {
+                $resultat_intervention = $this->em->getRepository(ResultatIntervention::class)->find(Uuid::fromString($id_resultat_intervention));
+
+                if ($resultat_intervention){
+                    $this->em->remove($resultat_intervention);
+                    $this->em->flush();
+                    $reponse = array(
+                        'code'=>'success',
+                        'msg'=>'Resultat Intervention supprimée avec succès !'
+                    );
+                } else {
+                    $reponse = array(
+                        'code'=>'warning',
+                        'msg'=>'Merci de sélectionner une Resultat Intervention !'
+                    );
+                }
+
+            } catch (\Throwable $throwable) {
+                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
+            }
+        } else {
+            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
+        }
+        return new JsonResponse($reponse);
     }
 }

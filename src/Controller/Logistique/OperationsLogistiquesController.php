@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Logistique;
 
+use App\Service\Logistique\CalculEmballages;
+
 use App\Entity\Logistique\{Dossier, CvDeblocage, CvExecution, FormuleExport, SuiviEmbarquement, Proprietaire, Client, Navire, Destination, ModeleDoc, DetailsModeleDoc, DocType, DocsDossier, Banque, Transitaire, CompagnieNavigation};
 use App\Entity\Production\{Produit, Lot};
 use App\Service\Logistique\{ReglesCvs, DocumentsExport, StockageDocumentsExport, EnregistrerEmbarquement};
@@ -46,10 +48,27 @@ final class OperationsLogistiquesController extends AbstractController
         $this->autoriser();
         if ($request->isMethod('POST')) {
             $this->jeton($request);
+            $action=(string)$request->request->get('action');
+            if(in_array($action,['supprimer_deblocage','supprimer_execution','supprimer_formule'],true)&&!$this->isGranted('ROLE_ADMIN')&&!$this->isGranted('ROLE_DG'))throw $this->createAccessDeniedException('Suppression réservée aux profils administrateur et DG.');
             $nouveauFichier = null;
             try {
                 $action = (string) $request->request->get('action');
-                if ($action === 'deblocage') {
+                if(in_array($action,['supprimer_deblocage','supprimer_execution','supprimer_formule'],true)){
+                    if($request->request->get('confirmer')!=='oui')throw new \InvalidArgumentException('Confirmez explicitement la suppression avant de continuer.');
+                    $identifiant=(string)$request->request->get('id');
+                    $this->logger->warning('Suppression CV ou formule demandée',['action'=>$action,'id'=>$identifiant,'utilisateur'=>$this->getUser()?->getUserIdentifier()]);
+                    if($action==='supprimer_deblocage')$this->cvs->supprimerDeblocage($this->trouver(CvDeblocage::class,$request->request->get('id')));
+                    elseif($action==='supprimer_execution')$this->cvs->supprimerExecution($this->trouver(CvExecution::class,$request->request->get('id')));
+                    else {
+                        $ancien=$this->cvs->supprimerFormule($this->trouver(FormuleExport::class,$request->request->get('id')));
+                        if($ancien){
+                            try{$this->stockage->supprimer($ancien);if($this->stockage->chemin($ancien)!==null)throw new \RuntimeException('Fichier encore présent après nettoyage.');}catch(\Throwable $nettoyage){$this->logger->warning('Formule supprimée, nettoyage de fichier à effectuer',['fichier'=>$ancien,'exception'=>$nettoyage]);$this->addFlash('warning','Formule supprimée. Son ancien fichier n’a pas pu être nettoyé ; vérifiez le journal serveur.');}
+                        }
+                    }
+                    if($request->isXmlHttpRequest())return $this->json(['message'=>'Suppression effectuée. Les soldes des CV sont recalculés.']);
+                    $this->addFlash('success','Suppression effectuée. Les soldes des CV sont recalculés.');
+                    return $this->redirectToRoute('logistique_cvs_formules');
+                }elseif ($action === 'deblocage') {
                     $this->cvs->creerDeblocage((string) $request->request->get('numero'), $request->request->get('volume'), $this->trouver(Proprietaire::class, $request->request->get('proprietaire')), (string) $request->request->get('periode'));
                 } elseif ($action === 'execution') {
                     $this->cvs->creerExecution($this->trouver(CvDeblocage::class, $request->request->get('deblocage')), (string) $request->request->get('numero'), $request->request->get('volume'), (string) $request->request->get('periode'));
@@ -96,6 +115,7 @@ final class OperationsLogistiquesController extends AbstractController
             'deblocages'=>$deblocages, 'executions'=>$executions, 'bilansDeb'=>$bilansDeb, 'bilansExe'=>$bilansExe,
             'formules'=>$this->em->getRepository(FormuleExport::class)->findBy([], ['numero'=>'ASC']),
             'proprietaires'=>$this->em->getRepository(Proprietaire::class)->findBy([], ['denomination'=>'ASC']),
+            'peut_supprimer'=>$this->isGranted('ROLE_ADMIN')||$this->isGranted('ROLE_DG'),
         ]);
     }
 
@@ -182,7 +202,12 @@ final class OperationsLogistiquesController extends AbstractController
         $qbLots->where('COALESCE(l.poids_net_dispo,l.pn_th,0) > 0');
         if ($idsReserves) $qbLots->orWhere('l.id IN (:ids)')->setParameter('ids',array_map(static fn($id)=>Uuid::fromString($id),array_unique($idsReserves)));
         $lots=$qbLots->orderBy('l.numero_lot','ASC')->getQuery()->getResult(); $lotsDonnees=[];
-        foreach ($lots as $lot) $lotsDonnees[]=['id'=>(string) $lot->getId(), 'numero'=>$lot->getNumeroLot(), 'produit'=>(string) $lot->getCodeProduit()?->getId(), 'pn'=>$lot->getPoidsNetDispo() ?? $lot->getPnTh() ?? 0, 'pnReference'=>$lot->getPnTh() ?? 0, 'pb'=>$lot->getPbTht() ?? 0, 'colis'=>$lot->getSacsRestants() ?? (int) ($lot->getNbSacs() ?? 0)];
+        foreach ($lots as $lot) {
+            $unitaire = CalculEmballages::poidsUnitaire($lot);
+            $initial = $lot->getNbSacs() > 0 ? (int) round($lot->getNbSacs()) : ($unitaire > 0 ? (int) round(($lot->getPnTh() ?? 0) / $unitaire) : 0);
+            $dispo = $lot->getPoidsNetDispo() ?? $lot->getPnTh() ?? 0;
+            $lotsDonnees[] = ['id'=>(string) $lot->getId(), 'numero'=>$lot->getNumeroLot(), 'produit'=>(string) $lot->getCodeProduit()?->getId(), 'pn'=>$dispo, 'pnReference'=>$lot->getPnTh() ?? 0, 'colisReference'=>$initial, 'poidsNetEmballage'=>$unitaire, 'pb'=>$lot->getPbTht() ?? 0, 'colis'=>$lot->getSacsRestants() ?? ($unitaire > 0 ? (int) round($dispo / $unitaire) : 0)];
+        }
         return $this->render('logistique/embarquement/index.html.twig', [
             'dossier'=>$dossier,'suivi'=>$suivi,'donnees'=>$donnees,'conteneurs'=>$tc,'affectations'=>$affectations,'lotsDonnees'=>$lotsDonnees,
             'reservationsOriginales'=>$suivi?->getConteneurs() ?? [],

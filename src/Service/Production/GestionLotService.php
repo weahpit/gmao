@@ -105,7 +105,10 @@ final class GestionLotService
 
         $nbSacs = $this->nombre($donnees['nb_sacs'] ?? null);
         if (null === $nbSacs && $produit instanceof Produit) {
-            $nbSacs = $this->nombre($produit->getNbDefault());
+            $netReference = $this->nombre($produit->getPoidsNetDefault());
+            $nbReference = $this->nombre($produit->getNbDefault());
+            $nbSacs = $pn > 0 && $netReference > 0 && $nbReference > 0
+                ? round($pn / ($netReference / $nbReference)) : $nbReference;
         }
         if (null !== $nbSacs && $nbSacs < 0) {
             $erreurs[] = 'Le nombre de sacs ne peut pas être négatif.';

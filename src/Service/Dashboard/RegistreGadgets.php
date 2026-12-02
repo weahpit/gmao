@@ -139,7 +139,7 @@ class RegistreGadgets
                 'accroche' => "Vue consolidee de l'activite de l'entreprise.",
                 'gadgets' => [
                     ['code'=>'dg_avancement_v5','libelle'=>'Avancement des dossiers','description'=>'Même pourcentage que le tableau général ; documents transmis et jalons opérationnels.','type'=>'barres','largeur'=>6,'calcul'=>static fn()=>$d->avancementDossiers()],
-                    ['code'=>'dg_cv_v5','libelle'=>'Consommation des CV','description'=>'Accordé, octroyé aux exécutions, consommé (kg).','type'=>'barres','largeur'=>6,'calcul'=>static fn()=>$d->volumeCvParDeblocage(12)],
+                    ['code'=>'dg_cv_v5','libelle'=>'Consommation des CV','description'=>'Déblocage : solde à consommer ; chaque exécution : poids imputé par les formules. Le solde baisse quand la consommation augmente (kg).','type'=>'barres','largeur'=>6,'calcul'=>static fn()=>$d->volumeCvParDeblocage(12)],
                     ['code' => 'st_dechargement', 'libelle' => 'Cacao decharge', 'description' => 'Poids net par jour (quatorze jours).', 'type' => 'aire', 'largeur' => 12, 'calcul' => static fn () => $d->dechargementParJour(14)],
                     ['code' => 'dg_effectif', 'libelle' => 'Effectif actif', 'description' => 'Employes en activite.', 'type' => 'chiffre', 'largeur' => 3, 'calcul' => static fn () => $d->effectifActif()],
                     ['code' => 'dg_courriers', 'libelle' => 'Courriers a traiter', 'description' => 'Courriers en attente de traitement.', 'type' => 'chiffre', 'largeur' => 3, 'calcul' => static fn () => $d->courriersATraiter()],

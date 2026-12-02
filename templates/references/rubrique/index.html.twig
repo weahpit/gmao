@@ -10,7 +10,7 @@
     <span class="breadcrumb-item">Rubriques</span>
 {% endblock %}
 
-{% block body %}{% if is_granted('ROLE_ADMIN') %}<p><a class="btn btn-sm btn-cacao" href="{{ path('references_edition_liste',{type:'stock-rubrique'}) }}">Modifier / supprimer via l’administration des références</a></p>{% endif %}
+{% block body %}
 <div class="page-header">
     <h1 class="page-title">Rubriques ou Types de Stocks</h1>
     <a href="#"  id="btn_add_rubrique" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAddRubrique">

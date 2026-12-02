@@ -7,7 +7,6 @@
 {% set onglets = {'gmao_dashboard':'Pilotage','gmao_dossiers':'Dossiers','gmao_equipements':'Équipements','gmao_planning':'Planning','gmao_preventif':'Préventif'} %}
 {% for route, label in onglets %}{% if route in ['gmao_dossiers','gmao_equipements'] or is_granted('ROLE_ADMIN') or is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_PDR') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') %}<a class="{{ app.request.attributes.get('_route') == route ? 'active' : '' }}" href="{{ path(route) }}">{{ label }}</a>{% endif %}{% endfor %}
 {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') %}<a href="{{ path('gmao_reprise') }}">Reprise des fiches / alertes</a>{% endif %}
-{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') or is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_RESPONSABLE_INFORMATIQUE') or is_granted('ROLE_TECHNICIEN_INFORMATIQUE') %}<a href="{{ path('parc_it_dashboard') }}">Parc informatique</a>{% endif %}
 </nav>
 {% for type, messages in app.flashes %}{% for message in messages %}<div class="alert alert-{{ type }}" role="status">{{ message }}</div>{% endfor %}{% endfor %}
 {% block gmao_content %}{% endblock %}
