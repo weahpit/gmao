@@ -111,35 +111,10 @@ final class ApiPrioriteController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deletePriorite/{$id_priorite}', name: 'app_api_delete_priorite')]
+    #[Route('api/deletePriorite/{id_priorite}', name: 'app_api_delete_priorite', methods: ['GET','POST'])]
     public function app_api_delete_priorite($id_priorite): Response
     {
-        $reponse = array();
-        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
-        if ($this->isGranted("ROLE_ADMIN")) {
-            try {
-                $priorite = $this->em->getRepository(Priorite::class)->find(Uuid::fromString($id_priorite));
-
-                if ($priorite){
-                    $this->em->remove($priorite);
-                    $this->em->flush();
-                    $reponse = array(
-                        'code'=>'success',
-                        'msg'=>'Priorite supprimée avec succès !'
-                    );
-                } else {
-                    $reponse = array(
-                        'code'=>'warning',
-                        'msg'=>'Merci de sélectionner une Priorite !'
-                    );
-                }
-
-            } catch (\Throwable $throwable) {
-                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
-            }
-        } else {
-            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
-        }
-        return new JsonResponse($reponse);
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
     }
 }

@@ -284,6 +284,7 @@ final class GestionLotService
         $magasinNc = $this->magasinNonConforme() ?? $lot->getCodeMagasin();
 
         $lotNc = new Lot();
+        $lotNc->setScissionParent($lot);
         $lotNc->setNumeroLot($numeroNc);
         $lotNc->setOrigine($lot->getOrigine() ?: $base);
         $lotNc->setScission(true);

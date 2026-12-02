@@ -156,35 +156,10 @@ final class ApiTypeEquipementController extends AbstractController
         return new JsonResponse($reponse);
     }
 
-    #[Route('api/deleteTypeEquipement/{$id_type_equipement}', name: 'app_api_delete_type_equipement')]
-    public function app_api_delete_type_equipement(Request $request, int $id_type_equipement): Response
+    #[Route('api/deleteTypeEquipement/{id_type_equipement}', name: 'app_api_delete_type_equipement', methods: ['GET','POST'])]
+    public function app_api_delete_type_equipement(Request $request, string $id_type_equipement): Response
     {
-        $reponse = array();
-        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
-        if ($this->isGranted("ROLE_ADMIN")) {
-            try {
-                $type_equipement = $this->em->getRepository(TypeEquipement::class)->find($id_type_equipement);
-
-                if ($type_equipement){
-                    $this->em->remove($type_equipement);
-                    $this->em->flush();
-                    $reponse = array(
-                        'code'=>'success',
-                        'msg'=>'Catégorie Equipement supprimée avec succès !'
-                    );
-                } else {
-                    $reponse = array(
-                        'code'=>'warning',
-                        'msg'=>'Merci de sélectionner une type d\'équipements !'
-                    );
-                }
-
-            } catch (\Throwable $throwable) {
-                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
-            }
-        } else {
-            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
-        }
-        return new JsonResponse($reponse);
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
     }
 }

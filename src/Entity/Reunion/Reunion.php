@@ -104,6 +104,14 @@ class Reunion
         $this->jeton = bin2hex(random_bytes(12));
     }
 
+    #[ORM\Column(length: 4, unique: true)]
+    private ?string $codeAcces = null;
+    public function getCodeAcces(): ?string { return $this->codeAcces; }
+    public function setCodeAcces(string $code): static {
+        if (!preg_match('/^[A-Z0-9]{4}$/D', $code)) throw new \InvalidArgumentException('Code invalide.');
+        $this->codeAcces = $code; return $this;
+    }
+
     public function getId(): ?Uuid { return $this->id; }
 
     public function getTitre(): ?string { return $this->titre; }
