@@ -74,8 +74,7 @@ class EmbarquementManager
                 continue;
             }
             try {
-                $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $filtres[$cle]);
-                if (!$date || $date->format('Y-m-d') !== $filtres[$cle]) $filtres[$cle] = '';
+                new \DateTimeImmutable($filtres[$cle] . ' 00:00:00');
             } catch (\Throwable) {
                 $filtres[$cle] = '';
             }
@@ -136,13 +135,13 @@ class EmbarquementManager
     private function appliquerFiltres($qb, array $filtres): void
     {
         if ($filtres['q'] !== '') {
-            $qb->andWhere('(LOWER(d.numero_ot) LIKE :q OR LOWER(cl.nom_client) LIKE :q OR LOWER(n.nom) LIKE :q'
-                    . ' OR LOWER(de.denomination) LIKE :q OR LOWER(pr.denomination) LIKE :q OR LOWER(p.libelle) LIKE :q)')
-               ->setParameter('q', '%' . mb_strtolower($filtres['q'], 'UTF-8') . '%');
+            $qb->andWhere('d.numero_ot LIKE :q OR cl.nomClient LIKE :q OR n.nom LIKE :q'
+                    . ' OR de.denomination LIKE :q OR pr.denomination LIKE :q')
+               ->setParameter('q', '%' . $filtres['q'] . '%');
         }
 
         if ($filtres['statut'] === 'encours') {
-            $qb->andWhere('(d.cloture = false OR d.cloture IS NULL)');
+            $qb->andWhere('d.cloture = false OR d.cloture IS NULL');
         } elseif ($filtres['statut'] === 'cloture') {
             $qb->andWhere('d.cloture = true');
         } elseif ($filtres['statut'] === 'a_planifier') {
@@ -160,8 +159,8 @@ class EmbarquementManager
         }
 
         if ($filtres['au'] !== '') {
-            $qb->andWhere('d.created_at < :au')
-               ->setParameter('au', (new \DateTimeImmutable($filtres['au'] . ' 00:00:00'))->modify('+1 day'));
+            $qb->andWhere('d.created_at <= :au')
+               ->setParameter('au', new \DateTimeImmutable($filtres['au'] . ' 23:59:59'));
         }
     }
 

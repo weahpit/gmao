@@ -11,7 +11,7 @@
     <span class="breadcrumb-item">Types Interventions</span>
 {% endblock %}
 
-{% block body %}
+{% block body %}{% if is_granted('ROLE_ADMIN') %}<p><a class="btn btn-sm btn-cacao" href="{{ path('references_edition_liste',{type:'maintenance-typeintervention'}) }}">Modifier / supprimer les références</a></p>{% endif %}
     <div class="page-header">
         <h1 class="page-title">Types Interventions</h1>
         <a href="#"  id="btn_add_type_intervention" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAddTypeIntervention">

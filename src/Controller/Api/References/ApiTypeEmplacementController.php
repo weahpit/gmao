@@ -109,35 +109,10 @@ final class ApiTypeEmplacementController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteTypeEmplacement/{$id_type_emplacement}', name: 'app_api_delete_type_emplacement')]
+    #[Route('api/deleteTypeEmplacement/{id_type_emplacement}', name: 'app_api_delete_type_emplacement', methods: ['GET','POST'])]
     public function app_api_delete_type_emplacement(Request $request,  $id_type_emplacement): Response
     {
-        $reponse = array();
-        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
-        if ($this->isGranted("ROLE_ADMIN")) {
-            try {
-                $type_emplacement = $this->em->getRepository(TypeEmplacement::class)->find($id_type_emplacement);
-
-                if ($type_emplacement){
-                    $this->em->remove($type_emplacement);
-                    $this->em->flush();
-                    $reponse = array(
-                        'code'=>'success',
-                        'msg'=>'Nature Equipement supprimée avec succès !'
-                    );
-                } else {
-                    $reponse = array(
-                        'code'=>'warning',
-                        'msg'=>'Merci de sélectionner un type d\'équipements !'
-                    );
-                }
-
-            } catch (\Throwable $throwable) {
-                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
-            }
-        } else {
-            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
-        }
-        return new JsonResponse($reponse);
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
     }
 }

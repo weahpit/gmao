@@ -5,49 +5,17 @@
  const read=id=>{try{return JSON.parse(document.getElementById(id)?.value||'[]');}catch{return [];}};
  const stocks=read('export-lots'), original=read('export-reservations-originales');
  let tcs=read('export-conteneurs'), affectations=read('export-affectations-initiales');
- const byId=new Map(stocks.map(l=>[String(l.id).toLowerCase(),{...l,id:String(l.id).toLowerCase(),pn:Number(l.pn),colis:Number(l.colis)}]));
- tcs.concat(original).forEach(tc=>(tc.lots||[]).forEach(l=>{l.id=String(l.id||'').toLowerCase();}));
+ const byId=new Map(stocks.map(l=>[l.id,{...l,pn:Number(l.pn),colis:Number(l.colis)}]));
  original.forEach(tc=>(tc.lots||[]).forEach(l=>{const s=byId.get(l.id);if(s){s.pn+=Number(l.qteExporter||0);s.colis+=Number(l.nbCartons||0);}}));
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
  const input=(type,value,cb)=>{const e=el('input');e.type=type;e.value=value??'';e.addEventListener('input',()=>{cb(e.value);sync();});return e;};
  const label=(text,control)=>{const e=el('label','exp-field',text);e.append(control);return e;};
  const button=(text,cb)=>{const e=el('button','exp-btn',text);e.type='button';e.addEventListener('click',cb);return e;};
  const number=(value,cb,sacs=false)=>{const e=input('number',value,cb);e.min='0';e.step=sacs?'1':'0.001';return e;};
- let rows=[];
- const grams=value=>Math.round(Number(value||0)*1000);
- function calculate(){
-  const used=new Map();
-  tcs.forEach(tc=>(tc.lots||[]).forEach(l=>{
-   const stock=byId.get(l.id), u=used.get(l.id)||{kg:0,sacs:0};
-   const charge=grams(l.qteExporter), ref=grams(stock?.pnReference), refSacs=Number(stock?.colisReference||0);
-   const unit=Number(stock?.poidsNetEmballage)|| (refSacs>0?ref/1000/refSacs:0);
-   const poids=grams(stock?.pn)-u.kg, sacs=Math.max(0,Number(stock?.colis||0)-u.sacs);
-   l.nbCartons=tc.vrac||charge<=0||ref<=0||refSacs<=0?0:Math.min(sacs,charge===poids?sacs:Math.round((charge/1000)/unit));
-   u.kg+=charge;u.sacs+=l.nbCartons;used.set(l.id,u);
-  }));
- }
- function choices(select,tc,l){
-  select.replaceChildren(new Option('Choisir le lot',''));
-  byId.forEach(stock=>{
-   if(stock.id!==l.id && (stock.produit!==document.getElementById('produit').value || grams(remaining(stock.id,l).pn)<=0 || (tc.lots||[]).some(other=>other!==l&&other.id===stock.id))) return;
-   const rest=remaining(stock.id,l);
-   const o=new Option(`${stock.numero} — ${rest.pn.toLocaleString('fr-FR',{maximumFractionDigits:3})} kg disponibles`,stock.id);
-   o.selected=stock.id===l.id;select.add(o);
-  });
- }
- function refreshRows(){
-  calculate();
-  rows.forEach(({tc,l,select,sac,kg,info})=>{
-   choices(select,tc,l);const rest=remaining(l.id,l), after=remaining(l.id,null), stock=byId.get(l.id);
-   sac.value=String(l.nbCartons??0);sac.max=rest.sacs;kg.max=rest.pn;
-   const bad=!!l.id&&!tc.vrac&&(!(Number(stock?.pnReference)>0)||!(Number(stock?.colisReference)>0));
-   kg.setCustomValidity(bad?'Renseignez le poids net initial et le nombre d’emballages du lot.':l.id&&Number(l.qteExporter)<=0?'Saisissez un poids net charge superieur a zero.':'');
-   info.textContent=l.id?`${Number(stock?.poidsNetEmballage || (Number(stock?.pnReference)/Number(stock?.colisReference))).toLocaleString('fr-FR',{maximumFractionDigits:4})} kg nets / emballage — ${after.sacs} emballages / ${after.pn.toLocaleString('fr-FR',{maximumFractionDigits:3})} kg restants apres les chargements saisis`:'Sélectionnez un lot';
-  });
- }
- function remaining(id,exclude){let kg=0,sacs=0;tcs.forEach(tc=>(tc.lots||[]).forEach(l=>{if(l!==exclude&&l.id===id){kg+=grams(l.qteExporter);sacs+=Number(l.nbCartons||0);}}));const s=byId.get(id);return {pn:Math.max(0,grams(s?.pn)-kg)/1000,sacs:Math.max(0,(s?.colis||0)-sacs)};}
+ const selected=new Set();
+ function remaining(id,exclude){let kg=0,sacs=0;tcs.forEach(tc=>(tc.lots||[]).forEach(l=>{if(l!==exclude&&l.id===id){kg+=Number(l.qteExporter||0);sacs+=Number(l.nbCartons||0);}}));const s=byId.get(id);return {pn:Math.max(0,(s?.pn||0)-kg),sacs:Math.max(0,(s?.colis||0)-sacs)};}
  function render(){
-  const host=document.getElementById('export-tcs');host.replaceChildren();rows=[];calculate();
+  const host=document.getElementById('export-tcs');host.replaceChildren();selected.clear();tcs.forEach(tc=>(tc.lots||[]).forEach(l=>{if(l.id)selected.add(l.id);}));
   tcs.forEach((tc,idx)=>{
    const card=el('div','exp-card');
    const entete=el('div','exp-tc-entete');
@@ -57,20 +25,18 @@
    grid.append(label('N° conteneur',input('text',tc.tc,v=>tc.tc=v)),label('N° plomb',input('text',tc.plomb,v=>tc.plomb=v)));
    const type=el('select');['Tc20','Tc40'].forEach(v=>{const o=new Option(v,v);o.selected=tc.typeTc===v;type.add(o);});type.addEventListener('change',()=>{tc.typeTc=type.value;sync();});grid.append(label('Type',type));
    const vrac=input('checkbox','',()=>tc.vrac=vrac.checked);vrac.checked=!!tc.vrac;grid.append(label('Vrac',vrac));card.append(grid);
-   const table=el('table','exp-table');table.dataset.pagination='off';const head=el('thead');const hr=el('tr');['Lot','Nombre d’emballages (sacs, cartons, big bags)','Poids net chargé (kg)','Stock restant disponible','Action'].forEach(t=>hr.append(el('th','',t)));head.append(hr);table.append(head);const body=el('tbody');
+   const table=el('table','exp-table');table.dataset.pagination='off';const head=el('thead');const hr=el('tr');['Lot','Nombre de sacs','Poids net chargé (kg)','Stock restant disponible','Action'].forEach(t=>hr.append(el('th','',t)));head.append(hr);table.append(head);const body=el('tbody');
    (tc.lots||[]).forEach((l,li)=>{
     const tr=el('tr'), select=el('select');select.add(new Option('Choisir le lot',''));
-    choices(select,tc,l);
-    select.addEventListener('change',()=>{l.id=select.value;const rest=remaining(l.id,l);l.qteExporter=l.id?rest.pn.toFixed(3):'';render();sync();});
-    const sac=number(l.nbCartons,()=>{},true),kg=number(l.qteExporter,v=>{l.qteExporter=v;});
-    sac.readOnly=true;sac.title='Calcul automatique : poids net charge / poids net moyen d’un emballage du lot.';
-    const info=el('span');rows.push({tc,l,select,sac,kg,info});
-    [select,sac,kg,info,button('Retirer',()=>{tc.lots.splice(li,1);render();sync();})].forEach(c=>{const td=el('td');td.append(c);tr.append(td);});body.append(tr);
+    byId.forEach(s=>{if(s.produit!==document.getElementById('produit').value)return;if(s.id!==l.id&&(s.pn<=0||selected.has(s.id)))return;const o=new Option(s.numero,s.id);o.selected=s.id===l.id;select.add(o);});
+    select.addEventListener('change',()=>{l.id=select.value;const rest=remaining(l.id,l);l.nbCartons=rest.sacs;l.qteExporter=rest.pn.toFixed(3);render();sync();});
+    const sac=number(l.nbCartons,v=>{l.nbCartons=v;},true),kg=number(l.qteExporter,v=>{l.qteExporter=v;});const rest=remaining(l.id,l);sac.max=rest.sacs;kg.max=rest.pn;
+    [select,sac,kg,el('span','',`${rest.sacs} sacs / ${rest.pn.toLocaleString('fr-FR')} kg`),button('Retirer',()=>{tc.lots.splice(li,1);render();sync();})].forEach(c=>{const td=el('td');td.append(c);tr.append(td);});body.append(tr);
    });table.append(body);const scroll=el('div','exp-scroll');scroll.append(table);card.append(scroll,button('+ Ajouter un lot',()=>{tc.lots??=[];tc.lots.push({id:'',nbCartons:'',qteExporter:''});render();sync();}),button('Retirer le conteneur',()=>{tcs.splice(idx,1);render();sync();}));host.append(card);
   });
  }
  function renderFormules(){const host=document.getElementById('export-formules');host.replaceChildren();affectations.forEach((a,i)=>{const tr=el('tr'),select=el('select');select.append(document.getElementById('export-formule-options').content.cloneNode(true));select.name=`formules[${i}][id]`;select.value=a.id||'';Array.from(select.options).forEach(o=>{if(o.value&&o.dataset.proprietaire!==document.getElementById('proprietaire').value&&o.value!==a.id)o.disabled=true;});select.addEventListener('change',()=>{a.id=select.value;const o=select.selectedOptions[0];if(!a.volume)a.volume='';renderFormules();sync();});const v=number(a.volume,x=>a.volume=x);v.readOnly=affectations.filter(item=>item.id).length===1&&!!a.id;v.name=`formules[${i}][volume]`;[select,v,button('Retirer',()=>{affectations.splice(i,1);renderFormules();sync();})].forEach(c=>{const td=el('td');td.append(c);tr.append(td);});host.append(tr);});}
- function sync(){refreshRows();document.getElementById('export-conteneurs').value=JSON.stringify(tcs);let kg=0;tcs.forEach(tc=>(tc.lots||[]).forEach(l=>kg+=Number(l.qteExporter||0)));const chosen=affectations.filter(a=>a.id);if(chosen.length===1){chosen[0].volume=kg.toFixed(3);const i=affectations.indexOf(chosen[0]);const field=form.querySelector(`[name="formules[${i}][volume]"]`);if(field)field.value=chosen[0].volume;}const covered=affectations.reduce((n,a)=>n+Number(a.volume||0),0);document.getElementById('export-total').textContent=kg.toLocaleString('fr-FR',{minimumFractionDigits:3});document.getElementById('export-couvert').textContent=covered.toLocaleString('fr-FR',{minimumFractionDigits:3});document.getElementById('export-ecart').textContent=`Écart : ${(kg-covered).toLocaleString('fr-FR')} kg`;}
+ function sync(){document.getElementById('export-conteneurs').value=JSON.stringify(tcs);let kg=0;tcs.forEach(tc=>(tc.lots||[]).forEach(l=>kg+=Number(l.qteExporter||0)));const chosen=affectations.filter(a=>a.id);if(chosen.length===1){chosen[0].volume=kg.toFixed(3);const i=affectations.indexOf(chosen[0]);const field=form.querySelector(`[name="formules[${i}][volume]"]`);if(field)field.value=chosen[0].volume;}const covered=affectations.reduce((n,a)=>n+Number(a.volume||0),0);document.getElementById('export-total').textContent=kg.toLocaleString('fr-FR',{minimumFractionDigits:3});document.getElementById('export-couvert').textContent=covered.toLocaleString('fr-FR',{minimumFractionDigits:3});document.getElementById('export-ecart').textContent=`Écart : ${(kg-covered).toLocaleString('fr-FR')} kg`;}
  document.getElementById('export-add-tc').addEventListener('click',()=>{tcs.push({tc:'',typeTc:'Tc20',plomb:'',lots:[]});render();sync();});
  document.getElementById('export-add-formule').addEventListener('click',()=>{affectations.push({id:'',volume:''});renderFormules();sync();});
  form.addEventListener('submit',()=>sync());

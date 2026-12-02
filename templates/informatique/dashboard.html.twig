@@ -1,0 +1,10 @@
+{% extends 'informatique/layout.html.twig' %}
+{% block it_title %}Pilotage du parc informatique{% endblock %}
+{% block it_content %}
+{% set comptes = {} %}{% for s in stats %}{% set comptes = comptes|merge({(s.etat):s.nombre}) %}{% endfor %}
+<div class="it-kpis">{% for code,label in etats %}<a class="it-kpi" href="{{ path('parc_it_materiels',{etat:code}) }}"><span>{{ label }}</span><strong>{{ comptes[code]|default(0) }}</strong></a>{% endfor %}</div>
+<div class="it-note">Valeur d’acquisition renseignée : <strong>{{ cout|number_format(0,',',' ') }} FCFA</strong>. Les matériels réformés restent conservés dans l’inventaire.</div>
+<div class="it-columns"><section class="it-card"><h2>Garanties à échéance</h2><p>Dans les 30 prochains jours · 10 prochaines échéances</p><div class="it-scroll"><table class="it-table"><thead><tr><th>Matériel</th><th>Fin de garantie</th></tr></thead><tbody>{% for m in garanties %}<tr><td><a href="{{ path('parc_it_detail',{id:m.id}) }}">{{ m.numeroInventaire }} — {{ m.designation }}</a></td><td>{{ m.finGarantie|date('d/m/Y') }}</td></tr>{% else %}<tr><td colspan="2">Aucune garantie à échéance.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="it-card"><h2>Licences à surveiller</h2><p>Expirées ou à échéance dans 30 jours · 10 premières</p><div class="it-scroll"><table class="it-table"><thead><tr><th>Logiciel / contrat</th><th>Expiration</th></tr></thead><tbody>{% for l in licences %}<tr><td>{{ l.logiciel }}<small>{{ l.reference }}</small></td><td>{{ l.expiration|date('d/m/Y') }}</td></tr>{% else %}<tr><td colspan="2">Aucune licence à échéance.</td></tr>{% endfor %}</tbody></table></div><a class="it-button" href="{{ path('parc_it_licences') }}">Consulter les licences</a></section></div>
+{% if not stats %}<section class="it-card"><h2>Votre parc est prêt à être renseigné</h2><p>Aucun matériel fictif n’a été ajouté. Enregistrez vos équipements réels ou rattachez les équipements déjà présents au GMAO.</p></section>{% endif %}
+{% endblock %}

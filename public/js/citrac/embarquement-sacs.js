@@ -16,8 +16,6 @@
  * ===================================================================== */
 (function () {
     'use strict';
-    // Le formulaire courant gere lui-meme les reliquats et le calcul.
-    if (document.getElementById('export-form')) return;
 
     var zone = document.getElementById('export-tcs');
     var source = document.getElementById('export-lots');

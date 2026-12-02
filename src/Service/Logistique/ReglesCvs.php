@@ -190,41 +190,6 @@ final class ReglesCvs
         $dossier->setCvDeblocage($deblocageId)->setCvExecution($nouveau ? (string) array_key_first($nouveau) : null)->setFormule($choisies !== []);
     }
 
-    private function dossierReference(string $champ,string $id,?string $numero): bool {
-        if(!in_array($champ,['cv_execution','cv_deblocage'],true))throw new \LogicException('Champ historique interdit.');
-        $q=$this->em->createQueryBuilder()->select('COUNT(d.id)')->from(Dossier::class,'d')
-            ->where('LOWER(TRIM(d.'.$champ.')) = :id')->setParameter('id',strtolower($id));
-        $n=mb_strtolower(trim((string)$numero));
-        if($n!=='')$q->orWhere('LOWER(TRIM(d.'.$champ.')) = :numero')->setParameter('numero',$n);
-        return (int)$q->getQuery()->getSingleScalarResult()>0;
-    }
-    public function supprimerDeblocage(CvDeblocage $cv): void {
-        $this->em->wrapInTransaction(function()use($cv): void {
-            $this->em->refresh($cv,LockMode::PESSIMISTIC_WRITE);
-            if($this->em->getRepository(CvExecution::class)->count(['code_cv_deblocage'=>$cv])>0)throw new \InvalidArgumentException('Suppression impossible : ce CV de déblocage possède des CV d’exécution. Supprimez d’abord les éléments enfants inutilisés.');
-            if($this->dossierReference('cv_deblocage',(string)$cv->getId(),$cv->getNumeroCv()))throw new \InvalidArgumentException('Suppression impossible : ce CV de déblocage est référencé par un dossier, y compris historique.');
-            $this->em->remove($cv);
-        });
-    }
-    public function supprimerExecution(CvExecution $cv): void {
-        $this->em->wrapInTransaction(function()use($cv): void {
-            if($cv->getCodeCvDeblocage())$this->em->refresh($cv->getCodeCvDeblocage(),LockMode::PESSIMISTIC_WRITE);
-            $this->em->refresh($cv,LockMode::PESSIMISTIC_WRITE);
-            if($this->em->getRepository(FormuleExport::class)->count(['execution'=>$cv])>0)throw new \InvalidArgumentException('Suppression impossible : ce CV d’exécution possède des formules. Supprimez d’abord les formules inutilisées.');
-            if($this->dossierReference('cv_execution',(string)$cv->getId(),$cv->getNumeroCvExecution()))throw new \InvalidArgumentException('Suppression impossible : ce CV d’exécution est référencé par un dossier, y compris historique.');
-            $this->em->remove($cv);
-        });
-    }
-    /** Le fichier ne sera nettoyé qu’après la validation de la transaction. */
-    public function supprimerFormule(FormuleExport $f): ?string {
-        return $this->em->wrapInTransaction(function()use($f): ?string {
-            if($f->getExecution())$this->em->refresh($f->getExecution(),LockMode::PESSIMISTIC_WRITE);
-            $this->em->refresh($f,LockMode::PESSIMISTIC_WRITE);
-            if($f->getDossier()||self::grammes($f->getUtilise())>0||self::grammes($f->getVolume())>0)throw new \InvalidArgumentException('Suppression impossible : cette formule est affectée à un dossier ou possède un volume imputé. Retirez d’abord son affectation dans le dossier ouvert.');
-            $fichier=$f->getFichier();$this->em->remove($f);return $fichier;
-        });
-    }
-
     private function numero(string $numero, int $max): string
     {
         $numero = mb_strtoupper(trim($numero));

@@ -109,36 +109,10 @@ final class ApiMarqueController extends AbstractController
         }
         return new JsonResponse($reponse);
     }
-    #[Route('api/deleteMarque/{$id_marque}', name: 'app_api_delete_marque')]
-    public function app_api_delete_marque(Request $request, int $id_marque): Response
+    #[Route('api/deleteMarque/{id_marque}', name: 'app_api_delete_marque', methods: ['GET','POST'])]
+    public function app_api_delete_marque(Request $request, string $id_marque): Response
     {
-        $reponse = array();
-        if (!$this->getUser()){return $this->redirectToRoute("app_login");}
-        if ($this->isGranted("ROLE_ADMIN")) {
-            try {
-                $uuid = Uuid::v5(Uuid::fromString(Uuid::NAMESPACE_URL), (string)$id_marque);
-                $marque = $this->em->getRepository(Marque::class)->find($uuid);
-
-                if ($marque){
-                    $this->em->remove($marque);
-                    $this->em->flush();
-                    $reponse = array(
-                        'code'=>'success',
-                        'msg'=>'Marque supprimée avec succès !'
-                    );
-                } else {
-                    $reponse = array(
-                        'code'=>'warning',
-                        'msg'=>'Merci de sélectionner une marque d\'équipements !'
-                    );
-                }
-
-            } catch (\Throwable $throwable) {
-                $reponse = ['code' => "error", 'msg' => 'Une erreur s\'est produite !<br>' . $throwable->getMessage()];
-            }
-        } else {
-            $reponse = array('code'=>'warning', 'msg'=>'Vous n\'êtes pas autorisé à accéder à cette ressource');
-        }
-        return new JsonResponse($reponse);
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        return new JsonResponse(['code'=>'warning','msg'=>'Utilisez Administration des références : suppression avec confirmation et contrôle des dépendances.'],409);
     }
 }
