@@ -2,7 +2,7 @@
 namespace App\Controller\Logistique;
 
 use App\Entity\Logistique\Dossier;
-use App\Service\Logistique\{FicheDossier,PhotosEmpotage,FicheDossierPdf};
+use App\Service\Logistique\{FicheDossier,PhotosEmpotage};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\{Response,BinaryFileResponse,StreamedResponse};
@@ -33,11 +33,11 @@ final class FicheDossierController extends AbstractController
         $r->headers->set('Content-Type','image/jpeg');$r->headers->set('Cache-Control','private, no-store');$r->headers->set('X-Content-Type-Options','nosniff');return $r;
     }
     #[Route('/logistique/embarquements/{id}/export/{format}',name:'logistique_dossier_export',requirements:['format'=>'pdf|csv'],methods:['GET'])]
-    public function exporter(string $id,string $format,EntityManagerInterface $em,FicheDossier $service,FicheDossierPdf $rapport,LoggerInterface $logger): Response {
+    public function exporter(string $id,string $format,EntityManagerInterface $em,FicheDossier $service,PhotosEmpotage $photos,LoggerInterface $logger): Response {
         $dossier=$this->dossier($id,$em);
         try {
             $data=$service->donnees($dossier);
-            return $format==='pdf' ? $rapport->exporter($dossier,$data) : $this->csv($dossier,$data);
+            return $format==='pdf' ? $this->pdf($dossier,$data,$photos) : $this->csv($dossier,$data);
         } catch(\Throwable $e) {
             $ref=bin2hex(random_bytes(6));
             $logger->error('Export fiche dossier en echec {reference}',['reference'=>$ref,'format'=>$format,'exception'=>$e]);
@@ -106,5 +106,38 @@ final class FicheDossierController extends AbstractController
         $response->headers->set('Content-Type','text/csv; charset=UTF-8');
         $response->headers->set('Content-Disposition','attachment; filename="'.$this->nom($dossier).'.csv"');
         $response->headers->set('Cache-Control','private, no-store');$response->headers->set('X-Content-Type-Options','nosniff');return $response;
+    }
+    private function pdf(Dossier $dossier,array $data,PhotosEmpotage $photos): Response {
+        if(!class_exists(\TCPDF::class)) throw new \RuntimeException('Installer tecnickcom/tcpdf pour exporter la fiche PDF.');
+        $pdf=new class('P','mm','A4',true,'UTF-8',false) extends \TCPDF {
+            public function Header() {
+                $this->SetFont('dejavusans','B',15);$this->SetTextColor(74,50,38);
+                $this->SetXY(15,10);$this->Cell(180,7,'CITRAC',0,1,'L');
+                $this->SetFont('dejavusans','',8);$this->Cell(180,5,'FICHE DOSSIER D’EMBARQUEMENT',0,1,'L');
+                $this->SetDrawColor(197,181,161);$this->Line(15,24,195,24);
+            }
+            public function Footer() {
+                $this->SetY(-12);$this->SetFont('dejavusans','',8);$this->SetTextColor(110,100,90);
+                $this->Cell(0,5,'CITRAC | Page '.$this->getAliasNumPage().' / '.$this->getAliasNbPages(),0,0,'C');
+            }
+        };
+        $pdf->SetCreator('CITRAC GMAO');$pdf->SetAuthor('CITRAC');$pdf->SetTitle('Fiche dossier '.$dossier->getNumeroOt());
+        $pdf->SetMargins(15,30,15);$pdf->SetHeaderMargin(10);$pdf->SetFooterMargin(10);$pdf->SetAutoPageBreak(true,18);
+        $pdf->SetFont('dejavusans','',9);$pdf->AddPage();
+        // Le gabarit reutilise toutes les donnees, tables et informations de la fiche actualisee.
+        $html=$this->renderView('logistique/embarquement/export_pdf.html.twig',$data);
+        $pdf->writeHTML($html,true,false,true,false,'');
+        $images=$data['suivi']?->getPhotosEmpotage()??[];
+        foreach($images as $photo) {
+            $path=$photos->chemin((string)($photo['fichier']??''));
+            if(!$path) throw new \RuntimeException('Photo d’empotage manquante : '.($photo['nom']??''));
+            $size=getimagesize($path);if(!$size) throw new \RuntimeException('Photo d’empotage illisible.');
+            $pdf->AddPage();$pdf->SetFont('dejavusans','B',11);$pdf->MultiCell(180,8,'Photo d’empotage — '.($photo['nom']??''));
+            $scale=min(180/$size[0],210/$size[1]);$w=$size[0]*$scale;$h=$size[1]*$scale;
+            $pdf->Image($path,15+(180-$w)/2,$pdf->GetY()+4,$w,$h,'JPG');
+        }
+        if(!$images) $pdf->writeHTML('<p>Aucune photo d’empotage.</p>');
+        $bytes=$pdf->Output($this->nom($dossier).'.pdf','S');
+        return new Response($bytes,200,['Content-Type'=>'application/pdf','Content-Disposition'=>'attachment; filename="'.$this->nom($dossier).'.pdf"','Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
     }
 }

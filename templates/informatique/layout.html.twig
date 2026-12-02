@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+{% block title %}Parc informatique — CITRAC GMAO{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/parc-informatique.css') }}">{% endblock %}
+{% block body %}<div class="it-module">
+<header class="it-header"><div><span class="it-eyebrow">CITRAC · GMAO</span><h1>{% block it_title %}Parc informatique{% endblock %}</h1><p>Inventaire, affectations, garanties et licences</p></div><a class="it-button it-button-light" href="{{ path('gmao_dossiers') }}">Retour au GMAO</a></header>
+<nav class="it-nav" aria-label="Parc informatique">{% for route,label in {'parc_it_dashboard':'Pilotage','parc_it_materiels':'Matériels','parc_it_licences':'Licences'} %}<a href="{{ path(route) }}" class="{{ app.request.attributes.get('_route')==route?'active':'' }}">{{ label }}</a>{% endfor %}{% if gestion|default(false) %}<a href="{{ path('parc_it_nouveau') }}">+ Ajouter un matériel</a>{% endif %}</nav>
+{% for type,messages in app.flashes %}{% for message in messages %}<div class="alert alert-{{ type }}" role="status">{{ message }}</div>{% endfor %}{% endfor %}
+{% block it_content %}{% endblock %}</div>{% endblock %}

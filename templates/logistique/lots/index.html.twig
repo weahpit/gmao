@@ -681,7 +681,16 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-{# Les valeurs de reference sont deja dans les options produit ; eviter un second remplissage asynchrone qui ecrase le calcul. #}
+document.getElementById("produit").addEventListener('change', ()=>{
+    let formData =new FormData()
+    formData.append('id_produit', document.getElementById("produit").value)
+    getSingleProduit(formData)
+        .then(pdt =>{
+            document.getElementById("pn_th").value = pdt.pn_th;
+            document.getElementById("pb_th").value = pdt.pb_th;
+            document.getElementById("nb_sacs").value = pdt.nbSacs;
+        })
+})
 
             var tout = document.getElementById('lot-check-all');
             var cases = function () { return Array.prototype.slice.call(document.querySelectorAll('.lot-check-one')); };
@@ -740,5 +749,4 @@ document.addEventListener('DOMContentLoaded', function () {
         appliquer();
     })();
     </script>
-<script src="{{ asset('js/citrac/lot-emballages-v61.js') }}?v=61" defer></script>
 {% endblock %}
