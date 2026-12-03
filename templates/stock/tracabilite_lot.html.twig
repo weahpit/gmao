@@ -106,7 +106,7 @@
                         <tbody>
                         {% for lien in liens %}
                             {% set d = lien.dechargement %}
-                            <tr>
+                            <tr class="{{ d and d.refoule ? 'dc-camion-refoule' : '' }}">
                                 <td data-label="Ordre d'usinage">
                                     {% if lien.ordreUsinage %}
                                         <span class="dc-ou-num">{{ lien.ordreUsinage.numero }}</span>
@@ -115,7 +115,7 @@
                                     {% endif %}
                                 </td>
                                 <td data-label="Camion">
-                                    {% if d %}<a href="{{ path('stock_tracabilite_dechargement', {id: d.id}) }}" class="dc-code-link">{{ d.code ?: '—' }}</a>{% else %}—{% endif %}
+                                    {% if d %}<a href="{{ path('stock_tracabilite_dechargement', {id: d.id}) }}" class="dc-code-link">{{ d.code ?: '—' }}</a>{% if d.refoule %}<span class="dc-refoule-label">Refoulé — association à vérifier</span>{% endif %}{% else %}—{% endif %}
                                 </td>
                                 <td data-label="Déchargé le">{{ d and d.dateDechargement ? d.dateDechargement|date('d/m/Y') : '—' }}</td>
                                 <td data-label="Coopérative"><span class="trunc" title="{{ d ? d.cooperative : '' }}">{{ d and d.cooperative ? d.cooperative : '—' }}</span></td>

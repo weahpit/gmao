@@ -23,7 +23,7 @@ class EtatEquipement
     /**
      * @var Collection<int, Equipement>
      */
-    #[ORM\OneToMany(targetEntity: Equipement::class, mappedBy: 'etat_equipement')]
+    #[ORM\OneToMany(targetEntity: Equipement::class, mappedBy: 'etat')]
     private Collection $equipements;
 
     public function __construct()

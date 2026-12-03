@@ -527,4 +527,25 @@ a.dc-ou-lot-chip:hover { background: #efe1cd; color: #573517; }
     .dc-ou-liste { max-height: none; }
     .dc-ou-toolbar .dc-field, .dc-ou-toolbar .dc-field.ou-petit { flex: 1 1 100%; }
 }
+/* V73 — refus visible sans changer le thème des autres modules. */
+.dc-wrap .dc-camion-refoule { background:#fff1f2 !important; }
+.dc-wrap .dc-camion-refoule > td,
+.dc-wrap .dc-camion-refoule a.dc-code-link,
+.dc-wrap .dc-refoule { color:#b91c1c !important; }
+.dc-wrap .dc-camion-refoule > td { border-bottom-color:#fecaca; }
+.dc-wrap .dc-refoule { background:#fff1f2 !important; border:1px solid #ef4444 !important; }
+.dc-wrap .dc-refoule-label { display:inline-block; color:#b91c1c; font-weight:700; margin-left:6px; }
+.dc-wrap .dc-note.dc-refoule { font-weight:600; }
+@media (max-width:767.98px) {
+    /* Une colonne par bon : les nouveaux champs ne se chevauchent pas sur mobile. */
+    .dc-wrap .dc-table.dc-dechargements,
+    .dc-wrap .dc-table.dc-dechargements tbody { display:block; width:100%; min-width:0; }
+    .dc-wrap .dc-table.dc-dechargements tbody tr {
+        display:grid; grid-template-columns:minmax(0,1fr); gap:8px;
+        width:100%; box-sizing:border-box; padding:12px;
+    }
+    .dc-wrap .dc-table.dc-dechargements tbody td {
+        min-width:0; width:auto; overflow-wrap:anywhere; box-sizing:border-box;
+    }
+}
 </style>

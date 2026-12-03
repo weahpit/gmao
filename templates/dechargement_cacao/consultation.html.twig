@@ -79,7 +79,7 @@
             {% endif %}
             <div class="dc-table-wrap">
                 <div class="dc-table-scroll">
-                    <table class="dc-table">
+                    <table class="dc-table dc-dechargements">
                         <thead>
                             <tr>
                                 {% if is_granted('ROLE_ADMIN') %}<th>Sélection</th>{% endif %}
@@ -102,7 +102,7 @@
                         <tbody>
                         {% for d in items %}
                             {% set ecart = (d.pnp is not null and d.poidsNet is not null) ? (d.pnp - d.poidsNet) : null %}
-                            <tr>
+                            <tr class="{{ d.refoule ? 'dc-camion-refoule' : '' }}">
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <td data-label="Sélection"><input type="checkbox" class="dc-selection" name="ids[]" value="{{ d.id }}" form="dc-suppression-masse" aria-label="Sélectionner le bon {{ d.code }}"></td>
                                 {% endif %}
@@ -127,7 +127,7 @@
                                     {% if not d.dateDechargement %}<span class="dc-attr" title="Date de déchargement absente (bon importé avant l'obligation)">à compléter</span>{% endif %}
                                 </td>
                                 <td data-label="Site de déchargement">{{ d.siteDechargement|default('À compléter') }}</td>
-                                <td data-label="Refoulé"><span class="dc-badge {{ d.refoule ? 'rejete' : 'nouveau' }}">{{ d.refoule ? 'Oui' : 'Non' }}</span></td>
+                                <td data-label="Refoulé"><span class="dc-badge {{ d.refoule ? 'rejete dc-refoule' : 'nouveau' }}">{{ d.refoule ? 'Oui' : 'Non' }}</span></td>
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <td data-label="Actions" class="num">
                                         <div class="dc-row-actions">
