@@ -365,6 +365,7 @@
         /* Barre laterale repliee : le fond reste lisible, sans texte qui deborde */
         #sidebar.sidebar.reduced .nav-item.active .nav-label { color: #ffffff !important; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/citrac/logistique-v71.css') }}?v=71">
 </head>
 <body class="h-full">
 <!-- Toast Container -->
@@ -676,6 +677,17 @@
                         <a href="{{ path('logistique_modeles_documents') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'logistique_modeles_documents' ? 'active' }}">
                             <span class="nav-label">Modèles documentaires</span>
                         </a>
+                        {% set referenceRoute = app.request.attributes.get('_route')|default('') %}
+                        {% set referenceActive = referenceRoute starts with 'logistique_references_' %}
+                        <details class="nav-logistique-references" {% if referenceActive %}open{% endif %}>
+                            <summary class="nav-subitem {{ referenceActive ? 'active' }}">Gestion des références <span aria-hidden="true">▾</span></summary>
+                            <div class="nav-logistique-reference-links">
+                                {% for cle, titre in {'clients':'Clients','navires':'Navires','pays':'Pays','banques':'Banques','transitaires':'Transitaires','compagnies-navigation':'Compagnies de navigation'} %}
+                                <a class="nav-subitem {{ referenceActive and app.request.attributes.get('type') == cle ? 'active' }}" href="{{ path('logistique_references_liste',{type:cle}) }}" {% if referenceActive and app.request.attributes.get('type') == cle %}aria-current="page"{% endif %}><span class="nav-label">{{ titre }}</span></a>
+                                {% endfor %}
+                            </div>
+                        </details>
+
                     </div>
                 </div>
             </div>

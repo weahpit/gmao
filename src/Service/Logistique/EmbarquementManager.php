@@ -44,11 +44,12 @@ class EmbarquementManager
      *
      * @param array<string, mixed> $bruts
      *
-     * @return array{q:string, statut:string, navire:string, du:string, au:string}
+     * @return array{q:string, statut:string, navire:string, du:string, au:string, tri:string}
      */
     public function normaliserFiltres(array $bruts): array
     {
         $filtres = [
+            'tri'    => in_array(($bruts['tri'] ?? ''), ['historique_desc','historique_asc'], true) ? $bruts['tri'] : 'historique_desc',
             'q'      => trim((string) ($bruts['q'] ?? '')),
             'statut' => (string) ($bruts['statut'] ?? ''),
             'navire' => (string) ($bruts['navire'] ?? ''),
@@ -87,7 +88,7 @@ class EmbarquementManager
     /**
      * Page de dossiers correspondant aux filtres.
      *
-     * @param array{q:string, statut:string, navire:string, du:string, au:string} $filtres
+     * @param array{q:string, statut:string, navire:string, du:string, au:string, tri:string} $filtres
      *
      * @return array{dossiers: Dossier[], total:int, page:int, nbPages:int, parPage:int}
      */
@@ -115,7 +116,8 @@ class EmbarquementManager
             ->getSingleScalarResult();
 
         $dossiers = $qb
-            ->orderBy('d.created_at', 'DESC')
+            ->orderBy('d.created_at', ($filtres['tri'] ?? 'historique_desc') === 'historique_asc' ? 'ASC' : 'DESC')
+            ->addOrderBy('d.id', ($filtres['tri'] ?? 'historique_desc') === 'historique_asc' ? 'ASC' : 'DESC')
             ->setFirstResult(($page - 1) * $parPage)
             ->setMaxResults($parPage)
             ->getQuery()
@@ -131,7 +133,7 @@ class EmbarquementManager
     }
 
     /**
-     * @param array{q:string, statut:string, navire:string, du:string, au:string} $filtres
+     * @param array{q:string, statut:string, navire:string, du:string, au:string, tri:string} $filtres
      */
     private function appliquerFiltres($qb, array $filtres): void
     {

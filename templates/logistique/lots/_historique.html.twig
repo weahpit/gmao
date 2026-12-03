@@ -5,7 +5,7 @@
 <p>Lots issus de scission : {% for enfant in lot.scissionEnfants %}{{ enfant.numeroLot }} ({{ enfant.qualite }}){% if not loop.last %}, {% endif %}{% else %}Aucun lien enregistré{% endfor %}.</p>
 <p>Composition : {% for origine in lot.lotsOrigine %}{{ origine.numeroLot }}{% if not loop.last %}, {% endif %}{% else %}Aucune{% endfor %}.</p>
 <p>OT liés : {% for dossier in lot.codeDossier %}{{ dossier.numeroOt }}{% if dossier.dateOt %} ({{ dossier.dateOt|date('d/m/Y') }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}Aucun{% endfor %}.</p>
-<strong>Journal depuis V70</strong>
+<strong>Journal depuis V70 — historique descendant</strong>
 <ol>{% for e in evenements %}<li>{{ e.cree_le|date('d/m/Y H:i:s') }} — {{ e.action }}
 {% if e.action in ['CREATION','MODIFICATION','INITIALISATION'] %}
 {% set a=e.apres %}{% set b=e.avant %}

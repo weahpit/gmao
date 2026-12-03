@@ -45,6 +45,7 @@ class DossierEmbarquement extends AbstractController
         $autorise=false;foreach (['ROLE_ADMIN','ROLE_DG','ROLE_DL','ROLE_SHIPPING','ROLE_AGENT_SHIPPING','AGENT_SHIPPING','ROLE_LOGISTIQUE','ROLE_LOGISTIQU'] as $role) if ($this->isGranted($role)) $autorise=true;
         if (!$autorise) throw $this->createAccessDeniedException();
         $filtres = $this->embarquements->normaliserFiltres([
+            'tri'    => $request->query->get('tri','historique_desc'),
             'q'      => $request->query->get('q'),
             'statut' => $request->query->get('statut'),
             'navire' => $request->query->get('navire'),

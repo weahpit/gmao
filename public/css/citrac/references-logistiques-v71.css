@@ -1,0 +1,31 @@
+.lr-page { max-width:1400px; margin:0 auto; padding:24px; color:#3b2515; }
+.lr-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:20px; }
+.lr-header h1 { font-size:1.8rem; margin:6px 0; }
+.lr-eyebrow { color:#7a4c33; font-weight:600; margin:12px 0 0; }
+.lr-card { background:#fff; padding:24px; border:1px solid #e9ded5; border-radius:16px; }
+.lr-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+.lr-tabs a,.lr-btn { display:inline-flex; align-items:center; justify-content:center; padding:10px 14px; border:1px solid #d9c8bb; border-radius:8px; background:#fbf5f0; color:#704c35; text-decoration:none; font:inherit; cursor:pointer; }
+.lr-tabs a.active,.lr-btn.primary { background:#704c35; color:#fff; border-color:#704c35; }
+.lr-btn.danger { color:#a1241d; background:#fff1ef; border-color:#e1aaa5; }
+.lr-btn:focus-visible,.lr-tabs a:focus-visible { outline:3px solid #704c35; outline-offset:3px; }
+.lr-search { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.lr-page input:not([type=checkbox]),.lr-page select,.lr-page textarea { border:1px solid #cbb7a7; border-radius:8px; padding:10px; font:inherit; box-sizing:border-box; max-width:100%; }
+.lr-search input { flex:1; min-width:150px; }
+.lr-table-wrap { overflow-x:auto; }
+.lr-table { width:100%; border-collapse:collapse; }
+.lr-table th,.lr-table td { padding:14px 12px; border-bottom:1px solid #e9ded5; text-align:left; vertical-align:top; overflow-wrap:break-word; }
+.lr-table th { background:#fbf5f0; }
+.lr-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start; }
+.lr-delete { max-width:320px; padding:12px; margin-top:8px; background:#fff5f3; border:1px solid #e1aaa5; border-radius:8px; }
+.lr-delete label { display:block; margin:10px 0; }
+.lr-pagination { display:flex; gap:12px; justify-content:flex-end; align-items:center; margin-top:20px; }
+.lr-form { max-width:720px; display:grid; gap:20px; }
+.lr-form label { display:block; font-weight:600; margin-bottom:6px; }
+.lr-form input:not([type=hidden]),.lr-form textarea,.lr-form select { width:100%; }
+@media(max-width:767px) { .lr-page { padding:16px 10px; } .lr-card { padding:16px 12px; } .lr-table { min-width:540px; } .lr-header h1 { font-size:1.4rem; } }
+
+/* Garder les libellés lisibles : le débordement du tableau reste local. */
+.lr-table th { white-space:nowrap; }
+.lr-table td:first-child { min-width:160px; }
+.lr-table td { min-width:120px; }
+.lr-table td:last-child { min-width:220px; }

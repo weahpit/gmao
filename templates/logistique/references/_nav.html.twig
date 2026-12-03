@@ -1,0 +1,3 @@
+<nav class="lr-tabs" aria-label="Références logistiques">
+{% for cle, reference in catalogue %}<a href="{{ path('logistique_references_liste', {type: cle}) }}" class="{{ cle == type ? 'active' }}" {% if cle == type %}aria-current="page"{% endif %}>{{ reference.titre }}</a>{% endfor %}
+</nav>
