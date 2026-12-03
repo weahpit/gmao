@@ -96,7 +96,7 @@ class Lot
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $origine = null;
 
-    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'scissionEnfants')]
     #[ORM\JoinColumn(name: 'scission_parent_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
     private ?Lot $scissionParent = null;
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'scissionParent')]

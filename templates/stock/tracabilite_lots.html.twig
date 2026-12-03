@@ -231,7 +231,7 @@
                     </div>
                     <div class="dc-card-body">
                         <p class="dc-subtle mb-2">
-                            Cochez un ou plusieurs camions : chaque lot sélectionné sera rattaché à tous les camions cochés.
+                            Seuls les camions <strong>non refoulés</strong> peuvent être associés aux lots. Chaque lot sélectionné sera rattaché aux camions cochés.
                         </p>
 
                         {% if camions is empty %}
@@ -255,7 +255,7 @@
                             <div class="dc-ou-liste">
                                 {% for item in camions %}
                                     {% set d = item.camion %}
-                                    <label class="dc-ou-camion" for="camion-{{ d.id }}"
+                                    {% if not d.refoule %}<label class="dc-ou-camion" for="camion-{{ d.id }}"
                                            data-recherche="{{ (d.code ~ ' ' ~ (d.cooperative ?: '') ~ ' ' ~ (d.immatriculation ?: '') ~ ' ' ~ (d.dateDechargement ? d.dateDechargement|date('d/m/Y') : ''))|lower }}"
                                            data-lots="{{ item.lots }}">
                                         <input class="dc-check" type="checkbox" name="camions[]" value="{{ d.id }}" id="camion-{{ d.id }}">
@@ -274,7 +274,7 @@
                                                 {% if d.nbreSacs %} · {{ d.nbreSacs|number_format(0, ',', ' ') }} sacs{% endif %}
                                             </span>
                                         </span>
-                                    </label>
+                                    </label>{% endif %}
                                 {% endfor %}
                             </div>
                         {% endif %}
@@ -347,7 +347,7 @@
                                         {% else %}
                                             <div class="dc-ou-lots">
                                                 {% for d in camionsOrdre %}
-                                                    <a href="{{ path('stock_tracabilite_dechargement', {id: d.id}) }}" class="dc-ou-lot-chip">{{ d.code ?: '—' }}</a>
+                                                    <a href="{{ path('stock_tracabilite_dechargement', {id: d.id}) }}" class="dc-ou-lot-chip {{ d.refoule ? 'dc-refoule' : '' }}">{{ d.code ?: '—' }}{% if d.refoule %} · Refoulé{% endif %}</a>
                                                 {% endfor %}
                                             </div>
                                             <div class="dc-subtle">{{ camionsOrdre|length }} camion(s)</div>

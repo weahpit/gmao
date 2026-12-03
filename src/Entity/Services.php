@@ -21,7 +21,7 @@ class Services
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $libelle = null;
 
-    #[ORM\ManyToOne(inversedBy: 'service')]
+    #[ORM\ManyToOne(inversedBy: 'services')]
     private ?Directions $code_direction = null;
 
     /**

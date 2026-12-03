@@ -102,8 +102,9 @@ class Dossier
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $soutien = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?Uuid $reversement = null;
+    /** Stockage texte conservé ; l’API publique reste un UUID nullable. */
+    #[ORM\Column(type: Types::STRING, nullable: true)]
+    private ?string $reversement = null;
 
     #[ORM\ManyToOne(inversedBy: 'dossiers')]
     private ?Client $client = null;
@@ -520,12 +521,12 @@ class Dossier
 
     public function getReversement(): ?Uuid
     {
-        return $this->reversement;
+        return $this->reversement === null ? null : Uuid::fromString($this->reversement);
     }
 
     public function setReversement(?Uuid $reversement): static
     {
-        $this->reversement = $reversement;
+        $this->reversement = $reversement !== null ? $reversement->toRfc4122() : null;
 
         return $this;
     }

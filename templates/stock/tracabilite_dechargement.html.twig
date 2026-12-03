@@ -19,9 +19,10 @@
 
 {% block body %}
 <div class="dc-wrap py-3">
-    <div class="dc-note">Site de déchargement : <strong>{{ dechargement.siteDechargement|default('À compléter') }}</strong> · Refoulé : <strong>{{ dechargement.refoule ? 'Oui' : 'Non' }}</strong></div>
+    <div class="dc-note {{ dechargement.refoule ? 'dc-refoule' : '' }}">Site de déchargement : <strong>{{ dechargement.siteDechargement|default('À compléter') }}</strong> · Refoulé : <strong>{{ dechargement.refoule ? 'Oui' : 'Non' }}</strong></div>
 
-    <header class="dc-header">
+    {% if dechargement.refoule %}<div class="dc-note dc-refoule" role="alert">Camion refoulé : association à un lot interdite. Toute association historique affichée doit être vérifiée et corrigée explicitement, sans effacer la traçabilité.</div>{% endif %}
+    <header class="dc-header {{ dechargement.refoule ? 'dc-refoule' : '' }}">
         <div class="dc-header-top">
             <div>
                 <span class="dc-eyebrow">Gestion du stock · Cacao · Fèves</span>
@@ -100,7 +101,7 @@
                             <tr><td colspan="8"><div class="dc-empty">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6a3 3 0 0 1 3 3v6"/></svg>
                                 <div>Ce camion n'est rattaché à aucun lot pour le moment.</div>
-                                <a href="{{ path('stock_tracabilite_lots') }}" class="dc-btn dc-btn-primary mt-3">Créer un ordre d'usinage</a>
+                                {% if not dechargement.refoule %}<a href="{{ path('stock_tracabilite_lots') }}" class="dc-btn dc-btn-primary mt-3">Créer un ordre d'usinage</a>{% endif %}
                             </div></td></tr>
                         {% endfor %}
                         </tbody>

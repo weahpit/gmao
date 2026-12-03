@@ -21,6 +21,7 @@ use Symfony\Component\Uid\Uuid;
  * affectes d'un lot est comparee au poids theorique du lot (PN th) pour detecter
  * un manque ou un exces de matiere declaree.
  */
+#[ORM\HasLifecycleCallbacks]
 #[ORM\Entity(repositoryClass: LotDechargementRepository::class)]
 #[ORM\Table(name: 'stock_lot_dechargement')]
 #[ORM\UniqueConstraint(name: 'uniq_stock_lot_dechargement', columns: ['lot_id', 'dechargement_id'])]
@@ -81,7 +82,23 @@ class LotDechargement
     public function setLot(?Lot $lot): static { $this->lot = $lot; return $this; }
 
     public function getDechargement(): ?DechargementCacao { return $this->dechargement; }
-    public function setDechargement(?DechargementCacao $dechargement): static { $this->dechargement = $dechargement; return $this; }
+    public function setDechargement(?DechargementCacao $dechargement): static
+    {
+        if ($dechargement !== null && $dechargement->isRefoule()) {
+            throw new \DomainException('Un camion refoulé ne peut pas être associé à un lot.');
+        }
+        $this->dechargement = $dechargement;
+        return $this;
+    }
+
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function verifierCamionNonRefoule(): void
+    {
+        if ($this->dechargement !== null && $this->dechargement->isRefoule()) {
+            throw new \DomainException('Un camion refoulé ne peut pas être associé à un lot.');
+        }
+    }
 
     public function getPoidsAffecte(): ?float { return $this->poidsAffecte; }
     public function setPoidsAffecte(?float $poidsAffecte): static { $this->poidsAffecte = $poidsAffecte; return $this; }
