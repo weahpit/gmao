@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CITRAC — Mise à jour LWS V75</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 28px 16px; font: 16px/1.55 system-ui, sans-serif; color: #243d32; background: #f3f7f4; }
+        main { max-width: 920px; margin: auto; background: white; border: 1px solid #d5e3d9; border-radius: 16px; padding: 28px; }
+        h1 { line-height: 1.2; margin-top: 0; }
+        h2 { font-size: 1.25rem; }
+        .notice { padding: 14px 18px; border-radius: 8px; margin: 18px 0; background: #fff6dd; color: #5a420f; }
+        .error { background: #fff0ed; color: #8b251d; }
+        .success { background: #e8f5ec; color: #17582f; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #dbe5de; text-align: left; vertical-align: top; }
+        th { background: #eef5f0; }
+        code { overflow-wrap: anywhere; font-size: .85rem; }
+        label { display: block; margin: 18px 0 8px; }
+        input[type=text] { width: 100%; max-width: 400px; padding: 12px; border: 1px solid #7a9585; border-radius: 7px; font: inherit; }
+        button { display: block; margin-top: 22px; padding: 13px 22px; border: 0; border-radius: 8px; background: #246346; color: white; font: 600 16px system-ui, sans-serif; cursor: pointer; }
+        button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #a77422; outline-offset: 3px; }
+        a { color: #246346; }
+        small { color: #53685d; }
+        @media (max-width: 600px) { main { padding: 20px 16px; } th, td { padding: 9px; } }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Mise à jour CITRAC sur LWS</h1>
+    <p>Exécution depuis votre application, sans SSH ni import manuel de SQL. Cet écran est réservé à l’administrateur.</p>
+    <div class="notice">
+        <strong>Avant de continuer :</strong> sauvegarder la base et les fichiers, tester sur une copie et suspendre les écritures des autres utilisateurs.
+        Cette page ne réalise pas la sauvegarde et ne bloque pas les autres écrans de l’application.
+    </div>
+    {% for message in app.flashes('migration_lws_v75_ok') %}
+        <div class="notice success" role="status">{{ message }}</div>
+    {% endfor %}
+    {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+    <h2>Périmètre de la mise à jour</h2>
+    <p>Réunions et codes d’accès, journal des lots et liens OT, sites/refoulés, campagnes et rattachements. La V75 corrige l’ambiguïté SQLSTATE 42702 même si les anciennes versions ont déjà été exécutées.</p>
+    <p><strong>Ce n’est pas une installation complète de tous les modules.</strong> Les tables métier antérieures doivent exister. Une base incompatible fait échouer la transaction, sans conversion forcée des données.</p>
+    {% if versions %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Évolution</th><th>Version Doctrine</th><th>Suivi</th></tr></thead>
+                <tbody>
+                {% for row in versions %}
+                    <tr><td>{{ row.label }}</td><td><code>{{ row.version }}</code></td><td>{{ row.done ? 'Enregistrée' : 'À exécuter' }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <small>« Enregistrée » décrit le suivi Doctrine, pas une vérification exhaustive du schéma.</small>
+    {% endif %}
+    {% if can_run %}
+        <form method="post" action="{{ path('admin_mise_a_jour_lws_v75') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('migration_lws_v75') }}">
+            <label><input type="checkbox" name="sauvegarde" value="oui" required> J’ai sauvegardé la base, testé sur une copie et suspendu les écritures.</label>
+            <label for="confirmation">Saisir <strong>MIGRER V75</strong> pour confirmer :</label>
+            <input type="text" id="confirmation" name="confirmation" required autocomplete="off" maxlength="10" placeholder="MIGRER V75">
+            <button type="submit">Appliquer les migrations manquantes</button>
+        </form>
+        <p><small>Attendre le résultat sans recliquer. Les versions traitées sont enregistrées par Doctrine, pas par une insertion manuelle dans son suivi.</small></p>
+    {% elseif not error %}
+        <div class="notice success">Les quatre versions figurent dans le suivi. Retester l’opération OT. En cas d’erreur persistante, conserver le message exact et les journaux avant toute nouvelle intervention.</div>
+    {% endif %}
+    <p><a href="{{ path('admin_mise_a_jour_lws_v75') }}">Actualiser le suivi</a> · <a href="/">Retour à l’application</a></p>
+    <p><small>Après validation, retirer le contrôleur et ce template temporaires. Conserver les migrations dans le projet.</small></p>
+</main>
+</body>
+</html>
