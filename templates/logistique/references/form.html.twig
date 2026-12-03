@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ nouveau ? 'Créer' : 'Modifier' }} — {{ cfg.titre }}{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="{{ asset('css/citrac/references-logistiques-v71.css') }}">
+<div class="lr-page"><header class="lr-header"><div><a href="{{ path('logistique_references_liste',{type:type}) }}">← {{ cfg.titre }}</a><p class="lr-eyebrow">Opérations Logistique · Références</p><h1>{{ nouveau ? 'Nouvelle référence' : 'Modifier la référence' }}</h1></div></header>
+{% include 'logistique/references/_nav.html.twig' %}
+{% for erreur in erreurs %}<div class="alert alert-danger" role="alert">{{ erreur }}</div>{% endfor %}
+<section class="lr-card"><form method="post" class="lr-form" action="{{ nouveau ? path('logistique_references_nouveau',{type:type}) : path('logistique_references_modifier',{type:type,id:id}) }}">
+<input type="hidden" name="_token" value="{{ csrf_token('log_ref_' ~ type ~ '_' ~ id) }}">
+<div><label for="lr-nom">{{ cfg.label }} *</label><input id="lr-nom" name="nom" required maxlength="{{ cfg.max }}" value="{{ v.nom }}"></div>
+{% if type=='clients' %}
+<div><label for="lr-pays">Pays</label><select id="lr-pays" name="pays"><option value="">Non renseigné</option>{% for p in pays %}<option value="{{ p.id }}" {{ v.pays == (p.id ~ '') ? 'selected' }}>{{ p.libelle }}</option>{% endfor %}</select></div>
+<div><label for="lr-ville">Ville</label><input id="lr-ville" name="ville" value="{{ v.ville }}" maxlength="255"></div>
+<div><label for="lr-adresse">Adresse</label><textarea id="lr-adresse" name="adresse" maxlength="255" rows="3">{{ v.adresse }}</textarea></div>
+{% endif %}
+<div class="lr-actions"><button class="lr-btn primary">{{ nouveau ? 'Créer la référence' : 'Enregistrer les modifications' }}</button><a class="lr-btn" href="{{ path('logistique_references_liste',{type:type}) }}">Annuler</a></div>
+</form></section></div>
+{% endblock %}

@@ -76,7 +76,7 @@ final class SituationLotsExtension extends AbstractExtension
     public function historiques(iterable $lots): array {
         $ids=[]; foreach ($lots as $lot) $ids[]=(string)$lot->getId();
         if (!$ids) return [];
-        $rows=$this->em->getConnection()->executeQuery('SELECT lot_id, action, cree_le, avant, apres FROM production.lot_historique WHERE lot_id IN (?) ORDER BY cree_le,id',[$ids],[\Doctrine\DBAL\ArrayParameterType::STRING])->fetchAllAssociative();
+        $rows=$this->em->getConnection()->executeQuery('SELECT lot_id, action, cree_le, avant, apres FROM production.lot_historique WHERE lot_id IN (?) ORDER BY cree_le DESC,id DESC',[$ids],[\Doctrine\DBAL\ArrayParameterType::STRING])->fetchAllAssociative();
         $out=[]; foreach($rows as $row) {
             $row['avant']=$row['avant'] ? json_decode($row['avant'],true,512,JSON_THROW_ON_ERROR) : [];
             $row['apres']=$row['apres'] ? json_decode($row['apres'],true,512,JSON_THROW_ON_ERROR) : [];

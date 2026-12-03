@@ -1,0 +1,31 @@
+/* Couleurs franches limitées aux quatre actions des dossiers logistiques. */
+.ot-page .ot-icon-action.ot-action-gerer,
+.ot-page .ot-icon-action.ot-action-gerer:hover,
+.ot-page .ot-icon-action.ot-action-gerer:focus-visible {
+    background:#00ff00; border-color:#00ff00; color:#000000;
+}
+.ot-page .ot-icon-action.ot-action-fiche,
+.ot-page .ot-icon-action.ot-action-fiche:hover,
+.ot-page .ot-icon-action.ot-action-fiche:focus-visible {
+    background:#0000ff; border-color:#0000ff; color:#ffffff;
+}
+.ot-page .ot-icon-action.ot-action-documents,
+.ot-page .ot-icon-action.ot-action-documents:hover,
+.ot-page .ot-icon-action.ot-action-documents:focus-visible {
+    background:#ffa500; border-color:#ffa500; color:#000000;
+}
+.ot-page .ot-icon-action.ot-action-cloturer,
+.ot-page .ot-icon-action.ot-action-cloturer:hover,
+.ot-page .ot-icon-action.ot-action-cloturer:focus-visible {
+    background:#ff0000; border-color:#ff0000; color:#000000;
+}
+.ot-page .ot-icon-action:is(.ot-action-gerer,.ot-action-fiche,.ot-action-documents,.ot-action-cloturer) { filter:none; opacity:1; box-shadow:none; }
+.ot-page .ot-icon-action:focus-visible { outline:3px solid #222222; outline-offset:3px; }
+.nav-logistique-references { width:100%; }
+.nav-logistique-references > summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; gap:8px; }
+.nav-logistique-references > summary::-webkit-details-marker { display:none; }
+.nav-logistique-reference-links { padding-left:12px; }
+.nav-logistique-reference-links .nav-subitem { white-space:normal; overflow-wrap:anywhere; }
+.exp-reference-menu { position:relative; }
+.exp-reference-menu > summary { cursor:pointer; padding:8px 12px; color:#704c35; }
+.exp-reference-menu > div { display:flex; flex-wrap:wrap; gap:8px; padding:10px; border:1px solid #d9c8bb; border-radius:8px; background:#fff; }
