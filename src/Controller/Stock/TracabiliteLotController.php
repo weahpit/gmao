@@ -118,6 +118,7 @@ class TracabiliteLotController extends AbstractController
         $dejaRattaches = $this->liens->compterParDechargement();
         $camions = [];
         $qbCamions = $this->dechargements->createQueryBuilder('d')
+            ->andWhere('d.refoule = false')
             ->orderBy('d.dateDechargement', 'DESC')
             ->addOrderBy('d.dateBon', 'DESC')
             ->setMaxResults(self::CAMIONS_MAX);
@@ -220,6 +221,10 @@ class TracabiliteLotController extends AbstractController
             }
             /** @var DechargementCacao|null $camion */
             $camion = $this->dechargements->find(Uuid::fromString((string) $idCamion));
+            if ($camion !== null && $camion->isRefoule()) {
+                $this->addFlash('danger','Le camion '.$camion->getCode().' est refoulé : retirez ce statut avant de le rattacher à un ordre.');
+                return $retour;
+            }
             if ($camion !== null) {
                 $camions[(string) $camion->getId()] = $camion;
             }
