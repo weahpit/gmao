@@ -763,9 +763,10 @@
                             </a>
                             <hr>
                         {% endif %}
-                        <a href="{{ path('app_dechargements_cacao') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_dechargements_cacao' ? 'active' }}">
+                        <a href="{{ path('app_dechargements_cacao') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_dechargements_cacao' or app.request.attributes.get('_route') in ['app_dechargement_cacao_nouveau','app_dechargement_cacao_modifier'] ? 'active' }}">
                             <span class="nav-label">Déchargements cacao</span>
                         </a>
+                        {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_dechargement_cacao_nouveau') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'app_dechargement_cacao_nouveau' ? 'active' }}"><span class="nav-label">Nouveau déchargement</span></a>{% endif %}
                         <a href="{{ path('stock_tracabilite_lots') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'stock_tracabilite_lots' ? 'active' }}">
                             <span class="nav-label">Ordre d'Usinage</span>
                         </a>

@@ -72,6 +72,12 @@ class DechargementCacaoRepository extends ServiceEntityRepository
     }
 
     /** @return string[] */
+    public function sitesDechargement(): array
+    {
+        return $this->createQueryBuilder('d')->select('DISTINCT d.siteDechargement')->andWhere('d.siteDechargement IS NOT NULL')->orderBy('d.siteDechargement','ASC')->getQuery()->getSingleColumnResult();
+    }
+
+    /** @return string[] */
     public function cooperatives(): array
     {
         return $this->createQueryBuilder('d')

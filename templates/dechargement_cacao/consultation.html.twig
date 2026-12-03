@@ -23,9 +23,10 @@
             <div>
                 <span class="dc-eyebrow">Gestion du stock · Cacao</span>
                 <h1>Déchargements cacao enregistrés</h1>
-                <p>Bons issus des imports Excel / CSV, avec leur poids net, leur PNP et leurs écarts.</p>
+                <p>Bons importés ou saisis manuellement, avec leur site de déchargement, leur statut refoulé et leurs poids.</p>
             </div>
             <div class="dc-header-actions">
+                {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_dechargement_cacao_nouveau') }}" class="dc-chip solid">+ Nouveau déchargement</a>{% endif %}
                 <a href="{{ path('stock_tracabilite_lots') }}" class="dc-chip">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6a3 3 0 0 1 3 3v6"/></svg>
                     Ordre d'usinage
@@ -92,7 +93,7 @@
                                 <th class="num">PNP</th>
                                 <th class="num">Écart</th>
                                 <th>Statut</th>
-                                <th>Déchargé le</th>
+                                <th>Déchargé le</th><th>Site de déchargement</th><th>Refoulé</th>
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <th class="num">Actions</th>
                                 {% endif %}
@@ -125,6 +126,8 @@
                                     {{ d.dateDechargement ? d.dateDechargement|date('d/m/Y') : '—' }}
                                     {% if not d.dateDechargement %}<span class="dc-attr" title="Date de déchargement absente (bon importé avant l'obligation)">à compléter</span>{% endif %}
                                 </td>
+                                <td data-label="Site de déchargement">{{ d.siteDechargement|default('À compléter') }}</td>
+                                <td data-label="Refoulé"><span class="dc-badge {{ d.refoule ? 'rejete' : 'nouveau' }}">{{ d.refoule ? 'Oui' : 'Non' }}</span></td>
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <td data-label="Actions" class="num">
                                         <div class="dc-row-actions">
@@ -138,7 +141,7 @@
                                 {% endif %}
                             </tr>
                         {% else %}
-                            <tr><td colspan="{{ is_granted('ROLE_ADMIN') ? 13 : 11 }}"><div class="dc-empty">
+                            <tr><td colspan="{{ is_granted('ROLE_ADMIN') ? 15 : 13 }}"><div class="dc-empty">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
                                 <div>Aucun déchargement enregistré pour le moment.</div>
                                 <a href="{{ path('app_dechargement_cacao_import') }}" class="dc-btn dc-btn-primary mt-3">Importer un fichier</a>

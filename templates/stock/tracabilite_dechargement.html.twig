@@ -19,6 +19,7 @@
 
 {% block body %}
 <div class="dc-wrap py-3">
+    <div class="dc-note">Site de déchargement : <strong>{{ dechargement.siteDechargement|default('À compléter') }}</strong> · Refoulé : <strong>{{ dechargement.refoule ? 'Oui' : 'Non' }}</strong></div>
 
     <header class="dc-header">
         <div class="dc-header-top">

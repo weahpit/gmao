@@ -1,21 +1,21 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ cfg.titre }} — Références logistiques{% endblock %}
 {% block body %}
-<link rel="stylesheet" href="{{ asset('css/citrac/references-logistiques-v71.css') }}">
+<link rel="stylesheet" href="{{ asset('css/citrac/references-logistiques-v71.css') }}?v=72">
 <div class="lr-page">
 <header class="lr-header"><div><a href="{{ path('embarquements_index') }}">← Dossiers d’embarquement</a><p class="lr-eyebrow">Opérations Logistique · Références</p><h1>{{ cfg.titre }}</h1></div>
-{% if peutModifier %}<a class="lr-btn primary" href="{{ path('logistique_references_nouveau', {type: type}) }}">+ Nouvelle référence</a>{% endif %}</header>
+{% if peutModifier %}<a class="btn btn-sm lr-btn success" href="{{ path('logistique_references_nouveau', {type: type}) }}">+ Nouvelle référence</a>{% endif %}</header>
 {% include 'logistique/references/_nav.html.twig' %}
 {% for niveau,messages in app.flashes %}{% for message in messages %}<div class="alert alert-{{ niveau }}" role="status">{{ message }}</div>{% endfor %}{% endfor %}
-<section class="lr-card"><form method="get" class="lr-search" action="{{ path('logistique_references_liste', {type:type}) }}"><label for="lr-q">Rechercher</label><input id="lr-q" name="q" type="search" value="{{ q }}" maxlength="100" placeholder="Rechercher un nom"><button class="lr-btn primary">Filtrer</button><a class="lr-btn" href="{{ path('logistique_references_liste', {type:type}) }}">Effacer</a></form>
+<section class="lr-card"><form method="get" class="lr-search" action="{{ path('logistique_references_liste', {type:type}) }}"><label for="lr-q">Rechercher</label><input class="form-control form-control-sm" id="lr-q" name="q" type="search" value="{{ q }}" maxlength="100" placeholder="Rechercher un nom"><button class="btn btn-sm lr-btn primary">Filtrer</button><a class="btn btn-sm lr-btn" href="{{ path('logistique_references_liste', {type:type}) }}">Effacer</a></form>
 <p>{{ total }} référence(s). {% if peutModifier %}Une référence utilisée ne peut pas être supprimée.{% else %}Consultation seule : la modification est réservée aux administrateurs.{% endif %}</p>
 <div class="lr-table-wrap"><table class="lr-table"><thead><tr><th>{{ cfg.label }}</th>{% if type=='clients' %}<th>Pays</th><th>Ville</th><th>Adresse</th>{% endif %}{% if peutModifier %}<th>Actions</th>{% endif %}</tr></thead><tbody>
 {% for l in lignes %}<tr><td>{{ l.nom }}</td>{% if type=='clients' %}<td>{{ l.pays|default('—') }}</td><td>{{ l.ville|default('—') }}</td><td>{{ l.adresse|default('—') }}</td>{% endif %}
-{% if peutModifier %}<td><div class="lr-actions"><a class="lr-btn" href="{{ path('logistique_references_modifier',{type:type,id:l.id}) }}">Modifier</a>
-<details><summary class="lr-btn danger">Supprimer</summary><form method="post" action="{{ path('logistique_references_supprimer',{type:type,id:l.id}) }}" class="lr-delete">
-<input type="hidden" name="_token" value="{{ csrf_token('log_ref_delete_' ~ type ~ '_' ~ l.id) }}"><p>Supprimer « {{ l.nom }} » ?</p><label><input type="checkbox" name="confirmer" value="oui" required> Je confirme</label><button class="lr-btn danger">Confirmer la suppression</button></form></details></div></td>{% endif %}</tr>
+{% if peutModifier %}<td><div class="lr-actions"><a class="btn btn-sm lr-btn" href="{{ path('logistique_references_modifier',{type:type,id:l.id}) }}">Modifier</a>
+<details><summary class="btn btn-sm lr-btn danger">Supprimer</summary><form method="post" action="{{ path('logistique_references_supprimer',{type:type,id:l.id}) }}" class="lr-delete">
+<input type="hidden" name="_token" value="{{ csrf_token('log_ref_delete_' ~ type ~ '_' ~ l.id) }}"><p>Supprimer « {{ l.nom }} » ?</p><label><input type="checkbox" name="confirmer" value="oui" required> Je confirme</label><button class="btn btn-sm lr-btn danger">Confirmer la suppression</button></form></details></div></td>{% endif %}</tr>
 {% else %}<tr><td colspan="{{ (type=='clients' ? 4 : 1) + (peutModifier ? 1 : 0) }}">Aucune référence trouvée.</td></tr>{% endfor %}
 </tbody></table></div>
-<nav class="lr-pagination" aria-label="Pagination">{% if page>1 %}<a class="lr-btn" href="{{ path('logistique_references_liste',{type:type,q:q,page:page-1}) }}">Précédent</a>{% endif %}<span>Page {{ page }}/{{ pages }}</span>{% if page<pages %}<a class="lr-btn" href="{{ path('logistique_references_liste',{type:type,q:q,page:page+1}) }}">Suivant</a>{% endif %}</nav>
+<nav class="lr-pagination" aria-label="Pagination">{% if page>1 %}<a class="btn btn-sm lr-btn" href="{{ path('logistique_references_liste',{type:type,q:q,page:page-1}) }}">Précédent</a>{% endif %}<span>Page {{ page }}/{{ pages }}</span>{% if page<pages %}<a class="btn btn-sm lr-btn" href="{{ path('logistique_references_liste',{type:type,q:q,page:page+1}) }}">Suivant</a>{% endif %}</nav>
 </section></div>
 {% endblock %}

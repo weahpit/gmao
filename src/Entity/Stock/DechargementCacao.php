@@ -23,6 +23,8 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity(repositoryClass: DechargementCacaoRepository::class)]
 #[ORM\Table(name: 'stock_dechargement_cacao')]
 #[ORM\UniqueConstraint(name: 'uniq_dechargement_code', columns: ['code'])]
+#[ORM\Index(name: 'idx_dechargement_site', columns: ['site_dechargement'])]
+#[ORM\Index(name: 'idx_dechargement_refoule', columns: ['refoule'])]
 #[ORM\Index(name: 'idx_dechargement_date', columns: ['date_bon'])]
 #[ORM\Index(name: 'idx_dechargement_coop', columns: ['cooperative'])]
 class DechargementCacao
@@ -44,8 +46,17 @@ class DechargementCacao
     #[ORM\Column(name: 'date_bon', type: Types::DATETIME_MUTABLE, nullable: true)]
     private ?\DateTimeInterface $dateBon = null;
 
+    /** Site saisi dans le fichier historique (colonne Site). */
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $site = null;
+
+    /** Site physique de déchargement, distinct du libellé libre du fichier. */
+    #[ORM\Column(name: 'site_dechargement', length: 50, nullable: true)]
+    private ?string $siteDechargement = null;
+
+    /** Camion refusé/refoulé : exclu des nouveaux ordres d'usinage. */
+    #[ORM\Column(nullable: false, options: ['default' => false])]
+    private bool $refoule = false;
 
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $produit = null;
@@ -120,6 +131,11 @@ class DechargementCacao
 
     public function getSite(): ?string { return $this->site; }
     public function setSite(?string $v): static { $this->site = $v; return $this; }
+
+    public function getSiteDechargement(): ?string { return $this->siteDechargement; }
+    public function setSiteDechargement(?string $v): static { $this->siteDechargement = $v !== null ? mb_strtoupper(trim($v)) : null; return $this; }
+    public function isRefoule(): bool { return $this->refoule; }
+    public function setRefoule(bool $v): static { $this->refoule = $v; return $this; }
 
     public function getProduit(): ?string { return $this->produit; }
     public function setProduit(?string $v): static { $this->produit = $v; return $this; }

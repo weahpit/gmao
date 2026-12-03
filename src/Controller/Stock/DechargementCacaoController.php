@@ -8,6 +8,7 @@ use App\Repository\Stock\LotDechargementRepository;
 use App\Service\Stock\DechargementCacaoImportService as ImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Service\Stock\LecteurTabulaireService;
+use App\Service\Stock\SaisieDechargement;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -310,6 +311,7 @@ final class DechargementCacaoController extends AbstractController
         $resultat = $this->repo->rechercher($terme, $cooperative, $page, 25);
 
         return $this->render('dechargement_cacao/consultation.html.twig', [
+            'sitesDechargement' => SaisieDechargement::SITES,
             'items'        => $resultat['items'],
             'total'        => $resultat['total'],
             'page'         => $page,
@@ -334,88 +336,68 @@ final class DechargementCacaoController extends AbstractController
      */
     #[Route('/Dechargements/{id}/modifier', name: 'app_dechargement_cacao_modifier', methods: ['GET', 'POST'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function modifier(DechargementCacao $dechargement, Request $request): Response
+    public function modifier(DechargementCacao $dechargement, Request $request, SaisieDechargement $saisie): Response
     {
-        $erreurs = [];
-        $saisie = null;
-
+        $nbLots=$this->liens->compterPourDechargement($dechargement);
+        $sites=array_values(array_unique(array_merge(SaisieDechargement::SITES,$this->repo->sitesDechargement())));
+        $erreurs=[]; $saisieVue=null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('dechargement_cacao_edition', (string) $request->request->get('_token'))) {
-                $this->addFlash('danger', 'Session expiree, merci de recommencer.');
-
-                return $this->redirectToRoute('app_dechargement_cacao_modifier', ['id' => $dechargement->getId()]);
+            if (!$this->isCsrfTokenValid('dechargement_cacao_edition',(string)$request->request->get('_token'))) {
+                $this->addFlash('danger','Session expirée, merci de recommencer.');
+                return $this->redirectToRoute('app_dechargement_cacao_modifier',['id'=>$dechargement->getId()]);
             }
-
-            /** @var array<string,mixed> $saisie */
-            $saisie = $request->request->all();
-
-            $code = trim((string) ($saisie['code'] ?? ''));
-            $dateBon = $this->dateSaisie($saisie['date_bon'] ?? null);
-            $dateDechargement = $this->dateSaisie($saisie['date_dechargement'] ?? null);
-            $poidsNet = $this->nombreSaisi($saisie['poids_net'] ?? null);
-            $nbreSacs = $this->nombreSaisi($saisie['nbre_sacs'] ?? null);
-            $pnp = $this->nombreSaisi($saisie['pnp'] ?? null);
-
-            if ($code === '') {
-                $erreurs[] = 'Le code du bon est obligatoire.';
-            } elseif (mb_strlen($code) > 60) {
-                $erreurs[] = 'Le code du bon ne doit pas depasser 60 caracteres.';
-            } else {
-                $existant = $this->repo->findOneByCode($code);
-                if ($existant !== null && (string) $existant->getId() !== (string) $dechargement->getId()) {
-                    $erreurs[] = 'Un autre dechargement porte deja le code ' . $code . '.';
-                }
-            }
-
-            if ($dateDechargement === null) {
-                $erreurs[] = 'La date de dechargement est obligatoire.';
-            }
-            if ($poidsNet === null || $poidsNet <= 0) {
-                $erreurs[] = 'Le poids net doit etre un nombre superieur a zero.';
-            }
-            if ($nbreSacs !== null && $nbreSacs < 0) {
-                $erreurs[] = 'Le nombre de sacs ne peut pas etre negatif.';
-            }
-            if ($dateBon !== null && $dateDechargement !== null && $dateDechargement < $dateBon) {
-                $erreurs[] = 'La date de dechargement ne peut pas etre anterieure a la date du bon.';
-            }
-
-            if ($erreurs === []) {
-                $dechargement->setCode($code)
-                    ->setDateBon($dateBon)
-                    ->setSite($this->texteSaisi($saisie['site'] ?? null))
-                    ->setProduit($this->texteSaisi($saisie['produit'] ?? null))
-                    ->setCooperative($this->texteSaisi($saisie['cooperative'] ?? null))
-                    ->setImmatriculation($this->texteSaisi($saisie['immatriculation'] ?? null))
-                    ->setTransporteur($this->texteSaisi($saisie['transporteur'] ?? null))
-                    ->setNbreSacs($nbreSacs !== null ? (int) round($nbreSacs) : null)
-                    ->setPoidsNet($poidsNet)
-                    ->setStatut($this->texteSaisi($saisie['statut'] ?? null))
-                    ->setDateDechargement($dateDechargement)
-                    ->setObservation($this->texteSaisi($saisie['observation'] ?? null))
-                    ->setPnp($pnp)
-                    ->setTraitant($this->texteSaisi($saisie['traitant'] ?? null))
-                    ->setCategorie($this->texteSaisi($saisie['categorie'] ?? null))
-                    ->setUpdatedAt(new \DateTimeImmutable())
-                    ->setUpdatedBy($this->identiteUtilisateur());
-
+            $saisieVue=$request->request->all();
+            $resultat=$saisie->valider($saisieVue,$dechargement); $erreurs=$resultat['erreurs'];
+            if ($erreurs===[]) {
+                $saisie->appliquer($dechargement,$resultat['valeurs']);
+                $dechargement->setUpdatedAt(new \DateTimeImmutable())->setUpdatedBy($this->identiteUtilisateur());
                 try {
                     $this->em->flush();
-                    $this->addFlash('success', 'Le dechargement ' . $code . ' a ete mis a jour.');
-
+                    $this->logger->notice('Déchargement modifié',['code'=>$dechargement->getCode(),'utilisateur'=>$this->identiteUtilisateur()]);
+                    $this->addFlash('success','Le déchargement '.$dechargement->getCode().' a été mis à jour.');
                     return $this->redirectToRoute('app_dechargements_cacao');
                 } catch (\Throwable $e) {
-                    $this->logger->error('Modification dechargement : echec', ['code' => $code, 'erreur' => $e->getMessage()]);
-                    $erreurs[] = 'Enregistrement impossible : ' . $e->getMessage();
+                    $this->logger->error('Modification déchargement : échec',['code'=>$dechargement->getCode(),'erreur'=>$e->getMessage()]);
+                    $erreurs[]='Enregistrement impossible. Consultez le journal serveur.';
                 }
             }
         }
+        return $this->render('dechargement_cacao/edit.html.twig',[
+            'dechargement'=>$dechargement,'erreurs'=>$erreurs,'saisie'=>$saisieVue,
+            'nbLots'=>$nbLots,'sites'=>$sites,
+        ]);
+    }
 
-        return $this->render('dechargement_cacao/edit.html.twig', [
-            'dechargement' => $dechargement,
-            'erreurs'      => $erreurs,
-            'saisie'       => $saisie,
-            'nbLots'       => $this->liens->compterPourDechargement($dechargement),
+    #[Route('/Dechargements/nouveau', name: 'app_dechargement_cacao_nouveau', methods: ['GET','POST'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function nouveau(Request $request, SaisieDechargement $saisie): Response
+    {
+        $dechargement=(new DechargementCacao())->setCreatedAt(new \DateTimeImmutable())->setCreatedBy($this->identiteUtilisateur())->setSource(DechargementCacao::SOURCE_SAISIE);
+        $sites=array_values(array_unique(array_merge(SaisieDechargement::SITES,$this->repo->sitesDechargement())));
+        $erreurs=[];$saisieVue=null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('dechargement_cacao_creation',(string)$request->request->get('_token'))) {
+                $this->addFlash('danger','Session expirée, merci de recommencer.');
+                return $this->redirectToRoute('app_dechargement_cacao_nouveau');
+            }
+            $saisieVue=$request->request->all();
+            $resultat=$saisie->valider($saisieVue,$dechargement);$erreurs=$resultat['erreurs'];
+            if ($erreurs===[]) {
+                $saisie->appliquer($dechargement,$resultat['valeurs']);
+                $this->em->persist($dechargement);
+                try {
+                    $this->em->flush();
+                    $this->logger->notice('Déchargement créé',['code'=>$dechargement->getCode(),'utilisateur'=>$this->identiteUtilisateur()]);
+                    $this->addFlash('success','Le déchargement '.$dechargement->getCode().' a été enregistré.');
+                    return $this->redirectToRoute('app_dechargements_cacao');
+                } catch (\Throwable $e) {
+                    $this->logger->error('Création déchargement : échec',['code'=>$dechargement->getCode(),'erreur'=>$e->getMessage()]);
+                    $erreurs[]='Enregistrement impossible. Consultez le journal serveur.';
+                }
+            }
+        }
+        return $this->render('dechargement_cacao/edit.html.twig',[
+            'dechargement'=>$dechargement,'erreurs'=>$erreurs,'saisie'=>$saisieVue,'nbLots'=>0,'sites'=>$sites,'creation'=>true,
         ]);
     }
 

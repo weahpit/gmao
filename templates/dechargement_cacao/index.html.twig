@@ -33,6 +33,7 @@
                 </p>
             </div>
             <div class="dc-header-actions">
+                {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_dechargement_cacao_nouveau') }}" class="dc-chip solid">+ Nouveau déchargement</a>{% endif %}
                 <a href="{{ path('app_dechargements_cacao') }}" class="dc-chip">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 9l-5 5-3-3-3 3"/></svg>
                     Déchargements enregistrés

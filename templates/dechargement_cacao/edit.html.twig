@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Modifier le déchargement {{ dechargement.code }}{% endblock %}
+{% block title %}{{ creation|default(false) ? 'Nouveau déchargement' : 'Modifier le déchargement ' ~ dechargement.code }}{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}
@@ -14,7 +14,7 @@
     <span class="breadcrumb-sep">/</span>
     <span class="breadcrumb-item"><a href="{{ path('app_dechargements_cacao') }}">Déchargements</a></span>
     <span class="breadcrumb-sep">/</span>
-    <span class="breadcrumb-item">Modifier {{ dechargement.code }}</span>
+    <span class="breadcrumb-item">{{ creation|default(false) ? 'Nouveau déchargement' : 'Modifier ' ~ dechargement.code }}</span>
 {% endblock %}
 
 {% block body %}
@@ -24,17 +24,17 @@
         <div class="dc-header-top">
             <div>
                 <span class="dc-eyebrow">Gestion du stock · Cacao · Administration</span>
-                <h1>Modifier le déchargement</h1>
+                <h1>{{ creation|default(false) ? 'Nouveau déchargement de camion' : 'Modifier le déchargement' }}</h1>
                 <p>
-                    Bon <strong>{{ dechargement.code }}</strong> — corrigez la saisie issue de l'import.
+                    {% if creation|default(false) %}Saisissez un bon sans passer par un fichier d’import.{% else %}Bon <strong>{{ dechargement.code }}</strong> — corrigez la saisie.{% endif %}
                     La <strong>date de déchargement</strong> est obligatoire.
                 </p>
             </div>
             <div class="dc-header-actions">
-                <a href="{{ path('stock_tracabilite_dechargement', {id: dechargement.id}) }}" class="dc-chip">
+                {% if not creation|default(false) %}<a href="{{ path('stock_tracabilite_dechargement', {id: dechargement.id}) }}" class="dc-chip">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6a3 3 0 0 1 3 3v6"/></svg>
                     Lots liés{% if nbLots > 0 %} ({{ nbLots }}){% endif %}
-                </a>
+                </a>{% endif %}
                 <a href="{{ path('app_dechargements_cacao') }}" class="dc-chip solid">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                     Retour à la liste
@@ -62,8 +62,8 @@
     {% endif %}
 
     {% set v = saisie|default({}) %}
-    <form method="post" action="{{ path('app_dechargement_cacao_modifier', {id: dechargement.id}) }}" novalidate>
-        <input type="hidden" name="_token" value="{{ csrf_token('dechargement_cacao_edition') }}">
+    <form method="post" action="{{ creation|default(false) ? path('app_dechargement_cacao_nouveau') : path('app_dechargement_cacao_modifier', {id: dechargement.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(creation|default(false) ? 'dechargement_cacao_creation' : 'dechargement_cacao_edition') }}">
 
         <section class="dc-card">
             <div class="dc-card-head">
@@ -89,9 +89,32 @@
                         <span class="help {{ v.date_dechargement is defined and v.date_dechargement is empty ? 'err' }}">Date d'entrée réelle du camion en magasin.</span>
                     </div>
                     <div class="dc-field">
-                        <label for="f-site">Site</label>
+                        <label for="f-site">Site du bon (champ historique)</label>
                         <input class="dc-input" type="text" id="f-site" name="site" maxlength="50"
                                value="{{ v.site is defined ? v.site : (dechargement.site ?: '') }}">
+                    </div>
+                    {% set siteChoisi = v.site_dechargement is defined ? v.site_dechargement : dechargement.siteDechargement|default('') %}
+                    <div class="dc-field req">
+                        <label for="f-site-dechargement">Site de déchargement</label>
+                        <select class="dc-input" id="f-site-dechargement" name="site_dechargement" required>
+                            <option value="">Sélectionner un site</option>
+                            {% for site in sites %}<option value="{{ site }}" {{ siteChoisi == site ? 'selected' }}>{{ site }}</option>{% endfor %}
+                            {% if siteChoisi and siteChoisi not in sites and siteChoisi != '__autre__' %}<option value="{{ siteChoisi }}" selected>{{ siteChoisi }}</option>{% endif %}
+                            <option value="__autre__" {{ siteChoisi == '__autre__' ? 'selected' }}>Autre site…</option>
+                        </select>
+                    </div>
+                    <div class="dc-field">
+                        <label for="f-site-autre">Nom d’un autre site</label>
+                        <input class="dc-input" id="f-site-autre" name="site_autre" maxlength="50" value="{{ v.site_autre|default('') }}">
+                        <span class="help">À remplir uniquement si « Autre site… » est sélectionné. Le nouveau nom sera proposé aux prochains enregistrements.</span>
+                    </div>
+                    <div class="dc-field">
+                        <label for="f-refoule">Refoulé</label>
+                        <select class="dc-input" id="f-refoule" name="refoule">
+                            {% set refoule = v.refoule is defined ? v.refoule == '1' : dechargement.refoule %}
+                            <option value="0" {{ not refoule ? 'selected' }}>Non</option>
+                            <option value="1" {{ refoule ? 'selected' }}>Oui — camion refoulé</option>
+                        </select><span class="help">Un camion refoulé n’est pas proposé pour un nouvel ordre d’usinage. Les poids saisis sont conservés.</span>
                     </div>
                     <div class="dc-field">
                         <label for="f-produit">Produit</label>
@@ -141,22 +164,22 @@
                     </div>
                     <div class="dc-field">
                         <label for="f-pnp">PNP (kg)</label>
-                        <input class="dc-input" type="number" id="f-pnp" name="pnp" step="0.01"
+                        <input class="dc-input" type="number" id="f-pnp" name="pnp" min="0" step="0.01"
                                value="{{ v.pnp is defined ? v.pnp : (dechargement.pnp is not null ? dechargement.pnp : '') }}">
                     </div>
                     <div class="dc-field">
                         <label for="f-statut">Statut</label>
-                        <input class="dc-input" type="text" id="f-statut" name="statut" maxlength="60"
+                        <input class="dc-input" type="text" id="f-statut" name="statut" maxlength="120"
                                value="{{ v.statut is defined ? v.statut : (dechargement.statut ?: '') }}">
                     </div>
                     <div class="dc-field">
                         <label for="f-cat">Catégorie</label>
-                        <input class="dc-input" type="text" id="f-cat" name="categorie" maxlength="60"
+                        <input class="dc-input" type="text" id="f-cat" name="categorie" maxlength="120"
                                value="{{ v.categorie is defined ? v.categorie : (dechargement.categorie ?: '') }}">
                     </div>
                     <div class="dc-field span-2">
                         <label for="f-obs">Observation</label>
-                        <textarea class="dc-input" id="f-obs" name="observation" rows="3" maxlength="500">{{ v.observation is defined ? v.observation : (dechargement.observation ?: '') }}</textarea>
+                        <textarea class="dc-input" id="f-obs" name="observation" rows="3" maxlength="255">{{ v.observation is defined ? v.observation : (dechargement.observation ?: '') }}</textarea>
                     </div>
                 </div>
 
@@ -164,14 +187,14 @@
                     <a href="{{ path('app_dechargements_cacao') }}" class="dc-btn dc-btn-ghost">Annuler</a>
                     <button type="submit" class="dc-btn dc-btn-primary">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                        Enregistrer les modifications
+                        {{ creation|default(false) ? 'Enregistrer le déchargement' : 'Enregistrer les modifications' }}
                     </button>
                 </div>
             </div>
         </section>
     </form>
 
-    <section class="dc-card" style="border-color:#f0d9d3;">
+    {% if not creation|default(false) %}<section class="dc-card" style="border-color:#f0d9d3;">
         <div class="dc-card-head">
             <h2 style="color:var(--dc-rouge);">Zone sensible</h2>
             <span class="hint">Action définitive</span>
@@ -180,12 +203,11 @@
             <p style="font-size:.88rem;color:#7a6552;margin-bottom:14px;">
                 La suppression retire définitivement ce bon de la base. Elle est refusée si le camion alimente un lot fabriqué.
             </p>
-            <form method="post" action="{{ path('app_dechargement_cacao_supprimer', {id: dechargement.id}) }}"
-                  onsubmit="return confirm('Supprimer définitivement le bon {{ dechargement.code|e('js') }} ?');">
+            <form method="post" action="{{ path('app_dechargement_cacao_supprimer', {id: dechargement.id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('dechargement_cacao_suppression') }}">
-                <button type="submit" class="dc-btn dc-btn-danger-ghost">Supprimer ce déchargement</button>
+                <label><input type="checkbox" required> Confirmer la suppression définitive</label> <button type="submit" class="dc-btn dc-btn-danger-ghost">Supprimer ce déchargement</button>
             </form>
         </div>
-    </section>
+    </section>{% endif %}
 </div>
 {% endblock %}
