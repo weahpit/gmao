@@ -25,6 +25,15 @@ class Dossier
     public function getSousCampagne(): ?string { return $this->sousCampagne; }
     public function setSousCampagne(?string $v): static { $this->sousCampagne=$v; return $this; }
 
+    #[ORM\Column(name: 'instructions_fichier', length: 255, nullable: true)]
+    private ?string $instructionsFichier = null;
+    #[ORM\Column(name: 'instructions_nom', length: 255, nullable: true)]
+    private ?string $instructionsNom = null;
+    public function getInstructionsFichier(): ?string { return $this->instructionsFichier; }
+    public function setInstructionsFichier(?string $v): static { $this->instructionsFichier=$v; return $this; }
+    public function getInstructionsNom(): ?string { return $this->instructionsNom; }
+    public function setInstructionsNom(?string $v): static { $this->instructionsNom=$v; return $this; }
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

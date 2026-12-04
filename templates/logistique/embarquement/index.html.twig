@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ dossier ? 'Gestion du dossier' : 'Nouvel embarquement' }}{% endblock %}
 {% block body %}
-<link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}">
+<link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}?v=80">
 <link rel="stylesheet" href="{{ asset('css/citrac/embarquement-v61.css') }}?v=61">
 <link rel="stylesheet" href="{{ asset('css/citrac/embarquement-sections.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/lecture-compacte.css') }}">
@@ -19,6 +19,7 @@
 <fieldset class="exp-fieldset" {{ dossier and dossier.isCloture ? 'disabled' : '' }}>
 <section class="exp-card exp-section"><details open><summary class="exp-section-head"><span class="exp-section-title"><svg class="exp-section-icon icon_color" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>Ordre de transit</span></span></summary><div class="exp-section-content"><div class="exp-grid">
 {% include 'campagnes/_selection.html.twig' with {selection:donnees.campagne_id|default(''),sous:donnees.sous_campagne|default(''),historique:dossier is not null,classe:'exp-field',prefixe:'dossier',automatique:'Non renseignée'} %}
+<div class="exp-field exp-instructions"><label for="instructions">Instructions <small>(facultatif)</small></label><input type="hidden" id="instructions-attendu" name="instructions_attendu" value="0"><input type="file" id="instructions" name="instructions" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" aria-describedby="instructions-aide"><small id="instructions-aide">20 Mo maximum. PDF, Word, Excel ou image. Sans nouveau fichier, les instructions existantes sont conservées. Après une erreur, sélectionnez de nouveau le fichier.</small>{% if dossier and dossier.instructionsFichier %}<a class="exp-btn" href="{{ path('logistique_fichier_instructions',{id:dossier.id}) }}">Télécharger {{ dossier.instructionsNom|default('les instructions') }}</a>{% endif %}</div>
 <div class="exp-field"><label for="numero_ot">N° OT</label><input id="numero_ot" name="numero_ot" maxlength="20" value="{{ donnees.numero_ot|default('') }}" required></div>
 <div class="exp-field"><label for="proprietaire">Propriétaire</label><select id="proprietaire" name="proprietaire" required><option value="">Sélectionnez</option>{% for p in proprietaires %}<option value="{{ p.id }}" {{ donnees.proprietaire|default('') == (p.id ~ '') ? 'selected' : '' }}>{{ p.denomination }}</option>{% endfor %}</select><button type="button" class="exp-btn exp-quick-button" data-quick-type="proprietaire" data-quick-target="proprietaire">+ Ajouter un propriétaire</button></div>
 <div class="exp-field"><label for="produit">Produit</label><select id="produit" name="produit" required><option value="">Sélectionnez</option>{% for p in produits %}<option value="{{ p.id }}" data-proprietaire="{{ p.codeProprio ? p.codeProprio.id : '' }}" {{ donnees.produit|default('') == (p.id ~ '') ? 'selected' : '' }}>{{ p.libelle }}</option>{% endfor %}</select><button type="button" class="exp-btn exp-quick-button" data-quick-type="produit" data-quick-target="produit">+ Ajouter un produit</button></div>
@@ -76,6 +77,6 @@
 <p id="export-erreur" class="exp-error" role="alert"></p><button class="exp-btn exp-btn-primary" id="export-enregistrer" type="submit">Enregistrer le dossier et ouvrir le suivi documentaire</button>
 {% include 'logistique/gestion/_ajout_rapide.html.twig' %}{% include 'logistique/gestion/_cv_rapide.html.twig' %}</fieldset></form></div>
 {% endblock %}
-{% block javascripts %}<script src="{{ asset('js/citrac/majuscules-v58.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/ajout-rapide-export.js') }}" defer></script><script src="{{ asset('js/citrac/operations-logistiques.js') }}?v=61" defer></script><script src="{{ asset('js/citrac/cv-rapide-v5.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/embarquement-ajax.js') }}?v=58" defer></script>{% endblock %}
+{% block javascripts %}<script src="{{ asset('js/citrac/instructions-v80.js') }}" defer></script><script src="{{ asset('js/citrac/majuscules-v58.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/ajout-rapide-export.js') }}" defer></script><script src="{{ asset('js/citrac/operations-logistiques.js') }}?v=61" defer></script><script src="{{ asset('js/citrac/cv-rapide-v5.js') }}?v=58" defer></script><script src="{{ asset('js/citrac/embarquement-ajax.js') }}?v=58" defer></script>{% endblock %}
 
 {% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/majuscules-v58.css') }}"><link rel="stylesheet" href="{{ asset('css/citrac/embarquement-v59.css') }}?v=591">{% endblock %}

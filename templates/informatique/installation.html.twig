@@ -5,7 +5,7 @@
 {% if is_granted('ROLE_ADMIN') %}
 {% if tables_absentes|default([]) %}<h3>Tables absentes</h3><ul>{% for table in tables_absentes %}<li><code>{{ table }}</code></li>{% endfor %}</ul>{% endif %}
 <p>Après sauvegarde, vérifier la migration maintenance V6, puis appliquer la migration du parc informatique <code>DoctrineMigrations\Version20261202140000</code>.</p>
-<a class="it-button it-button-primary" href="{{ path('admin_mise_a_jour_lws_v76') }}">Ouvrir la mise à jour sécurisée LWS</a>
+<a class="it-button it-button-primary" href="{{ path('admin_mise_a_jour_lws_v80') }}">Ouvrir la mise à jour sécurisée LWS V80</a>
 <p>La mise à jour exige une confirmation explicite. Si une version est indiquée comme appliquée alors que ses tables manquent, ne forcez pas son exécution : relevez le diagnostic.</p>
 <p>Diagnostic sans écriture : <code>php bin/console app:informatique:etat --env=prod</code>.</p>
 {% else %}<p>Demandez à l’administrateur de terminer l’installation via la mise à jour sécurisée LWS. Vos autorisations ne permettent pas d’appliquer des migrations.</p>{% endif %}

@@ -13,3 +13,5 @@
 .exp-quick-dialog::backdrop{background:rgba(16,31,40,.45)}
 .exp-quick-dialog h2{color:rgb(3,76,113);margin-top:0}
 @media(max-width:600px){.exp-section-content{padding:1rem}.exp-section-head{padding:.85rem 1rem}.exp-quick-dialog .exp-actions{flex-wrap:wrap}}
+
+.exp-instructions{min-width:0}.exp-instructions input[type=file]{max-width:100%;min-width:0}.exp-instructions .exp-btn{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}

@@ -56,6 +56,13 @@ final class EnregistrerEmbarquement
             $campagne=$this->campagnes->affectation($donnees,$dossier->getCampagne(),$creation);
             $sous=$this->campagnes->sousCampagne($donnees,$campagne,null,$campagne===$dossier->getCampagne()?$dossier->getSousCampagne():null);
             $dossier->setCampagne($campagne)->setSousCampagne($sous);
+            // Les métadonnées proviennent exclusivement du stockage contrôlé par le serveur.
+            // Sans nouveau fichier, conserver les instructions existantes.
+            if (isset($donnees['_instructions_fichier'])) {
+                $fichier=$donnees['_instructions_fichier'];$nom=$donnees['_instructions_nom']??null;
+                if (!is_string($fichier) || !preg_match('/^[a-f0-9]{32}\.(pdf|docx?|xlsx?|jpe?g|png|webp)$/D',$fichier) || !is_string($nom) || mb_strlen($nom)>255) throw new \InvalidArgumentException('Instructions : métadonnées de fichier invalides.');
+                $dossier->setInstructionsFichier($fichier)->setInstructionsNom($nom);
+            }
             $numero = mb_strtoupper(trim((string) ($donnees['numero_ot'] ?? '')));
             if ($numero === '' || mb_strlen($numero) > 20) throw new \InvalidArgumentException('Numero OT obligatoire (20 caracteres maximum).');
             $existant = $this->em->getRepository(Dossier::class)->findOneBy(['numero_ot' => $numero]);

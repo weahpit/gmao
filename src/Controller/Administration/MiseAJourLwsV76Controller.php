@@ -22,6 +22,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class MiseAJourLwsV76Controller extends AbstractController
 {
+    private string $versionAdresse = 'V76';
+
     private const VERSIONS = [
         'DoctrineMigrations\\Version20261202140000' => 'V69 — installation informatique',
         'DoctrineMigrations\\Version20261202170000' => 'V70 — journal des lots et réunions',
@@ -30,6 +32,7 @@ final class MiseAJourLwsV76Controller extends AbstractController
         'DoctrineMigrations\\Version20261203220000' => 'V75 — correction du journal OT',
         'DoctrineMigrations\\Version20261203230000' => 'V76 — déchargements CCC et natures',
         'DoctrineMigrations\\Version20261204190000' => 'V79 — conformité UE des déchargements',
+        'DoctrineMigrations\\Version20261204210000' => 'V80 — fichier Instructions des dossiers',
     ];
 
     public function __construct(
@@ -39,9 +42,13 @@ final class MiseAJourLwsV76Controller extends AbstractController
     ) {
     }
 
+    #[Route('/administration/mise-a-jour-lws-v80', name: 'admin_mise_a_jour_lws_v80', methods: ['GET', 'POST'])]
+    #[Route('/administration/mise-a-jour-lws-v79', name: 'admin_mise_a_jour_lws_v79', methods: ['GET', 'POST'])]
     #[Route('/administration/mise-a-jour-lws-v76', name: 'admin_mise_a_jour_lws_v76', methods: ['GET', 'POST'])]
     public function index(Request $request): Response
     {
+        $this->versionAdresse = match ($request->attributes->get('_route')) { 'admin_mise_a_jour_lws_v80'=>'V80','admin_mise_a_jour_lws_v79'=>'V79',default=>'V76' };
+        $confirmationAttendue = 'MIGRER '.$this->versionAdresse;
         $connection = $this->migrations->getConnection();
         if (!($connection->getDatabasePlatform() instanceof PostgreSQLPlatform)) {
             return $this->page([], 'Cette mise à jour nécessite PostgreSQL. Ne pas la lancer sur MySQL ou MariaDB.', false, 409);
@@ -52,8 +59,8 @@ final class MiseAJourLwsV76Controller extends AbstractController
                 throw $this->createAccessDeniedException('Confirmation expirée. Recharger la page.');
             }
             if ($request->request->getString('sauvegarde') !== 'oui'
-                || $request->request->getString('confirmation') !== 'MIGRER V76') {
-                return $this->page([], 'Confirmer la sauvegarde et saisir exactement MIGRER V76.', false, 422);
+                || $request->request->getString('confirmation') !== $confirmationAttendue) {
+                return $this->page([], 'Confirmer la sauvegarde et saisir exactement '.$confirmationAttendue.'.', false, 422);
             }
 
             $locked = false;
@@ -117,8 +124,8 @@ final class MiseAJourLwsV76Controller extends AbstractController
                 }
             }
             if ($finished) {
-                $this->addFlash('migration_lws_v76_ok', 'Mise à jour informatique et V70/V72/V74/V75/V76/V79 enregistrée. Vous pouvez retester l’opération OT et les écrans concernés.');
-                return $this->redirectToRoute('admin_mise_a_jour_lws_v76', [], Response::HTTP_SEE_OTHER);
+                $this->addFlash('migration_lws_v76_ok', 'Mise à jour informatique et V70/V72/V74/V75/V76/V79/V80 enregistrée. Vous pouvez retester l’opération OT et les écrans concernés.');
+                return $this->redirectToRoute('admin_mise_a_jour_lws_'.strtolower($this->versionAdresse), [], Response::HTTP_SEE_OTHER);
             }
         }
 
@@ -142,6 +149,9 @@ final class MiseAJourLwsV76Controller extends AbstractController
     private function page(array $rows, ?string $error, bool $canRun, int $status = 200): Response
     {
         $response = $this->render('administration/mise_a_jour_lws_v76.html.twig', [
+            'route_mise_a_jour' => 'admin_mise_a_jour_lws_'.strtolower($this->versionAdresse),
+            'confirmation_attendue' => 'MIGRER '.$this->versionAdresse,
+            'version_adresse' => $this->versionAdresse,
             'versions' => $rows,
             'error' => $error,
             'can_run' => $canRun,

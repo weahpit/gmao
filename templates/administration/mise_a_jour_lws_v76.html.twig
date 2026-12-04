@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CITRAC — Mise à jour LWS V76</title>
+    <title>CITRAC — Mise à jour LWS {{ version_adresse|default('V76') }}</title>
     <style>
         :root { color-scheme: light; }
         * { box-sizing: border-box; }
@@ -30,7 +30,7 @@
 </head>
 <body>
 <main>
-    <h1>Mise à jour CITRAC sur LWS</h1>
+    <h1>Mise à jour CITRAC sur LWS {{ version_adresse|default('V76') }}</h1>
     <p>Exécution depuis votre application, sans SSH ni import manuel de SQL. Cet écran est réservé à l’administrateur.</p>
     <div class="notice">
         <strong>Avant de continuer :</strong> sauvegarder la base et les fichiers, tester sur une copie et suspendre les écritures des autres utilisateurs.
@@ -41,7 +41,7 @@
     {% endfor %}
     {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
     <h2>Périmètre de la mise à jour</h2>
-    <p>Installation informatique, réunions et codes d’accès, journal des lots et liens OT, déchargements CCC et natures, conformité UE V79, campagnes et rattachements. La V75 corrige l’ambiguïté SQLSTATE 42702 même si les anciennes versions ont déjà été exécutées.</p>
+    <p>Installation informatique, réunions et codes d’accès, journal des lots et liens OT, déchargements CCC et natures, conformité UE V79, fichier Instructions des dossiers V80, campagnes et rattachements. La V75 corrige l’ambiguïté SQLSTATE 42702 même si les anciennes versions ont déjà été exécutées.</p>
     <p><strong>Ce n’est pas une installation complète de tous les modules.</strong> Les tables métier antérieures doivent exister. Une base incompatible fait échouer la transaction, sans conversion forcée des données.</p>
     {% if versions %}
         <div class="table-wrap">
@@ -57,18 +57,18 @@
         <small>« Enregistrée » décrit le suivi Doctrine, pas une vérification exhaustive du schéma.</small>
     {% endif %}
     {% if can_run %}
-        <form method="post" action="{{ path('admin_mise_a_jour_lws_v76') }}">
+        <form method="post" action="{{ path(route_mise_a_jour|default('admin_mise_a_jour_lws_v76')) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('migration_lws_v76') }}">
             <label><input type="checkbox" name="sauvegarde" value="oui" required> J’ai sauvegardé la base, testé sur une copie et suspendu les écritures.</label>
-            <label for="confirmation">Saisir <strong>MIGRER V76</strong> pour confirmer :</label>
-            <input type="text" id="confirmation" name="confirmation" required autocomplete="off" maxlength="10" placeholder="MIGRER V76">
+            <label for="confirmation">Saisir <strong>{{ confirmation_attendue|default('MIGRER V76') }}</strong> pour confirmer :</label>
+            <input type="text" id="confirmation" name="confirmation" required autocomplete="off" maxlength="10" placeholder="{{ confirmation_attendue|default('MIGRER V76') }}">
             <button type="submit">Appliquer les migrations manquantes</button>
         </form>
         <p><small>Attendre le résultat sans recliquer. Les versions traitées sont enregistrées par Doctrine, pas par une insertion manuelle dans son suivi.</small></p>
     {% elseif not error %}
         <div class="notice success">Toutes les versions attendues figurent dans le suivi. Retester l’opération OT. En cas d’erreur persistante, conserver le message exact et les journaux avant toute nouvelle intervention.</div>
     {% endif %}
-    <p><a href="{{ path('admin_mise_a_jour_lws_v76') }}">Actualiser le suivi</a> · <a href="/">Retour à l’application</a></p>
+    <p><a href="{{ path(route_mise_a_jour|default('admin_mise_a_jour_lws_v76')) }}">Actualiser le suivi</a> · <a href="/">Retour à l’application</a></p>
     <p><small>Après validation, l’écran peut rester réservé à l’administrateur. Si vous le retirez, retirer aussi ses liens du menu et de l’écran d’installation informatique ; conserver les migrations dans le projet.</small></p>
 </main>
 </body>

@@ -1,0 +1,17 @@
+{
+  "php_static_syntax_files": 493,
+  "migration_sql_statements_parsed": 203,
+  "javascript_static_syntax_files": 7,
+  "instructions_optional_preserve_existing_static_check": true,
+  "upload_metadata_cannot_be_set_from_request_static_check": true,
+  "private_download_authorization_static_check": true,
+  "cleanup_only_before_commit_static_check": true,
+  "migration_lws_addresses": [
+    "/administration/mise-a-jour-lws-v80",
+    "/administration/mise-a-jour-lws-v79",
+    "/administration/mise-a-jour-lws-v76"
+  ],
+  "php_runtime_tested": false,
+  "postgresql_execution_tested": false,
+  "server_upload_tested": false
+}

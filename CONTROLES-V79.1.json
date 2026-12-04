@@ -1,0 +1,16 @@
+{
+  "php_static_syntax_files": 492,
+  "twig_rendered_variants": [
+    "V79",
+    "V76"
+  ],
+  "routes_checked": [
+    "GET /administration/mise-a-jour-lws-v79",
+    "POST /administration/mise-a-jour-lws-v79",
+    "GET /administration/mise-a-jour-lws-v76",
+    "POST /administration/mise-a-jour-lws-v76"
+  ],
+  "admin_csrf_confirmation_preserved": true,
+  "php_runtime_tested": false,
+  "postgresql_execution_tested": false
+}
