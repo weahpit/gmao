@@ -54,6 +54,7 @@ final class TracabiliteProduitsController extends AbstractController
         private readonly NatureLot $nature,
         private readonly EntityManagerInterface $em,
         private readonly LoggerInterface $logger,
+        private readonly \App\Service\Organisation\ChoixCampagne $campagnes,
     ) {
     }
 
@@ -61,6 +62,7 @@ final class TracabiliteProduitsController extends AbstractController
     #[Route('', name: 'stock_tracabilite_produits', methods: ['GET'])]
     public function index(Request $request): Response
     {
+        $filtresCampagne=['campagne'=>$this->campagnes->filtre($request->query->get('campagne')), 'sous_campagne'=>$request->query->get('sous_campagne','')];
         $terme = trim((string) $request->query->get('q', ''));
         $statut = (string) $request->query->get('statut', 'tous');
         if (!in_array($statut, self::SITUATIONS, true)) {
@@ -81,6 +83,8 @@ final class TracabiliteProduitsController extends AbstractController
         }
         $qb->andWhere('(' . implode(' OR ', $conditions) . ')');
 
+        $this->campagnes->appliquer($qb,'l',$filtresCampagne['campagne']);
+        if(in_array($filtresCampagne['sous_campagne'],['PRINCIPALE','INTERMEDIAIRE'],true)) $qb->andWhere('l.sousCampagne = :sous')->setParameter('sous',$filtresCampagne['sous_campagne']);
         if ($terme !== '') {
             $qb->andWhere('UPPER(l.numero_lot) LIKE :terme OR UPPER(p.libelle) LIKE :terme OR UPPER(m.libelle) LIKE :terme')
                ->setParameter('terme', '%' . mb_strtoupper($terme) . '%');
@@ -153,6 +157,7 @@ final class TracabiliteProduitsController extends AbstractController
         }
 
         return $this->render('stock/tracabilite_produits.html.twig', [
+            'campagnes'=>$this->campagnes->catalogue(), 'filtres'=>$filtresCampagne,
             'lignes' => $lignes,
             'feves' => $feves,
             'total' => $total,

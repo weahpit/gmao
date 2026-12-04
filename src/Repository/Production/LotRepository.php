@@ -32,7 +32,7 @@ class LotRepository extends ServiceEntityRepository
     public function rechercher(array $filtres, int $limite = 25, int $decalage = 0): array
     {
         return $this->qbFiltre($filtres)
-            ->addSelect('p', 'pr', 'm')
+            ->leftJoin('l.campagne','cp')->addSelect('p', 'pr', 'm', 'cp')
             ->orderBy('l.numero_lot', 'DESC')
             ->setFirstResult(max(0, $decalage))
             ->setMaxResults(max(1, $limite))
@@ -173,6 +173,11 @@ class LotRepository extends ServiceEntityRepository
             ->leftJoin('l.code_proprio', 'pr')
             ->leftJoin('l.code_magasin', 'm');
 
+        $campagne=$filtres['campagne']??'toutes';
+        if($campagne==='sans') $qb->andWhere('l.campagne IS NULL');
+        elseif($campagne==='aucune') $qb->andWhere('1 = 0');
+        elseif($campagne!=='toutes' && is_string($campagne) && Uuid::isValid($campagne)) $qb->andWhere('l.campagne = :campagne')->setParameter('campagne',Uuid::fromString($campagne));
+        if(in_array($filtres['sous_campagne']??'',['PRINCIPALE','INTERMEDIAIRE'],true)) $qb->andWhere('l.sousCampagne = :sous')->setParameter('sous',$filtres['sous_campagne']);
         $terme = trim((string) ($filtres['q'] ?? ''));
         if ('' !== $terme) {
             $qb->andWhere('UPPER(l.numero_lot) LIKE :terme OR UPPER(l.qualite) LIKE :terme OR UPPER(p.libelle) LIKE :terme OR UPPER(pr.denomination) LIKE :terme')

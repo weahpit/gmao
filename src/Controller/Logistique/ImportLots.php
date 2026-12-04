@@ -62,6 +62,7 @@ final class ImportLots extends AbstractController
         private readonly MagasinRepository $magasins,
         private readonly GestionLotService $gestion,
         private readonly LecteurTabulaireService $lecteur,
+        private readonly \App\Service\Organisation\ChoixCampagne $campagnes,
     ) {
     }
 
@@ -87,6 +88,7 @@ final class ImportLots extends AbstractController
             return $this->page(['Le formulaire a expiré. Merci de renvoyer le fichier.'], 400);
         }
 
+        try { $campagneImport=$this->campagnes->affectation(['campagne_id'=>$request->request->get('campagne_id')]);$sousImport=$this->campagnes->sousCampagne(['sous_campagne'=>$request->request->get('sous_campagne','')],$campagneImport); } catch(\InvalidArgumentException $e) { return $this->page([$e->getMessage()],400); }
         /** @var UploadedFile|null $fichier */
         $fichier = $request->files->get('fichier');
         if (!$fichier instanceof UploadedFile) {
@@ -193,6 +195,7 @@ final class ImportLots extends AbstractController
             $magasin = $this->chercher($magasins, $this->valeur($ligne, $colonnes, 'magasin'));
 
             $donnees = [
+                'campagne_id'=>(string)$campagneImport->getId(), 'sous_campagne'=>$sousImport??'',
                 'numero_lot' => $numero,
                 'proprietaire' => $proprietaire,
                 'produit' => $produit,
@@ -289,6 +292,7 @@ final class ImportLots extends AbstractController
     private function page(array $erreurs = [], int $code = 200, string $nomFichier = '', array $rapport = [], array $compteurs = []): Response
     {
         return $this->render('logistique/lots/import.html.twig', [
+            'campagnes'=>$this->campagnes->catalogue(), 'campagne_defaut'=>(string)($this->campagnes->enCours()?->getId()??''),
             'erreurs' => $erreurs,
             'nomFichier' => $nomFichier,
             'rapport' => $rapport,

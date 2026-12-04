@@ -21,7 +21,7 @@ use Symfony\Component\Uid\Uuid;
 #[IsGranted('ROLE_USER')]
 final class OperationsLogistiquesController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em, private ReglesCvs $cvs, private DocumentsExport $documents, private StockageDocumentsExport $stockage, private EnregistrerEmbarquement $enregistrement, private \App\Service\Logistique\PhotosEmpotage $photos, private \Psr\Log\LoggerInterface $logger) {}
+    public function __construct(private EntityManagerInterface $em, private ReglesCvs $cvs, private DocumentsExport $documents, private StockageDocumentsExport $stockage, private EnregistrerEmbarquement $enregistrement, private \App\Service\Logistique\PhotosEmpotage $photos, private \Psr\Log\LoggerInterface $logger, private \App\Service\Organisation\ChoixCampagne $campagnes, private \App\Service\Logistique\SuiviDocumentaireGroupe $suiviGroupe, private \App\Service\Logistique\IndicateursDossier $indicateurs) {}
 
     private function autoriser(): void
     {
@@ -127,10 +127,12 @@ final class OperationsLogistiquesController extends AbstractController
 
     private function formulaire(Request $request, ?Dossier $dossier): Response
     {
-        $this->autoriser(); $donnees=[]; $tc=[]; $affectations=[];
+        $this->autoriser(); $donnees=['campagne_id'=>(string)($this->campagnes->selection($request->getSession(),$this->getUser()?->getUserIdentifier())),'sous_campagne'=>''];
+        if(!$dossier && $request->query->has('campagne')) { $choix=$this->campagnes->filtre($request->query->get('campagne'));if(\Symfony\Component\Uid\Uuid::isValid($choix)) $donnees['campagne_id']=$choix; }
+        $tc=[]; $affectations=[];
         $suivi = $dossier ? $this->em->getRepository(SuiviEmbarquement::class)->findOneBy(['dossier'=>$dossier]) : null;
         if ($dossier) {
-            $donnees = ['numero_ot'=>$dossier->getNumeroOt(), 'client'=>(string) $dossier->getClient()?->getId(), 'proprietaire'=>(string) $dossier->getProprietaire()?->getId(), 'produit'=>(string) $dossier->getProduit()?->getId(), 'navire'=>(string) $dossier->getCodeNavire()?->getId(), 'destination'=>(string) $dossier->getDestination()?->getId(), 'rapport_empotage'=>$suivi?->getRapportEmpotage(), 'contrat_africao'=>$suivi?->getContratAfricao(), 'port_destination'=>$suivi?->getPortDestination(), 'type_montant'=>$suivi?->getTypeMontant(), 'montant'=>$suivi?->getMontant()];
+            $donnees = ['campagne_id'=>(string)($dossier->getCampagne()?->getId()??''),'sous_campagne'=>$dossier->getSousCampagne()??'','numero_ot'=>$dossier->getNumeroOt(), 'client'=>(string) $dossier->getClient()?->getId(), 'proprietaire'=>(string) $dossier->getProprietaire()?->getId(), 'produit'=>(string) $dossier->getProduit()?->getId(), 'navire'=>(string) $dossier->getCodeNavire()?->getId(), 'destination'=>(string) $dossier->getDestination()?->getId(), 'rapport_empotage'=>$suivi?->getRapportEmpotage(), 'contrat_africao'=>$suivi?->getContratAfricao(), 'port_destination'=>$suivi?->getPortDestination(), 'type_montant'=>$suivi?->getTypeMontant(), 'montant'=>$suivi?->getMontant()];
             foreach (['booking'=>'getBooking','port_embarquement'=>'getPortEmbarquement','numero_bl'=>'getNumeroBl'] as $cle=>$methode) $donnees[$cle]=$dossier->$methode();
             foreach (['banque_nantissement'=>'getBanqueNantissement','transitaire'=>'getTransitaire','compagnie_navigation'=>'getCompagnieNavigation'] as $cle=>$methode) $donnees[$cle]=(string) $dossier->$methode()?->getId();
             foreach (['date_ot'=>'getDateOt','date_bl'=>'getDateBl','date_empotage'=>'getDateEmpotage','date_relevage'=>'getDateRelevage','date_embarquement'=>'getDateEmbarquement','eta'=>'getEta','date_remise'=>'getRemiseDoc'] as $cle=>$methode) $donnees[$cle]=$dossier->$methode()?->format('Y-m-d');
@@ -156,7 +158,9 @@ final class OperationsLogistiquesController extends AbstractController
                 if ($request->isXmlHttpRequest()) return $this->json(['message'=>'Formulaire expire. Votre saisie est conservee ; le jeton doit etre renouvele.','code'=>'FORMULAIRE_EXPIRE'], 403);
                 $this->jeton($request); // maintien de la protection pour un POST classique
             }
-            $donnees=$request->request->all(); $nouveauFichier=null; $photosAjoutees=[]; $photosRetirees=[];
+            $donnees=$request->request->all();
+            if(!$dossier && empty($donnees['campagne_id'])) $donnees['campagne_id']=$this->campagnes->selection($request->getSession(),$this->getUser()?->getUserIdentifier());
+            $nouveauFichier=null; $photosAjoutees=[]; $photosRetirees=[];
             try {
                 $tc=json_decode((string) $request->request->get('conteneurs_json','[]'), true, 32, JSON_THROW_ON_ERROR);
                 $affectations=$request->request->all('formules');
@@ -209,6 +213,7 @@ final class OperationsLogistiquesController extends AbstractController
             $lotsDonnees[] = ['id'=>(string) $lot->getId(), 'numero'=>$lot->getNumeroLot(), 'produit'=>(string) $lot->getCodeProduit()?->getId(), 'pn'=>$dispo, 'pnReference'=>$lot->getPnTh() ?? 0, 'colisReference'=>$initial, 'poidsNetEmballage'=>$unitaire, 'pb'=>$lot->getPbTht() ?? 0, 'colis'=>$lot->getSacsRestants() ?? ($unitaire > 0 ? (int) round($dispo / $unitaire) : 0)];
         }
         return $this->render('logistique/embarquement/index.html.twig', [
+            'campagnes'=>$this->campagnes->catalogue(), 'campagneCourante'=>$this->campagnes->enCours(),
             'dossier'=>$dossier,'suivi'=>$suivi,'donnees'=>$donnees,'conteneurs'=>$tc,'affectations'=>$affectations,'lotsDonnees'=>$lotsDonnees,
             'reservationsOriginales'=>$suivi?->getConteneurs() ?? [],
             'destinations'=>$this->em->getRepository(Destination::class)->findBy([],['denomination'=>'ASC']),
@@ -290,11 +295,33 @@ final class OperationsLogistiquesController extends AbstractController
     {
         $this->autoriser(); $dossier=$this->trouver(Dossier::class,$id);
         if ($request->isMethod('POST')) {
-            $this->jeton($request); $nouveau=null; $ancien=null;
+            $this->jeton($request);
+            if (in_array($request->request->getString('action'), ['masse', 'retirer'], true)) {
+                try {
+                    if ($request->request->getString('action') === 'retirer') {
+                        if ($request->request->getString('confirmer') !== 'oui') throw new \InvalidArgumentException('Confirmer le retrait de cette ligne documentaire.');
+                        $this->suiviGroupe->retirer($dossier, $request->request->getString('document'), (string)$this->getUser()->getUserIdentifier());
+                        $message = 'Ligne documentaire retirée du dossier. L’avancement a été recalculé.';
+                    } else {
+                        $nombre = $this->suiviGroupe->enregistrer($dossier, $request->request->all('selection'), $request->request->all('lignes'), $request->files->all('fichiers'), (string)$this->getUser()->getUserIdentifier());
+                        $message = $nombre.' ligne(s) documentaire(s) enregistrée(s) en masse. L’avancement a été recalculé.';
+                    }
+                    $avancement = $this->indicateurs->pourDossiers([$dossier])[(string)$dossier->getId()];
+                    if ($request->isXmlHttpRequest()) return $this->json(['message'=>$message,'avancement'=>$avancement]);
+                    $this->addFlash('success',$message);
+                } catch (\Throwable $e) {
+                    $this->logger->error('Suivi documentaire V77 refusé',['dossier'=>$id,'exception'=>$e]);
+                    $message = $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Le traitement documentaire n’a pas pu être confirmé. Actualiser le dossier et consulter le journal de production avant de relancer.';
+                    if ($request->isXmlHttpRequest()) return $this->json(['message'=>$message],422);
+                    $this->addFlash('danger',$message);
+                }
+                return $this->redirectToRoute('logistique_suivi_documents',['id'=>$id]);
+            }
+            $nouveau=null; $ancien=null;
             try {
                 $this->em->wrapInTransaction(function () use ($request,$id,$dossier,&$nouveau,&$ancien): void {
                     $this->em->refresh($dossier, LockMode::PESSIMISTIC_WRITE);
-                    if ($dossier->isCloture()) throw new \InvalidArgumentException('Rouvrez le dossier avant de modifier son suivi.');
+                    if ($dossier->isCloture()) throw new \InvalidArgumentException('Dossier clôturé : seul l’administrateur peut le réouvrir avant toute modification du suivi.');
                     $action=(string) $request->request->get('action');
                     if ($action==='initialiser') { $this->documents->initialiser($dossier); return; }
                     if ($action==='ajouter') { $this->documents->ajouter($dossier,(string) $request->request->get('libelle')); return; }
@@ -326,6 +353,7 @@ final class OperationsLogistiquesController extends AbstractController
         return $this->render('logistique/gestion/suivi.html.twig',[
             'dossier'=>$dossier, 'documents'=>$this->em->getRepository(DocsDossier::class)->findBy(['code_dossier'=>$dossier],['libelle'=>'ASC']),
             'suivi'=>$this->em->getRepository(SuiviEmbarquement::class)->findOneBy(['dossier'=>$dossier]), 'statuts'=>DocumentsExport::STATUTS,
+            'avancement'=>$this->indicateurs->pourDossiers([$dossier])[(string)$dossier->getId()],
         ]);
     }
 
@@ -333,6 +361,7 @@ final class OperationsLogistiquesController extends AbstractController
     public function document(string $id, Request $request): BinaryFileResponse
     {
         $this->autoriser(); $doc=$this->trouver(DocsDossier::class,$id);
+        if (!$doc->getCodeDossier()) throw $this->createNotFoundException('Document retiré du dossier.');
         $p=$this->stockage->chemin($doc->getFilename());
         if (!$p && $doc->getFilename() && basename($doc->getFilename())===$doc->getFilename()) {
             $racine=realpath((string) $this->getParameter('dossier_docs_directory'));

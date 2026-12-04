@@ -34,6 +34,7 @@ class DossierEmbarquement extends AbstractController
     public function __construct(
         private readonly DossierRepository $dossiers,
         private readonly EmbarquementManager $embarquements,
+        private readonly \App\Service\Organisation\ChoixCampagne $campagnes,
     ) {}
 
     // ------------------------------------------------------------------
@@ -45,6 +46,7 @@ class DossierEmbarquement extends AbstractController
         $autorise=false;foreach (['ROLE_ADMIN','ROLE_DG','ROLE_DL','ROLE_SHIPPING','ROLE_AGENT_SHIPPING','AGENT_SHIPPING','ROLE_LOGISTIQUE','ROLE_LOGISTIQU'] as $role) if ($this->isGranted($role)) $autorise=true;
         if (!$autorise) throw $this->createAccessDeniedException();
         $filtres = $this->embarquements->normaliserFiltres([
+            'campagne'=>$request->query->get('campagne'), 'sous_campagne'=>$request->query->get('sous_campagne'),
             'tri'    => $request->query->get('tri','historique_desc'),
             'q'      => $request->query->get('q'),
             'statut' => $request->query->get('statut'),
@@ -64,9 +66,24 @@ class DossierEmbarquement extends AbstractController
             'page'     => $resultat['page'],
             'nbPages'  => $resultat['nbPages'],
             'parPage'  => $resultat['parPage'],
-            'stats'    => $this->embarquements->statistiques(),
+            'stats'    => $this->embarquements->statistiques($filtres),
+            'campagnes'=>$this->campagnes->catalogue(), 'campagneCourante'=>$this->campagnes->enCours(),
+            'campagneSelectionnee'=>$this->campagnes->selection($request->getSession(),$this->getUser()?->getUserIdentifier()),
             'avancements'=> $indicateurs->pourDossiers($resultat['dossiers']),
         ]);
+    }
+
+    #[Route('/logistique/embarquements/campagne/choisir', name:'logistique_dossier_campagne_choisir', methods:['POST'])]
+    public function choisirCampagne(Request $request): Response {
+        $autorise=false;
+        foreach(['ROLE_ADMIN','ROLE_DG','ROLE_DL','ROLE_SHIPPING','ROLE_AGENT_SHIPPING','AGENT_SHIPPING','ROLE_LOGISTIQUE','ROLE_LOGISTIQU'] as $role) if($this->isGranted($role)) $autorise=true;
+        if(!$autorise || !$this->isCsrfTokenValid('campagne_selection',(string)$request->request->get('_token'))) throw $this->createAccessDeniedException();
+        try {
+            $c=$this->campagnes->affectation(['campagne_id'=>$request->request->get('campagne_id')]);
+            $request->getSession()->set($this->campagnes->cleSelection($this->getUser()?->getUserIdentifier()),(string)$c->getId());
+            $this->addFlash('success','Vos nouveaux dossiers seront affectés à '.$c->getNom().'.');
+            return $this->redirectToRoute('embarquements_index',['campagne'=>(string)$c->getId()]);
+        } catch(\InvalidArgumentException $e) { $this->addFlash('danger',$e->getMessage());return $this->redirectToRoute('embarquements_index'); }
     }
 
     // ------------------------------------------------------------------
@@ -95,17 +112,18 @@ class DossierEmbarquement extends AbstractController
             return $this->redirigerVersListe($request);
         }
 
-        // La cloture est reservee aux profils DL et Shipping : les autres
-        // profils habilites au module peuvent toujours rouvrir un dossier.
-        $fermeture = !$dossier->isCloture();
-        if ($fermeture && !$this->isGranted('ROLE_DL') && !$this->isGranted('ROLE_SHIPPING')) {
-            if ($request->isXmlHttpRequest()) return $this->json(['message'=>'Clôture réservée aux profils DL et Shipping.'],403);
-            $this->addFlash('warning', 'Seuls les profils DL et Shipping peuvent clôturer un dossier d\'embarquement.');
-
-            return $this->redirigerVersListe($request);
+        $action = $request->request->getString('etat');
+        if (!in_array($action, ['', 'cloturer', 'rouvrir'], true)) throw $this->createAccessDeniedException('Action de clôture invalide.');
+        $fermeture = $action === '' ? !$dossier->isCloture() : $action === 'cloturer';
+        if (!$fermeture && !$this->isGranted('ROLE_ADMIN')) {
+            if ($request->isXmlHttpRequest()) return $this->json(['message'=>'Seul l’administrateur peut réouvrir un dossier clôturé.'],403);
+            throw $this->createAccessDeniedException('Seul l’administrateur peut réouvrir un dossier clôturé.');
         }
-
-        $cloture = $this->embarquements->basculerCloture($dossier, $this->nomUtilisateur());
+        if ($fermeture && !$this->isGranted('ROLE_ADMIN') && !$this->isGranted('ROLE_DL') && !$this->isGranted('ROLE_SHIPPING')) {
+            if ($request->isXmlHttpRequest()) return $this->json(['message'=>'Clôture réservée aux profils administrateur, DL et Shipping.'],403);
+            throw $this->createAccessDeniedException('Clôture réservée aux profils administrateur, DL et Shipping.');
+        }
+        $cloture = $this->embarquements->basculerCloture($dossier, $this->nomUtilisateur(), $fermeture);
 
         if ($request->isXmlHttpRequest()) return $this->json(['message'=>$cloture ? 'Dossier clôturé.' : 'Dossier rouvert.']);
         $this->addFlash('success', $cloture

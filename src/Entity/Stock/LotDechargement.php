@@ -84,8 +84,8 @@ class LotDechargement
     public function getDechargement(): ?DechargementCacao { return $this->dechargement; }
     public function setDechargement(?DechargementCacao $dechargement): static
     {
-        if ($dechargement !== null && $dechargement->isRefoule()) {
-            throw new \DomainException('Un camion refoulé ne peut pas être associé à un lot.');
+        if ($dechargement !== null && !$dechargement->isEligibleUsinage()) {
+            throw new \DomainException('Un camion annulé ou refoulé ne peut pas être associé à un lot.');
         }
         $this->dechargement = $dechargement;
         return $this;
@@ -95,8 +95,8 @@ class LotDechargement
     #[ORM\PreUpdate]
     public function verifierCamionNonRefoule(): void
     {
-        if ($this->dechargement !== null && $this->dechargement->isRefoule()) {
-            throw new \DomainException('Un camion refoulé ne peut pas être associé à un lot.');
+        if ($this->dechargement !== null && !$this->dechargement->isEligibleUsinage()) {
+            throw new \DomainException('Un camion annulé ou refoulé ne peut pas être associé à un lot.');
         }
     }
 

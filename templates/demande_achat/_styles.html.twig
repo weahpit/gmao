@@ -1,3 +1,4 @@
+<link rel="stylesheet" href="{{ asset('css/citrac/timeline-traitement.css') }}?v=74">
 {# Styles partages du module Demande d'Achat - palette bleue douce + responsive #}
 <style>
   :root{
@@ -79,15 +80,6 @@
   .da-lignes th{background:#d7e4f2;color:var(--da-ink);padding:8px 10px;text-align:left;}
   .da-lignes td{padding:7px 10px;border-bottom:1px solid var(--da-line);}
 
-  /* Timeline de suivi */
-  .da-tl{list-style:none;margin:0;padding:0;position:relative;}
-  .da-tl:before{content:'';position:absolute;left:13px;top:6px;bottom:6px;width:2px;background:var(--da-line);}
-  .da-tl li{position:relative;padding:0 0 18px 42px;}
-  .da-tl li .dot{position:absolute;left:5px;top:2px;width:18px;height:18px;border-radius:50%;
-    background:var(--da-primary);box-shadow:0 0 0 4px var(--da-cream);}
-  .da-tl li .tl-t{font-weight:800;color:var(--da-ink);}
-  .da-tl li .tl-d{font-size:.8rem;color:var(--da-ink-soft);}
-  .da-tl li .tl-n{font-size:.88rem;margin-top:2px;}
   .da-empty{text-align:center;color:var(--da-ink-soft);padding:26px;font-style:italic;}
   .da-flash{padding:12px 15px;border-radius:11px;margin-bottom:14px;font-weight:600;}
   .da-flash.success{background:#e7f3ea;color:#4a7d5c;}

@@ -29,6 +29,17 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Index(name: 'idx_dechargement_coop', columns: ['cooperative'])]
 class DechargementCacao
 {
+    public const STATUTS = ['ACCEPTE'=>'Accepté','ANNULE'=>'Annulé','REFOULE'=>'Refoulé'];
+    #[ORM\ManyToOne(targetEntity: NatureCacao::class)]
+    #[ORM\JoinColumn(name: 'nature_id', nullable: true, onDelete: 'RESTRICT')]
+    private ?NatureCacao $nature = null;
+    #[ORM\Column(name: 'nb_sacs_acceptes', nullable: true)]
+    private ?int $nbSacsAcceptes = null;
+    #[ORM\Column(name: 'ticket_pesee', length: 100, nullable: true)]
+    private ?string $ticketPesee = null;
+    #[ORM\Column(name: 'statut_origine', length: 120, nullable: true)]
+    private ?string $statutOrigine = null;
+
     public const SOURCE_IMPORT = 'IMPORT_XLS';
     public const SOURCE_SAISIE = 'SAISIE';
 
@@ -134,7 +145,7 @@ class DechargementCacao
 
     public function getSiteDechargement(): ?string { return $this->siteDechargement; }
     public function setSiteDechargement(?string $v): static { $this->siteDechargement = $v !== null ? mb_strtoupper(trim($v)) : null; return $this; }
-    public function isRefoule(): bool { return $this->refoule; }
+    public function isRefoule(): bool { return $this->getStatutNormalise() === 'REFOULE'; }
     public function setRefoule(bool $v): static { $this->refoule = $v; return $this; }
 
     public function getProduit(): ?string { return $this->produit; }
@@ -156,7 +167,25 @@ class DechargementCacao
     public function setPoidsNet(?float $v): static { $this->poidsNet = $v; return $this; }
 
     public function getStatut(): ?string { return $this->statut; }
-    public function setStatut(?string $v): static { $this->statut = $v; return $this; }
+    public function setStatut(?string $v): static {
+        $s = self::normaliserStatut($v);
+        if ($s === null) throw new \InvalidArgumentException('Statut attendu : ACCEPTE, ANNULE ou REFOULE.');
+        if ($this->statut !== null && $this->statutOrigine === null && $this->statut !== $s) $this->statutOrigine=$this->statut;
+        $this->statut=$s; $this->refoule=$s==='REFOULE'; return $this;
+    }
+    public static function normaliserStatut(?string $v): ?string {
+        $s=strtr(mb_strtoupper(trim($v??'')),['É'=>'E','È'=>'E','Ê'=>'E','À'=>'A']);
+        foreach (array_keys(self::STATUTS) as $code) if (preg_match('/^'.$code.'(?:$|[^A-Z])/u',$s)) return $code;
+        return null;
+    }
+    public function getStatutNormalise(): ?string { return $this->refoule ? 'REFOULE' : self::normaliserStatut($this->statut); }
+    public function isEligibleUsinage(): bool { return $this->getStatutNormalise()==='ACCEPTE'; }
+    public function getNature(): ?NatureCacao { return $this->nature; }
+    public function setNature(?NatureCacao $v): static { $this->nature=$v; return $this; }
+    public function getNbSacsAcceptes(): ?int { return $this->nbSacsAcceptes; }
+    public function setNbSacsAcceptes(?int $v): static { $this->nbSacsAcceptes=$v; return $this; }
+    public function getTicketPesee(): ?string { return $this->ticketPesee; }
+    public function setTicketPesee(?string $v): static { $this->ticketPesee=$v; return $this; }
 
     public function getDateDechargement(): ?\DateTimeInterface { return $this->dateDechargement; }
     public function setDateDechargement(?\DateTimeInterface $v): static { $this->dateDechargement = self::enMutable($v); return $this; }

@@ -16,7 +16,10 @@ final class ParcController extends AbstractController
     public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionParc $gestion,private LoggerInterface $logger) {}
     private function lecture(): void { $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');$this->acces->exiger($this->acces->lecture()); }
     private function csrf(Request $r,string $id): void { if(!$this->isCsrfTokenValid($id,(string)$r->request->get('_token')))throw $this->createAccessDeniedException('Formulaire expiré. Rechargez la page.'); }
-    private function present(): bool { return $this->em->getConnection()->createSchemaManager()->tablesExist(['maintenance.it_materiel','maintenance.it_affectation','maintenance.it_licence','maintenance.it_installation','maintenance.it_journal']); }
+    private function present(): bool {
+        foreach (['maintenance.it_materiel','maintenance.it_affectation','maintenance.it_licence','maintenance.it_installation','maintenance.it_journal'] as $table) if ($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$table])===null) return false;
+        return true;
+    }
     private function absent(): Response { return $this->render('informatique/installation.html.twig',[],new Response('',503)); }
     private function objet(string $classe,string $id): mixed { if(!Uuid::isValid($id))throw $this->createNotFoundException();$o=$this->em->find($classe,Uuid::fromString($id));if(!$o)throw $this->createNotFoundException();return $o; }
     private function erreur(\Throwable $e): void { if($e instanceof \DomainException)$this->addFlash('danger',$e->getMessage());else{$code=bin2hex(random_bytes(4));$this->logger->error('Parc informatique '.$code,['exception'=>$e]);$this->addFlash('danger','Opération refusée, aucune écriture partielle conservée. Référence technique : '.$code.'.');} }

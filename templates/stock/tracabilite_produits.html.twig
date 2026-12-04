@@ -116,6 +116,7 @@
         </div>
         <div class="dc-card-body">
             <form method="get" action="{{ path('stock_tracabilite_produits') }}" class="dc-ou-toolbar">
+{% include 'campagnes/_filtres.html.twig' with {prefixe:'trace'} %}
                 <div class="dc-field">
                     <label class="dc-label" for="op-q">Produit fini (lot, produit, magasin)</label>
                     <input id="op-q" type="search" name="q" value="{{ terme }}" class="dc-input" placeholder="Ex. 26B-014, BEURRE…">
@@ -220,10 +221,10 @@
                             <span class="hint">Page {{ page }} sur {{ pages }}</span>
                             <div class="d-flex gap-2">
                                 {% if page > 1 %}
-                                    <a class="dc-btn dc-btn-ghost" href="{{ path('stock_tracabilite_produits', {page: page - 1, q: terme, statut: statut, fq: rechercheFeve}) }}">Précédent</a>
+                                    <a class="dc-btn dc-btn-ghost" href="{{ path('stock_tracabilite_produits', {campagne:filtres.campagne,sous_campagne:filtres.sous_campagne,page: page - 1, q: terme, statut: statut, fq: rechercheFeve}) }}">Précédent</a>
                                 {% endif %}
                                 {% if page < pages %}
-                                    <a class="dc-btn dc-btn-ghost" href="{{ path('stock_tracabilite_produits', {page: page + 1, q: terme, statut: statut, fq: rechercheFeve}) }}">Suivant</a>
+                                    <a class="dc-btn dc-btn-ghost" href="{{ path('stock_tracabilite_produits', {campagne:filtres.campagne,sous_campagne:filtres.sous_campagne,page: page + 1, q: terme, statut: statut, fq: rechercheFeve}) }}">Suivant</a>
                                 {% endif %}
                             </div>
                         </nav>

@@ -1,0 +1,18 @@
+{
+  "scenarios": [
+    "suivi-ouvert",
+    "suivi-ouvert",
+    "suivi-cloture",
+    "suivi-retrait",
+    "suivi-vide",
+    "liste-agent-cloture",
+    "liste-admin-cloture",
+    "liste-agent-ouvert",
+    "suivi-ouvert"
+  ],
+  "group_form_payload_checked": true,
+  "auto_selection_checked": true,
+  "php_runtime_tested": false,
+  "postgresql_tested": false,
+  "note": "Rendus Twig.js avec contexte de recette et tests DOM/navigateur, sans serveur Symfony."
+}

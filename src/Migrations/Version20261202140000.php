@@ -6,11 +6,12 @@ use Doctrine\Migrations\AbstractMigration;
 final class Version20261202140000 extends AbstractMigration
 {
     public function getDescription(): string { return 'V69 : parc informatique lié aux équipements GMAO, affectations, licences et journal ; aucune donnée existante remplacée.'; }
+    public function isTransactional(): bool { return true; }
     public function up(Schema $schema): void {
         $this->abortIf(!($this->connection->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform),'PostgreSQL requis.');
-        $this->abortIf(!$this->connection->createSchemaManager()->tablesExist(['equipement','services','user','maintenance.gmao_dossier']),'Appliquer d’abord les migrations existantes, dont le module maintenance V6.');
+        foreach (['public.equipement','public.services','public."user"','maintenance.gmao_dossier'] as $table) $this->abortIf($this->connection->fetchOne('SELECT to_regclass(?)::text',[$table])===null,'Table préalable absente : '.$table.'. Appliquer les migrations antérieures, dont maintenance V6.');
         $this->addSql(<<<'SQL'
-CREATE TABLE maintenance.it_materiel (
+CREATE TABLE IF NOT EXISTS maintenance.it_materiel (
  id UUID PRIMARY KEY, equipement_id UUID NOT NULL UNIQUE REFERENCES equipement(id) ON DELETE RESTRICT,
  service_id UUID REFERENCES services(id) ON DELETE RESTRICT,
  designation VARCHAR(255) NOT NULL, modele VARCHAR(100) NOT NULL, numero_inventaire VARCHAR(20) NOT NULL UNIQUE,
@@ -22,9 +23,9 @@ CREATE TABLE maintenance.it_materiel (
  CHECK(fin_garantie IS NULL OR date_achat IS NULL OR fin_garantie>=date_achat)
 )
 SQL);
-        $this->addSql('CREATE INDEX it_materiel_etat ON maintenance.it_materiel(etat,categorie)');
+        $this->addSql('CREATE INDEX IF NOT EXISTS it_materiel_etat ON maintenance.it_materiel(etat,categorie)');
         $this->addSql(<<<'SQL'
-CREATE TABLE maintenance.it_affectation (
+CREATE TABLE IF NOT EXISTS maintenance.it_affectation (
  id UUID PRIMARY KEY, materiel_id UUID NOT NULL REFERENCES maintenance.it_materiel(id) ON DELETE RESTRICT,
  utilisateur_id UUID NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT, service_id UUID REFERENCES services(id) ON DELETE RESTRICT,
  beneficiaire VARCHAR(255) NOT NULL, service_libelle VARCHAR(255) NOT NULL, localisation VARCHAR(255) NOT NULL,
@@ -32,17 +33,17 @@ CREATE TABLE maintenance.it_affectation (
  motif TEXT NOT NULL, retour TEXT NOT NULL, auteur VARCHAR(255) NOT NULL, CHECK(fin IS NULL OR fin>=debut)
 )
 SQL);
-        $this->addSql('CREATE UNIQUE INDEX it_affectation_active ON maintenance.it_affectation(materiel_id) WHERE fin IS NULL');
-        $this->addSql('CREATE INDEX it_affectation_utilisateur ON maintenance.it_affectation(utilisateur_id)');
+        $this->addSql('CREATE UNIQUE INDEX IF NOT EXISTS it_affectation_active ON maintenance.it_affectation(materiel_id) WHERE fin IS NULL');
+        $this->addSql('CREATE INDEX IF NOT EXISTS it_affectation_utilisateur ON maintenance.it_affectation(utilisateur_id)');
         $this->addSql(<<<'SQL'
-CREATE TABLE maintenance.it_licence (
+CREATE TABLE IF NOT EXISTS maintenance.it_licence (
  id UUID PRIMARY KEY, reference VARCHAR(100) NOT NULL UNIQUE, logiciel VARCHAR(150) NOT NULL, editeur VARCHAR(150) NOT NULL,
  places INT NOT NULL CHECK(places>0 AND places<=1000000), expiration DATE, notes TEXT NOT NULL,
  created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL
 )
 SQL);
         $this->addSql(<<<'SQL'
-CREATE TABLE maintenance.it_installation (
+CREATE TABLE IF NOT EXISTS maintenance.it_installation (
  id UUID PRIMARY KEY, materiel_id UUID NOT NULL REFERENCES maintenance.it_materiel(id) ON DELETE RESTRICT,
  licence_id UUID NOT NULL REFERENCES maintenance.it_licence(id) ON DELETE RESTRICT,
  active BOOLEAN NOT NULL, installed_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,
@@ -51,18 +52,18 @@ CREATE TABLE maintenance.it_installation (
  CHECK(removed_at IS NULL OR removed_at>=installed_at)
 )
 SQL);
-        $this->addSql('CREATE UNIQUE INDEX it_installation_active ON maintenance.it_installation(materiel_id,licence_id) WHERE active');
-        $this->addSql('CREATE INDEX it_installation_licence ON maintenance.it_installation(licence_id)');
+        $this->addSql('CREATE UNIQUE INDEX IF NOT EXISTS it_installation_active ON maintenance.it_installation(materiel_id,licence_id) WHERE active');
+        $this->addSql('CREATE INDEX IF NOT EXISTS it_installation_licence ON maintenance.it_installation(licence_id)');
         $this->addSql(<<<'SQL'
-CREATE TABLE maintenance.it_journal (
+CREATE TABLE IF NOT EXISTS maintenance.it_journal (
  id UUID PRIMARY KEY, materiel_id UUID NOT NULL REFERENCES maintenance.it_materiel(id) ON DELETE RESTRICT,
  action VARCHAR(40) NOT NULL, donnees JSON NOT NULL, auteur VARCHAR(255) NOT NULL,
  created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL
 )
 SQL);
-        $this->addSql('CREATE INDEX it_journal_materiel ON maintenance.it_journal(materiel_id,created_at)');
+        $this->addSql('CREATE INDEX IF NOT EXISTS it_journal_materiel ON maintenance.it_journal(materiel_id,created_at)');
         $this->addSql(<<<'SQL'
-CREATE FUNCTION maintenance.it_controler_installation() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION maintenance.it_controler_installation() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE quota INTEGER; utilise BIGINT; echeance DATE;
 BEGIN
  IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Conserver les installations ; utiliser la désinstallation'; END IF;
@@ -76,31 +77,83 @@ BEGIN
  RETURN NEW;
 END $$
 SQL);
-        $this->addSql('CREATE TRIGGER it_installation_controle BEFORE INSERT OR UPDATE OR DELETE ON maintenance.it_installation FOR EACH ROW EXECUTE FUNCTION maintenance.it_controler_installation()');
         $this->addSql(<<<'SQL'
-CREATE FUNCTION maintenance.it_controler_quota() RETURNS trigger LANGUAGE plpgsql AS $$
+DO $it_trigger$
+DECLARE t record;
+BEGIN
+ SELECT * INTO t FROM pg_trigger WHERE tgrelid='maintenance.it_installation'::regclass AND tgname='it_installation_controle' AND NOT tgisinternal;
+ IF FOUND THEN
+  IF t.tgfoid<>'maintenance.it_controler_installation()'::regprocedure OR t.tgenabled NOT IN ('O','A') THEN RAISE EXCEPTION 'Déclencheur informatique incompatible : it_installation_controle'; END IF;
+ ELSE
+  CREATE TRIGGER it_installation_controle BEFORE INSERT OR UPDATE OR DELETE ON maintenance.it_installation FOR EACH ROW EXECUTE FUNCTION maintenance.it_controler_installation();
+ END IF;
+END;
+$it_trigger$
+SQL);
+
+        $this->addSql(<<<'SQL'
+CREATE OR REPLACE FUNCTION maintenance.it_controler_quota() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF NEW.places<(SELECT COUNT(*) FROM maintenance.it_installation WHERE licence_id=NEW.id AND active) THEN RAISE EXCEPTION 'Quota inférieur aux installations actives'; END IF;
  RETURN NEW;
 END $$
 SQL);
-        $this->addSql('CREATE TRIGGER it_licence_quota BEFORE UPDATE ON maintenance.it_licence FOR EACH ROW EXECUTE FUNCTION maintenance.it_controler_quota()');
         $this->addSql(<<<'SQL'
-CREATE FUNCTION maintenance.it_journal_immuable() RETURNS trigger LANGUAGE plpgsql AS $$
+DO $it_trigger$
+DECLARE t record;
+BEGIN
+ SELECT * INTO t FROM pg_trigger WHERE tgrelid='maintenance.it_licence'::regclass AND tgname='it_licence_quota' AND NOT tgisinternal;
+ IF FOUND THEN
+  IF t.tgfoid<>'maintenance.it_controler_quota()'::regprocedure OR t.tgenabled NOT IN ('O','A') THEN RAISE EXCEPTION 'Déclencheur informatique incompatible : it_licence_quota'; END IF;
+ ELSE
+  CREATE TRIGGER it_licence_quota BEFORE UPDATE ON maintenance.it_licence FOR EACH ROW EXECUTE FUNCTION maintenance.it_controler_quota();
+ END IF;
+END;
+$it_trigger$
+SQL);
+
+        $this->addSql(<<<'SQL'
+CREATE OR REPLACE FUNCTION maintenance.it_journal_immuable() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'Historique informatique conservé et immuable'; END $$
 SQL);
-        $this->addSql('CREATE TRIGGER it_journal_verrou BEFORE UPDATE OR DELETE ON maintenance.it_journal FOR EACH ROW EXECUTE FUNCTION maintenance.it_journal_immuable()');
         $this->addSql(<<<'SQL'
-CREATE FUNCTION maintenance.it_affectation_protegee() RETURNS trigger LANGUAGE plpgsql AS $$
+DO $it_trigger$
+DECLARE t record;
+BEGIN
+ SELECT * INTO t FROM pg_trigger WHERE tgrelid='maintenance.it_journal'::regclass AND tgname='it_journal_verrou' AND NOT tgisinternal;
+ IF FOUND THEN
+  IF t.tgfoid<>'maintenance.it_journal_immuable()'::regprocedure OR t.tgenabled NOT IN ('O','A') THEN RAISE EXCEPTION 'Déclencheur informatique incompatible : it_journal_verrou'; END IF;
+ ELSE
+  CREATE TRIGGER it_journal_verrou BEFORE UPDATE OR DELETE ON maintenance.it_journal FOR EACH ROW EXECUTE FUNCTION maintenance.it_journal_immuable();
+ END IF;
+END;
+$it_trigger$
+SQL);
+
+        $this->addSql(<<<'SQL'
+CREATE OR REPLACE FUNCTION maintenance.it_affectation_protegee() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Affectation conservée pour traçabilité'; END IF;
  IF OLD.fin IS NOT NULL OR NEW.fin IS NULL OR NEW.materiel_id<>OLD.materiel_id OR NEW.utilisateur_id<>OLD.utilisateur_id OR NEW.debut<>OLD.debut THEN RAISE EXCEPTION 'Seule la restitution d’une affectation active est autorisée'; END IF;
  RETURN NEW;
 END $$
 SQL);
-        $this->addSql('CREATE TRIGGER it_affectation_verrou BEFORE UPDATE OR DELETE ON maintenance.it_affectation FOR EACH ROW EXECUTE FUNCTION maintenance.it_affectation_protegee()');
         $this->addSql(<<<'SQL'
-CREATE FUNCTION maintenance.it_materiel_protege() RETURNS trigger LANGUAGE plpgsql AS $$
+DO $it_trigger$
+DECLARE t record;
+BEGIN
+ SELECT * INTO t FROM pg_trigger WHERE tgrelid='maintenance.it_affectation'::regclass AND tgname='it_affectation_verrou' AND NOT tgisinternal;
+ IF FOUND THEN
+  IF t.tgfoid<>'maintenance.it_affectation_protegee()'::regprocedure OR t.tgenabled NOT IN ('O','A') THEN RAISE EXCEPTION 'Déclencheur informatique incompatible : it_affectation_verrou'; END IF;
+ ELSE
+  CREATE TRIGGER it_affectation_verrou BEFORE UPDATE OR DELETE ON maintenance.it_affectation FOR EACH ROW EXECUTE FUNCTION maintenance.it_affectation_protegee();
+ END IF;
+END;
+$it_trigger$
+SQL);
+
+        $this->addSql(<<<'SQL'
+CREATE OR REPLACE FUNCTION maintenance.it_materiel_protege() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Matériel informatique conservé : utiliser la réforme'; END IF;
  IF OLD.etat='REFORME' THEN RAISE EXCEPTION 'Matériel informatique réformé et verrouillé'; END IF;
@@ -109,9 +162,22 @@ BEGIN
  RETURN NEW;
 END $$
 SQL);
-        $this->addSql('CREATE TRIGGER it_materiel_verrou BEFORE UPDATE OR DELETE ON maintenance.it_materiel FOR EACH ROW EXECUTE FUNCTION maintenance.it_materiel_protege()');
         $this->addSql(<<<'SQL'
-CREATE FUNCTION maintenance.it_intervention_materiel() RETURNS trigger LANGUAGE plpgsql AS $$
+DO $it_trigger$
+DECLARE t record;
+BEGIN
+ SELECT * INTO t FROM pg_trigger WHERE tgrelid='maintenance.it_materiel'::regclass AND tgname='it_materiel_verrou' AND NOT tgisinternal;
+ IF FOUND THEN
+  IF t.tgfoid<>'maintenance.it_materiel_protege()'::regprocedure OR t.tgenabled NOT IN ('O','A') THEN RAISE EXCEPTION 'Déclencheur informatique incompatible : it_materiel_verrou'; END IF;
+ ELSE
+  CREATE TRIGGER it_materiel_verrou BEFORE UPDATE OR DELETE ON maintenance.it_materiel FOR EACH ROW EXECUTE FUNCTION maintenance.it_materiel_protege();
+ END IF;
+END;
+$it_trigger$
+SQL);
+
+        $this->addSql(<<<'SQL'
+CREATE OR REPLACE FUNCTION maintenance.it_intervention_materiel() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE etat_it VARCHAR;
 BEGIN
  IF TG_OP='UPDATE' AND NEW.equipement_id IS NOT DISTINCT FROM OLD.equipement_id THEN RETURN NEW; END IF;
@@ -120,7 +186,20 @@ BEGIN
  RETURN NEW;
 END $$
 SQL);
-        $this->addSql('CREATE TRIGGER it_intervention_controle BEFORE INSERT OR UPDATE OF equipement_id ON maintenance.gmao_dossier FOR EACH ROW EXECUTE FUNCTION maintenance.it_intervention_materiel()');
+        $this->addSql(<<<'SQL'
+DO $it_trigger$
+DECLARE t record;
+BEGIN
+ SELECT * INTO t FROM pg_trigger WHERE tgrelid='maintenance.gmao_dossier'::regclass AND tgname='it_intervention_controle' AND NOT tgisinternal;
+ IF FOUND THEN
+  IF t.tgfoid<>'maintenance.it_intervention_materiel()'::regprocedure OR t.tgenabled NOT IN ('O','A') THEN RAISE EXCEPTION 'Déclencheur informatique incompatible : it_intervention_controle'; END IF;
+ ELSE
+  CREATE TRIGGER it_intervention_controle BEFORE INSERT OR UPDATE OF equipement_id ON maintenance.gmao_dossier FOR EACH ROW EXECUTE FUNCTION maintenance.it_intervention_materiel();
+ END IF;
+END;
+$it_trigger$
+SQL);
+
         foreach(['it_materiel'=>['id','equipement_id','service_id'],'it_affectation'=>['id','materiel_id','utilisateur_id','service_id'],'it_licence'=>['id'],'it_installation'=>['id','materiel_id','licence_id'],'it_journal'=>['id','materiel_id']] as $table=>$cols)foreach($cols as $col)$this->addSql("COMMENT ON COLUMN maintenance.$table.$col IS '(DC2Type:uuid)'");
         foreach(['it_materiel'=>['created_at','updated_at'],'it_affectation'=>['debut','fin'],'it_licence'=>['created_at'],'it_installation'=>['installed_at','removed_at'],'it_journal'=>['created_at']] as $table=>$cols)foreach($cols as $col)$this->addSql("COMMENT ON COLUMN maintenance.$table.$col IS '(DC2Type:datetime_immutable)'");
         foreach(['it_materiel'=>['date_achat','fin_garantie'],'it_licence'=>['expiration']] as $table=>$cols)foreach($cols as $col)$this->addSql("COMMENT ON COLUMN maintenance.$table.$col IS '(DC2Type:date_immutable)'");

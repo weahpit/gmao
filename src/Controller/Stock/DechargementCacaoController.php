@@ -53,7 +53,8 @@ final class DechargementCacaoController extends AbstractController
 
     /** Champs pour lesquels un renommage manuel de colonne est propose. */
     private const CHAMPS_LIBELLES = [
-        'code' => 'Code du bon',
+        'code' => 'Code CCC',
+        'nbSacsAcceptes'=>'Nb sacs acceptés', 'ticketPesee'=>'N° TICKET PESEE',
         'date' => 'Date',
         'site' => 'Site',
         'produit' => 'Produit',
@@ -159,6 +160,7 @@ final class DechargementCacaoController extends AbstractController
                 'jeton'     => $jeton,
                 'at'        => time(),
                 'fichier'   => (string) ($lecture['fichierNom'] ?? ''),
+                'lignes' => array_column($rapport['lignes'],null,'code'),
             ]);
 
             foreach ($rapport['lignes'] as $i => $ligne) {
@@ -178,6 +180,7 @@ final class DechargementCacaoController extends AbstractController
                 'jeton'     => $jeton,
                 'rapport'   => $rapport,
                 'fichier'   => (string) ($lecture['fichierNom'] ?? ''),
+                'lignes' => array_column($rapport['lignes'],null,'code'),
             ]);
         } catch (\RuntimeException $e) {
             return $this->erreur($e->getMessage());
@@ -227,7 +230,11 @@ final class DechargementCacaoController extends AbstractController
                     $aRetirer[] = (string) ($donnees['code'] ?? '');
                     continue;
                 }
-                $aEnregistrer[] = $donnees;
+                $code=(string)($donnees['code']??'');
+                $validee=$session['lignes'][$code]??null;
+                if (!is_array($validee) || ($validee['anomalies']??[])!==[] || !in_array($validee['verdict']??'',['nouveau','modifie'],true)) return $this->erreur('Ligne non validée par le serveur : '.$code,409);
+                $validee['empreinte']=$empreinte;
+                $aEnregistrer[$code]=$validee;
             }
 
             if ($aEnregistrer === []) {
@@ -266,19 +273,9 @@ final class DechargementCacaoController extends AbstractController
     #[Route('/Dechargement/Import/modele.csv', name: 'app_dechargement_cacao_modele_csv', methods: ['GET'])]
     public function modeleCsv(): Response
     {
-        $entetes = [
-            'Code', 'Date', 'Site', 'Produit', 'Cooperative', 'Immat', 'Transporteur',
-            'Nbre Sacs', 'PoidsNet', 'Statut', 'Date de Déchargement', 'Obersavation',
-            'PNP', 'Traitant', 'Categorie',
-        ];
-
-        $fh = fopen('php://temp', 'r+');
-        fputcsv($fh, $entetes, ';');
-        fputcsv($fh, [
-            'SC101389-2025-2-15', '05/12/2025 11:52', 'US28', 'CACAO(Ordinaire)', 'COOP-CA ZRANOUWE',
-            'AA-056-BJ01', 'CITRAC', 262, '17413', 'Accepté(05/12/2025)', '08/12/2025',
-            'accepté', '17966', 'moussa man', 'COOP EURD',
-        ], ';');
+        $entetes=['code','date ccc','site','nature produit','cooperative','immat','transporteur','nb sacs declares','PN declare','date dechar','nb sacs acceptes','PNP','statut','N° TICKET PESEE','traitant'];
+        $fh=fopen('php://temp','r+');
+        fputcsv($fh,$entetes,';','"','');
         rewind($fh);
         $contenu = (string) stream_get_contents($fh);
         fclose($fh);
@@ -364,7 +361,7 @@ final class DechargementCacaoController extends AbstractController
         }
         return $this->render('dechargement_cacao/edit.html.twig',[
             'dechargement'=>$dechargement,'erreurs'=>$erreurs,'saisie'=>$saisieVue,
-            'nbLots'=>$nbLots,'sites'=>$sites,
+            'nbLots'=>$nbLots,'sites'=>$sites,'natures'=>$this->em->getRepository(\App\Entity\Stock\NatureCacao::class)->findBy(['actif'=>true],['code'=>'ASC']),
         ]);
     }
 
@@ -397,7 +394,7 @@ final class DechargementCacaoController extends AbstractController
             }
         }
         return $this->render('dechargement_cacao/edit.html.twig',[
-            'dechargement'=>$dechargement,'erreurs'=>$erreurs,'saisie'=>$saisieVue,'nbLots'=>0,'sites'=>$sites,'creation'=>true,
+            'dechargement'=>$dechargement,'erreurs'=>$erreurs,'saisie'=>$saisieVue,'nbLots'=>0,'sites'=>$sites,'creation'=>true,'natures'=>$this->em->getRepository(\App\Entity\Stock\NatureCacao::class)->findBy(['actif'=>true],['code'=>'ASC']),
         ]);
     }
 

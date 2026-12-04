@@ -86,6 +86,7 @@ class OrdreUsinage
 
     public function addCamion(DechargementCacao $camion): static
     {
+        if (!$camion->isEligibleUsinage()) throw new \DomainException('Seuls les camions ACCEPTE sont utilisables en production.');
         if (!$this->camions->contains($camion)) {
             $this->camions->add($camion);
         }
@@ -133,7 +134,7 @@ class OrdreUsinage
     }
 
     public function getDechargement(): ?DechargementCacao { return $this->dechargement; }
-    public function setDechargement(?DechargementCacao $dechargement): static { $this->dechargement = $dechargement; return $this; }
+    public function setDechargement(?DechargementCacao $dechargement): static { if($dechargement!==null && !$dechargement->isEligibleUsinage()) throw new \DomainException('Camion non accepté.'); $this->dechargement = $dechargement; return $this; }
 
     public function getDateCreation(): ?\DateTimeImmutable { return $this->dateCreation; }
     public function setDateCreation(\DateTimeImmutable $date): static { $this->dateCreation = $date; return $this; }

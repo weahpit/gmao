@@ -188,6 +188,7 @@
             {% if peutModifier %}
                 <form method="post" action="{{ path('production_lot_import_executer') }}" enctype="multipart/form-data" id="lot-import-form">
                     <input type="hidden" name="_token" value="{{ csrf_token('lot_import') }}">
+<div class="dc-form-grid">{% include 'campagnes/_selection.html.twig' with {selection:campagne_defaut,sous:'',historique:false,prefixe:'import',automatique:'Selon la date de chaque lot'} %}</div><p>Cette campagne s’applique à tout le fichier. Chaque date de production est vérifiée ; les lignes hors période sont rejetées.</p>
                     <label class="dc-drop" id="lot-import-drop" for="lot-import-fichier">
                         <span class="dc-drop-ico">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
