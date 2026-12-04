@@ -33,18 +33,20 @@ final class DechargementCacaoImportService
      */
     private const COLONNES = [
         'code' => ['code', 'codebarre', 'codechar', 'ncode', 'codebon', 'numerobonchar', 'numerobon', 'numbon', 'bon'],
-        'date' => ['date', 'datedechargement', 'datearrivee', 'datedubon'],
+        'date' => ['dateccc', 'date', 'datearrivee', 'datedubon'],
         'site' => ['site', 'sitede', 'siteexploitation'],
-        'produit' => ['produit', 'produits'],
+        'produit' => ['natureproduit', 'natureduproduit', 'nature', 'produit', 'produits'],
         'cooperative' => ['cooperative', 'coop', 'coopca', 'cooperativeca', 'cooperativede', 'cooperativeca'],
         'immat' => ['immat', 'immatriculation', 'matricule', 'vehicule', 'camion'],
         'transporteur' => ['transporteur', 'transporteurs', 'transitaire'],
-        'nbreSacs' => ['nbresacs', 'nbsacs', 'nombresacs', 'sacs', 'nbredecr', 'nbdecr'],
-        'poidsNet' => ['poidsnet', 'poids', 'poidsnet1', 'pn'],
+        'nbreSacs' => ['nbsacsdeclares', 'nombresacsdeclares', 'nbresacs', 'nbsacs', 'nombresacs', 'sacs', 'nbredecr', 'nbdecr'],
+        'poidsNet' => ['pndeclare', 'poidsnetdeclare', 'poidsnet', 'poids', 'poidsnet1', 'pn'],
         'statut' => ['statut', 'status', 'etat'],
-        'dateDechargement' => ['datededechargement', 'datedecharge', 'datdechargement', 'datededechargeme', 'datededehargement'],
+        'dateDechargement' => ['datedechar', 'datedechargement', 'datededechargement', 'datedecharge', 'datdechargement', 'datededechargeme', 'datededehargement'],
         'observation' => ['obersavation', 'observation', 'observations', 'remarque', 'observ'],
-        'pnp' => ['pnp'],
+        'nbSacsAcceptes' => ['nbsacsacceptes', 'nombresacsacceptes', 'sacsacceptes'],
+        'ticketPesee' => ['nticketpesee', 'numeroticketpesee', 'ticketpesee', 'noticketpesee'],
+        'pnp' => ['pnp', 'poidsnetpaye'],
         'traitant' => ['traitant', 'traitants'],
         'categorie' => ['categorie', 'categoriede', 'categoried', 'cathegorie'],
     ];
@@ -55,13 +57,15 @@ final class DechargementCacaoImportService
         'cooperative' => 'Coopérative', 'immat' => 'Immatriculation', 'transporteur' => 'Transporteur',
         'nbreSacs' => 'Nombre de sacs', 'poidsNet' => 'PoidsNet', 'statut' => 'Statut',
         'dateDechargement' => 'Date de déchargement', 'observation' => 'Observation',
+        'nbSacsAcceptes' => 'Nb sacs acceptés', 'ticketPesee' => 'N° TICKET PESEE',
         'pnp' => 'PNP', 'traitant' => 'Traitant', 'categorie' => 'Catégorie',
     ];
 
     /** @var array<string,string> */
     private const OBLIGATOIRES = [
         'code'             => 'Code du bon',
-        'date'             => 'Date',
+        'date'             => 'Date CCC',
+        'site' => 'Site de déchargement', 'produit' => 'Nature produit', 'statut' => 'Statut',
         'poidsNet'         => 'PoidsNet',
         'dateDechargement' => 'Date de déchargement',
     ];
@@ -285,7 +289,18 @@ final class DechargementCacaoImportService
         $l->transporteur = $this->nettoyerTexte($valeur('transporteur')) ?: null;
         $l->nbreSacs = $this->entier($valeur('nbreSacs'));
         $l->poidsNet = $this->decimal($valeur('poidsNet'));
-        $l->statut = $this->nettoyerTexte($valeur('statut')) ?: null;
+        $l->statut = DechargementCacao::normaliserStatut($valeur('statut'));
+        $l->nbSacsAcceptes = $this->entier($valeur('nbSacsAcceptes'));
+        $l->ticketPesee = $this->nettoyerTexte($valeur('ticketPesee')) ?: null;
+        $l->produit = mb_strtoupper($l->produit??'');
+        if (!$l->site) $l->anomalies[]='Site de déchargement obligatoire.';
+        if (!$l->statut) $l->anomalies[]='Statut attendu : ACCEPTE, ANNULE ou REFOULE.';
+        foreach (['nbreSacs'=>'nb sacs déclarés','nbSacsAcceptes'=>'nb sacs acceptés'] as $champ=>$libelle) {
+            $v=$valeur($champ);
+            if ($v!=='' && (!preg_match('/^\d+$/D',str_replace([' ',"\u{00A0}"],'',$v)) || (float)str_replace(' ','',$v)>2147483647)) $l->anomalies[]=$libelle.' : entier positif ou nul attendu.';
+        }
+        if ($l->ticketPesee!==null && mb_strlen($l->ticketPesee)>100) $l->anomalies[]='Ticket de pesée : 100 caractères maximum.';
+        if ($l->nbSacsAcceptes!==null && $l->nbreSacs!==null && $l->nbSacsAcceptes>$l->nbreSacs) $l->anomalies[]='Le nombre de sacs acceptés dépasse celui déclaré.';
         $l->dateDechargement = $this->date($valeur('dateDechargement'));
         $l->observation = $this->nettoyerTexte($valeur('observation')) ?: null;
         $l->pnp = $this->decimal($valeur('pnp'));
@@ -311,17 +326,12 @@ final class DechargementCacaoImportService
         if ($l->nbreSacs !== null && $l->nbreSacs < 0) {
             $l->anomalies[] = 'Nbre Sacs negatif.';
         }
-        if ($l->produit !== null && $natures !== []) {
-            $connu = false;
-            foreach ($natures as $nature) {
-                if ($this->nettoyerTexte(mb_strtolower($nature)) === $this->nettoyerTexte(mb_strtolower($l->produit))) {
-                    $connu = true;
-                    break;
-                }
-            }
-            if (!$connu) {
-                $l->anomalies[] = sprintf('Produit "%s" inconnu du referentiel (%s).', $l->produit, implode(', ', array_slice($natures, 0, 4)));
-            }
+        if (!$l->produit || !in_array($l->produit,$natures,true)) $l->anomalies[]='Nature inconnue ou inactive : '.$l->produit.'. Enregistrer le code dans Natures du cacao.';
+        if ($valeur('pnp')!=='' && $l->pnp===null) $l->anomalies[]='PNP illisible.';
+        if ($l->pnp!==null && (!is_finite($l->pnp) || $l->pnp<0)) $l->anomalies[]='PNP : nombre fini positif ou nul attendu.';
+        if ($l->poidsNet!==null && !is_finite($l->poidsNet)) $l->anomalies[]='PN déclaré : nombre fini attendu.';
+        foreach (['site'=>50,'cooperative'=>180,'immat'=>40,'transporteur'=>180,'traitant'=>180,'observation'=>255,'categorie'=>120] as $champ=>$max) {
+            if (mb_strlen($valeur($champ))>$max) $l->anomalies[]=$champ.' : '.$max.' caractères maximum.';
         }
         if ($l->poidsNet !== null && $l->nbreSacs !== null && $l->nbreSacs > 0) {
             $moyenne = $l->poidsNet / $l->nbreSacs;
@@ -364,8 +374,10 @@ final class DechargementCacaoImportService
         }
 
         $champs = [
-            'date'              => [$existant->getDateBon()?->format('Y-m-d H:i'), $l->date],
-            'site'              => [$existant->getSite(), $l->site],
+            'date'              => [$existant->getDateBon()?->format(str_contains($l->date ?? '', ' ') ? 'Y-m-d H:i' : 'Y-m-d'), $l->date],
+            'site'              => [$existant->getSiteDechargement()??$existant->getSite(), $l->site],
+            'nbSacsAcceptes' => [$existant->getNbSacsAcceptes(),$l->nbSacsAcceptes],
+            'ticketPesee' => [$existant->getTicketPesee(),$l->ticketPesee],
             'produit'           => [$existant->getProduit(), $l->produit],
             'cooperative'       => [$existant->getCooperative(), $l->cooperative],
             'immat'             => [$existant->getImmatriculation(), $l->immat],
@@ -381,6 +393,8 @@ final class DechargementCacaoImportService
         ];
 
         foreach ($champs as $label => [$avant, $apres]) {
+            // Une colonne absente n'est pas une demande d'effacement (anciens fichiers).
+            if (!isset($l->carte[$label])) { continue; }
             $normaliseAvant = is_float($avant) || is_int($avant) ? (float) $avant : $this->nettoyerTexte((string) ($avant ?? ''));
             $normaliseApres = is_float($apres) || is_int($apres) ? (float) $apres : $this->nettoyerTexte((string) ($apres ?? ''));
             if ($normaliseAvant === $normaliseApres) {
@@ -497,6 +511,7 @@ final class DechargementCacaoImportService
         $l = new LigneDechargement();
         $l->code = trim((string) ($donnees['code'] ?? ''));
         $l->ligne = (int) ($donnees['ligne'] ?? 0);
+        $l->carte = array_fill_keys($donnees['champs_fournis']??[],true);
         $l->date = $donnees['date'] ?? null;
         $l->site = $donnees['site'] ?? null;
         $l->produit = $donnees['produit'] ?? null;
@@ -505,7 +520,9 @@ final class DechargementCacaoImportService
         $l->transporteur = $donnees['transporteur'] ?? null;
         $l->nbreSacs = isset($donnees['nbre_sacs']) ? (int) $donnees['nbre_sacs'] : null;
         $l->poidsNet = isset($donnees['poids_net']) ? (float) $donnees['poids_net'] : null;
-        $l->statut = $donnees['statut'] ?? null;
+        $l->statut = DechargementCacao::normaliserStatut($donnees['statut']??null);
+        $l->nbSacsAcceptes = isset($donnees['nb_sacs_acceptes']) ? (int)$donnees['nb_sacs_acceptes'] : null;
+        $l->ticketPesee = $donnees['ticket_pesee']??null;
         $l->dateDechargement = $donnees['date_dechargement'] ?? null;
         $l->observation = $donnees['observation'] ?? null;
         $l->pnp = isset($donnees['pnp']) ? (float) $donnees['pnp'] : null;
@@ -527,19 +544,29 @@ final class DechargementCacaoImportService
     private function remplir(DechargementCacao $e, LigneDechargement $l): void
     {
         $e->setDateBon(new \DateTime($l->date));
-        $e->setSite($l->site);
+        $e->setSiteDechargement($l->site);
+        if (isset($l->carte['nbSacsAcceptes'])) $e->setNbSacsAcceptes($l->nbSacsAcceptes);
+        if (isset($l->carte['ticketPesee'])) $e->setTicketPesee($l->ticketPesee);
+        $nature=$this->em->getRepository(\App\Entity\Stock\NatureCacao::class)->findOneBy(['code'=>$l->produit,'actif'=>true]);
+        if (!$nature) throw new \RuntimeException('Nature inconnue ou désactivée : '.$l->produit);
+        $e->setNature($nature);
+        if ($e->getId()!==null && $l->statut!=='ACCEPTE') {
+            $nb=$this->em->getRepository(\App\Entity\Stock\LotDechargement::class)->count(['dechargement'=>$e]);
+            $ordres=$this->em->getRepository(\App\Entity\Stock\OrdreUsinage::class)->parDechargement($e);
+            if ($nb>0 || $ordres!==[]) throw new \RuntimeException('Camion lié à un lot ou ordre : retirer les associations avant annulation/refoulement.');
+        }
         $e->setProduit($l->produit);
-        $e->setCooperative($l->cooperative);
-        $e->setImmatriculation($l->immat);
-        $e->setTransporteur($l->transporteur);
-        $e->setNbreSacs($l->nbreSacs);
+        if (isset($l->carte['cooperative'])) $e->setCooperative($l->cooperative);
+        if (isset($l->carte['immat'])) $e->setImmatriculation($l->immat);
+        if (isset($l->carte['transporteur'])) $e->setTransporteur($l->transporteur);
+        if (isset($l->carte['nbreSacs'])) $e->setNbreSacs($l->nbreSacs);
         $e->setPoidsNet($l->poidsNet);
         $e->setStatut($l->statut);
         $e->setDateDechargement($l->dateDechargement !== null ? new \DateTime($l->dateDechargement) : null);
-        $e->setObservation($l->observation);
-        $e->setPnp($l->pnp);
-        $e->setTraitant($l->traitant);
-        $e->setCategorie($l->categorie);
+        if (isset($l->carte['observation'])) $e->setObservation($l->observation);
+        if (isset($l->carte['pnp'])) $e->setPnp($l->pnp);
+        if (isset($l->carte['traitant'])) $e->setTraitant($l->traitant);
+        if (isset($l->carte['categorie'])) $e->setCategorie($l->categorie);
     }
 
     /* ==================================================================
@@ -781,20 +808,14 @@ final class DechargementCacaoImportService
     /** @return string[] */
     private function naturesAutorisees(): array
     {
-        try {
-            return $this->em->getRepository(\App\Entity\Production\Produit::class)->createQueryBuilder('p')
-                ->select('p.libelle')
-                ->getQuery()
-                ->getSingleColumnResult();
-        } catch (\Throwable $e) {
-            return [];
-        }
+        return $this->em->getRepository(\App\Entity\Stock\NatureCacao::class)->createQueryBuilder('n')->select('n.code')->where('n.actif=true')->getQuery()->getSingleColumnResult();
     }
 
     /** @return array<string, mixed> */
     public function ligneVersTableau(LigneDechargement $l): array
     {
         return [
+            'champs_fournis' => array_keys($l->carte),
             'ligne'             => $l->ligne,
             'code'              => $l->code,
             'date'              => $l->date,
@@ -808,6 +829,8 @@ final class DechargementCacaoImportService
             'statut'            => $l->statut,
             'date_dechargement' => $l->dateDechargement,
             'observation'       => $l->observation,
+            'nb_sacs_acceptes' => $l->nbSacsAcceptes,
+            'ticket_pesee' => $l->ticketPesee,
             'pnp'               => $l->pnp,
             'traitant'          => $l->traitant,
             'categorie'         => $l->categorie,

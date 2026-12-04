@@ -30,16 +30,18 @@ final class ServicesLogistique extends  AbstractController
 {public function __construct(
     private ManagerRegistry $em,
     private EmbarquementManager $embarquements,
+    private \App\Service\Organisation\ChoixCampagne $campagnes,
+    private \App\Service\Production\GestionLotService $gestionLots,
     private \App\Service\Documents\OptimiseurDocuments $optimiseurDocuments,
 )
 {
 }
 
     #[Route('/api/getListOT', name: 'app_api_listOT')]
-    public function getListOT(ManagerRegistry $registry): Response
+    public function getListOT(ManagerRegistry $registry, Request $request): Response
     {
         $reponse = array();
-        $listeOT = $registry->getRepository(Dossier::class)->findBy([], ['id'=>'ASC']);
+        $listeOT = $this->listeCampagne($registry,Dossier::class,$request);
         foreach ($listeOT as $ot){
             // Recherche de docs
             $mes_docs = $ot->getDocsDossiers();
@@ -51,12 +53,12 @@ final class ServicesLogistique extends  AbstractController
             }
             $reponse[] = array(
                 'id_dossier'=>$ot->getId(),
-                'ot'=>$ot->getNumeroOt(),
+                'ot'=>$ot->getNumeroOt(), 'campagne_id'=>(string)($ot->getCampagne()?->getId()??''), 'campagne'=>$ot->getCampagne()?->getNom(), 'sous_campagne'=>$ot->getSousCampagne(),
                 'destination'=>$ot->getDestination() ? $ot->getDestination()->getDenomination() : "-",
                 'tonnage'=>$ot->getTonnage(),
                 'nb_doc'=>$i,
                 'nb_charges'=>$j,
-                'suivi'=>round($j/$i, 2) * 100,
+                'suivi'=>($i>0?round($j/$i, 2):0) * 100,
             );
         }
         rsort($reponse);
@@ -90,7 +92,7 @@ final class ServicesLogistique extends  AbstractController
         $reponse = array(
             'nb_doc'=>$i,
             'nb_charges'=>$j,
-            'suivi'=>round($j/$i, 2) * 100,
+            'suivi'=>($i>0?round($j/$i, 2):0) * 100,
             'data'=>$data
         );
         return new JsonResponse(json_encode($reponse));
@@ -233,7 +235,7 @@ final class ServicesLogistique extends  AbstractController
             $listeLots = $registry->getRepository(Lot::class)->findBy(['code_produit'=>$produit]);
             foreach ($listeLots as $lot){
                 $reponse[] = array(
-                    'numero_lot'=>$lot->getNumeroLot(),
+                    'numero_lot'=>$lot->getNumeroLot(), 'campagne_id'=>(string)($lot->getCampagne()?->getId()??''), 'campagne'=>$lot->getCampagne()?->getNom(), 'sous_campagne'=>$lot->getSousCampagne(),
                     'id_lot'=>$lot->getId(),
                     'pn_dispo'=>$lot->getPoidsNetDispo()
                 );
@@ -250,81 +252,33 @@ final class ServicesLogistique extends  AbstractController
         $lot= $registry->getRepository(Lot::class)->find($id_lot);
         if ($lot){
             $reponse[] = array(
-                'numero_lot'=>$lot->getNumeroLot(),
+                'numero_lot'=>$lot->getNumeroLot(), 'campagne_id'=>(string)($lot->getCampagne()?->getId()??''), 'campagne'=>$lot->getCampagne()?->getNom(), 'sous_campagne'=>$lot->getSousCampagne(),
                 'id_lot'=>$lot->getId(),
                 'pn_dispo'=>$lot->getPoidsNetDispo()
             );
         }
         return new JsonResponse(json_encode($reponse));
     }
-    #[Route('/api/addLot/{data}', name: 'app_api_add_lot')]
-    public function addLot(ManagerRegistry $registry,string $data): Response
-    {
+    #[Route('/api/addLot/{data}', name: 'app_api_add_lot', methods:['POST'])]
+    public function addLot(ManagerRegistry $registry, string $data, Request $request): Response {
+        if(!$this->getUser()) throw $this->createAccessDeniedException();
+        $autorise=false;foreach(['ROLE_ADMIN','ROLE_DG'] as $role) if($this->isGranted($role)) $autorise=true;
+        if(!$autorise || !$this->isCsrfTokenValid('lot_enregistrer',(string)$request->request->get('_token'))) return new JsonResponse(['code'=>0,'status'=>'error','msg'=>'Action non autorisée ou jeton invalide.'],403);
         try {
-            $reponse = array();
-            $arraydata = array();
-            $arraydata = json_decode($data);
-            if ($arraydata){
-                //proprio
-                $proprio = $registry->getRepository(Proprietaire::class)->find($arraydata->proprio);
-                $pdt = $registry->getRepository(Produit::class)->find($arraydata->pdt);
-                $magasin = $registry->getRepository(Magasin::class)->find($arraydata->proprio);
-                if ($arraydata->numero_lot &&
-                    $arraydata->date_prod &&
-                    $arraydata->pn_th &&
-                    $proprio &&
-                    $pdt &&
-                    $magasin
-                ){
-                    if ($arraydata->id_lot == 0){ // Nouveau lot
-                        $lot = new Lot();
-                        $lot->setCreatedAt(new \DateTimeImmutable());
-                        $lot->setCreatedBy($registry->getRepository(User::class)->find($this->getUser()));
-                        $lot->setScission(false);
-                        // Qualite par defaut selon la nature : feves -> Grade 1,
-                        // produits finis -> C (conforme).
-                        $libelleProduit = strtr(mb_strtoupper((string) $pdt->getLibelle()), ['È' => 'E', 'É' => 'E', 'Ê' => 'E', 'Ë' => 'E']);
-                        $lot->setQualite(str_contains($libelleProduit, 'FEVE') ? 'GRADE1' : 'C');
-                    } else {
-                        $lot = $registry->getRepository(Lot::class)->find($arraydata->id_lot);
-                        if (!$lot){
-                            $reponse = array('code'=>0, 'msg'=>'Le lot n\'existe pas', 'status'=>'error');
-                            return new JsonResponse(json_encode($reponse));
-                        }
-
-                    }
-                    // Recherche du numero Lot
-                    if ($registry->getRepository(Lot::class)->findOneBy(['numero_lot'=>strtoupper($arraydata->numero_lot)])){
-                        $reponse = array('code'=>2, 'msg'=>'Le lot existe déjà !', 'status'=>'doublon');
-                        return new JsonResponse(json_encode($reponse));
-                    }
-
-                    $lot->setNumeroLot(strtoupper($arraydata->numero_lot));
-                    /*$lot->setPoidsNet($arraydata->pn_reel ? $arraydata->pn_reel : 0);*/
-                    $lot->setPnTh($arraydata->pn_th);
-                    $lot->setPoidsNetDispo($arraydata->pn_th);
-                    $lot->setCodeMagasin($magasin);
-                    $lot->setDateProd(new \DateTime($arraydata->date_prod));
-                    $lot->setCodeProduit($pdt);
-                    $lot->setCodeProprio($proprio);
-                    $lot->setUpdatedAt(new \DateTimeImmutable());
-                    $lot->setUpdatedBy($registry->getRepository(User::class)->find($this->getUser()));
-
-
-                    $registry->getManager()->persist($lot);
-                    $registry->getManager()->flush();
-                    $reponse = array('code'=>1, 'msg'=>'Le lot N° ' . $lot->getNumeroLot() . ' a été enregistré avec succès', 'status'=>'success');
-                } else {
-                    $reponse = array('code'=>2, 'msg'=>'Merci de renseigner tous les champs', 'status'=>'error');
-                }
-            } else {
-                $reponse = array('code'=>0, 'msg'=>'Données incorrectes !', 'status'=>'error');
-            }
-            return new JsonResponse(json_encode($reponse));
-        } catch (\Throwable $throwable){
-            $reponse = array('code'=>0, 'msg'=>$throwable->getMessage(), 'status'=>'error');
-            return new JsonResponse(json_encode($reponse));
-        }
+            $d=json_decode($data,true,32,JSON_THROW_ON_ERROR);
+            if(!is_array($d)) throw new \InvalidArgumentException('Données incorrectes.');
+            $id=$d['id_lot']??null;$lot=null;
+            if($id && $id!=='0') { $lot=$registry->getRepository(Lot::class)->find($id);if(!$lot) throw new \InvalidArgumentException('Lot introuvable.'); }
+            $resultat=$this->gestionLots->enregistrer([
+                'numero_lot'=>$d['numero_lot']??'', 'date_prod'=>$d['date_prod']??'', 'pn_th'=>$d['pn_th']??'',
+                'nb_sacs'=>$d['nb_sacs']??'', 'pb_th'=>$d['pb_th']??'', 'qualite'=>$d['qualite']??'',
+                'proprietaire'=>$registry->getRepository(Proprietaire::class)->find($d['proprio']??''),
+                'produit'=>$registry->getRepository(Produit::class)->find($d['pdt']??''),
+                'magasin'=>!empty($d['magasin'])?$registry->getRepository(Magasin::class)->find($d['magasin']):null,
+                'campagne_id'=>$d['campagne_id']??null, 'sous_campagne'=>$d['sous_campagne']??'',
+            ],$lot,$this->getUser()->getUserIdentifier());
+            return new JsonResponse(json_encode(['code'=>$resultat['ok']?1:0,'status'=>$resultat['ok']?'success':'error','msg'=>$resultat['ok']?'Lot enregistré.':implode('; ',$resultat['erreurs'])]));
+        } catch(\Throwable $e) { return new JsonResponse(json_encode(['code'=>0,'status'=>'error','msg'=>$e->getMessage()]),400); }
     }
 
     #[Route('/api/getLotInfos/{id_lot}', name: 'getInfosLot')]
@@ -335,7 +289,7 @@ final class ServicesLogistique extends  AbstractController
         if($lot){
             $reponse = array(
                 'id_lot'=>$lot->getId(),
-                'numero_lot'=>$lot->getNumeroLot(),
+                'numero_lot'=>$lot->getNumeroLot(), 'campagne_id'=>(string)($lot->getCampagne()?->getId()??''), 'campagne'=>$lot->getCampagne()?->getNom(), 'sous_campagne'=>$lot->getSousCampagne(),
                 'date_prod'=>$lot->getDateProd() ? $lot->getDateProd()->format('Y-m-d') : "-",
                 'pn_th'=>$lot->getPnTh(),
                 'pn_reel'=>$lot->getPoidsNet()? $lot->getPoidsNet() : 0,
@@ -359,15 +313,15 @@ final class ServicesLogistique extends  AbstractController
     }
 
     #[Route('/api/getListLots', name: 'app_api_get_lots')]
-    public function getListLots(ManagerRegistry $registry): Response
+    public function getListLots(ManagerRegistry $registry, Request $request): Response
     {
         $reponse = array();
-        $listeLots = $registry->getRepository(Lot::class)->findBy([], ['id'=>'ASC']);
+        $listeLots = $this->listeCampagne($registry,Lot::class,$request);
         foreach ($listeLots as $lot){
             $reponse[] = array(
                 'updated_at'=>$lot->getUpdatedAt() ? $lot->getUpdatedAt()->format('d/m/Y H:i:s') : "-",
                 'id_lot'=>$lot->getId(),
-                'numero_lot'=>$lot->getNumeroLot(),
+                'numero_lot'=>$lot->getNumeroLot(), 'campagne_id'=>(string)($lot->getCampagne()?->getId()??''), 'campagne'=>$lot->getCampagne()?->getNom(), 'sous_campagne'=>$lot->getSousCampagne(),
                 'date_prod'=>$lot->getDateProd() ? $lot->getDateProd()->format('d/m/Y') : "-",
                 'pn_th'=>$lot->getPnTh(),
                 'pn_reel'=>$lot->getPoidsNet(),
@@ -724,4 +678,11 @@ final class ServicesLogistique extends  AbstractController
             }
         }
 
-    }}
+    }    private function listeCampagne(ManagerRegistry $registry, string $classe, Request $request): array {
+        if(!$this->getUser()) throw $this->createAccessDeniedException();
+        $qb=$registry->getRepository($classe)->createQueryBuilder('x');
+        $this->campagnes->appliquer($qb,'x',$this->campagnes->filtre($request->query->get('campagne')));
+        $s=$request->query->get('sous_campagne','');if(in_array($s,['PRINCIPALE','INTERMEDIAIRE'],true)) $qb->andWhere('x.sousCampagne = :sous')->setParameter('sous',$s);
+        return $qb->orderBy('x.id','DESC')->getQuery()->getResult();
+    }
+}

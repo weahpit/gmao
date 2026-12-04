@@ -46,6 +46,7 @@ class Lots extends AbstractController
         private readonly LotDechargementRepository $liens,
         private readonly GestionLotService $gestion,
         private readonly NatureLot $nature,
+        private readonly \App\Service\Organisation\ChoixCampagne $campagnes,
     ) {
     }
 
@@ -101,13 +102,13 @@ class Lots extends AbstractController
         if (!$this->peutModifier()) {
             $this->addFlash('danger', 'Votre profil ne permet pas de modifier les lots de production.');
 
-            return $this->redirectToRoute('production_lot');
+            return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
         }
 
         if (!$this->isCsrfTokenValid('lot_selection', (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Session expirée : rechargez la page puis recommencez.');
 
-            return $this->redirectToRoute('production_lot');
+            return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
         }
 
         $action = (string) $request->request->get('action', 'nc');
@@ -116,13 +117,13 @@ class Lots extends AbstractController
         if ($ids === []) {
             $this->addFlash('warning', 'Aucun lot sélectionné.');
 
-            return $this->redirectToRoute('production_lot');
+            return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
         }
 
         if ($action === 'supprimer' && !$this->isGranted('ROLE_ADMIN')) {
             $this->addFlash('danger', 'Seul un administrateur peut supprimer des lots.');
 
-            return $this->redirectToRoute('production_lot');
+            return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
         }
 
         $traites = 0;
@@ -170,7 +171,7 @@ class Lots extends AbstractController
             $this->addFlash($traites > 0 ? 'success' : 'warning', sprintf('%d lot(s) déclaré(s) non conforme(s). %d ignoré(s) : déjà non conforme(s), déjà rattaché(s), ou lot de fèves (qualité par grade).', $traites, $ignores));
         }
 
-        return $this->redirectToRoute('production_lot');
+        return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
     }
 
     #[Route('/Scission', name: 'production_lot_scission', methods: ['POST'])]
@@ -265,6 +266,8 @@ class Lots extends AbstractController
         }
 
         $filtres = [
+            'campagne'=>$this->campagnes->filtre($brut['campagne']??null),
+            'sous_campagne'=>in_array($brut['sous_campagne']??'',['PRINCIPALE','INTERMEDIAIRE'],true)?$brut['sous_campagne']:'',
             'q' => trim((string) ($brut['q'] ?? '')),
             'proprietaire' => $this->proprietaire($brut['proprietaire'] ?? null),
             'produit' => $this->produit($brut['produit'] ?? null),
@@ -286,6 +289,7 @@ class Lots extends AbstractController
 
         // Filtres a conserver dans les liens (modifier, pagination).
         $lienFiltres = array_filter([
+            'campagne'=>$filtres['campagne'], 'sous_campagne'=>$filtres['sous_campagne'],
             'q' => $filtres['q'],
             'proprietaire' => $filtres['proprietaire'] ? (string) $filtres['proprietaire']->getId() : null,
             'produit' => $filtres['produit'] ? (string) $filtres['produit']->getId() : null,
@@ -313,6 +317,7 @@ class Lots extends AbstractController
 
         return $this->render('logistique/lots/index.html.twig', [
             'lots' => $resultats,
+            'campagnes'=>$this->campagnes->catalogue(), 'campagneCourante'=>$this->campagnes->enCours(),
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
@@ -350,6 +355,8 @@ class Lots extends AbstractController
     {
         if (array_key_exists('numero_lot', $parametres)) {
             return [
+                'campagne_id'=>(string)($parametres['campagne_id']??$lot?->getCampagne()?->getId()??$this->campagnes->enCours()?->getId()??''),
+                'sous_campagne'=>(string)($parametres['sous_campagne']??''),
                 'numero_lot' => (string) ($parametres['numero_lot'] ?? ''),
                 'proprietaire' => $this->identifiant($parametres['proprietaire'] ?? null),
                 'produit' => $this->identifiant($parametres['produit'] ?? null),
@@ -364,6 +371,7 @@ class Lots extends AbstractController
 
         if (!$lot instanceof Lot) {
             return [
+                'campagne_id'=>(string)($this->campagnes->enCours()?->getId()??''), 'sous_campagne'=>'',
                 'numero_lot' => '',
                 'proprietaire' => '',
                 'produit' => '',
@@ -377,6 +385,7 @@ class Lots extends AbstractController
         }
 
         return [
+            'campagne_id'=>(string)($lot->getCampagne()?->getId()??''), 'sous_campagne'=>$lot->getSousCampagne()??'',
             'numero_lot' => (string) $lot->getNumeroLot(),
             'proprietaire' => (string) $lot->getCodeProprio()?->getId(),
             'produit' => (string) $lot->getCodeProduit()?->getId(),
@@ -399,6 +408,7 @@ class Lots extends AbstractController
     private function retour(array $donnees): array
     {
         $retour = [
+            'campagne'=>$this->campagnes->filtre($donnees['filtre_campagne']??null), 'sous_campagne'=>$donnees['filtre_sous_campagne']??'',
             'q' => trim((string) ($donnees['filtre_q'] ?? '')),
             'situation' => (string) ($donnees['filtre_situation'] ?? 'tous'),
         ];
@@ -426,6 +436,7 @@ class Lots extends AbstractController
     private function filtresDepuis(array $donnees): array
     {
         return [
+            'campagne'=>$donnees['filtre_campagne']??null, 'sous_campagne'=>$donnees['filtre_sous_campagne']??'',
             'q' => (string) ($donnees['filtre_q'] ?? ''),
             'proprietaire' => $donnees['filtre_proprietaire'] ?? null,
             'produit' => $donnees['filtre_produit'] ?? null,

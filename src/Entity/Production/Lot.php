@@ -16,6 +16,16 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity(repositoryClass: LotRepository::class)]
 class Lot
 {
+    #[ORM\ManyToOne(targetEntity: \App\Entity\Organisation\Campagne::class)]
+    #[ORM\JoinColumn(name: 'campagne_id', nullable: true, onDelete: 'RESTRICT')]
+    private ?\App\Entity\Organisation\Campagne $campagne = null;
+    #[ORM\Column(name: 'sous_campagne', length: 20, nullable: true)]
+    private ?string $sousCampagne = null;
+    public function getCampagne(): ?\App\Entity\Organisation\Campagne { return $this->campagne; }
+    public function setCampagne(?\App\Entity\Organisation\Campagne $v): static { $this->campagne=$v; return $this; }
+    public function getSousCampagne(): ?string { return $this->sousCampagne; }
+    public function setSousCampagne(?string $v): static { $this->sousCampagne=$v; return $this; }
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

@@ -1,0 +1,14 @@
+  /* Timeline de suivi */
+  .da-tl{list-style:none;margin:0;padding:0;position:relative;}
+  .da-tl:before{content:'';position:absolute;left:13px;top:6px;bottom:6px;width:2px;background:var(--da-line, #f7f7f9);}
+  .da-tl li{position:relative;padding:0 0 18px 42px;}
+  .da-tl li .dot{position:absolute;left:5px;top:2px;width:18px;height:18px;border-radius:50%;
+    background:var(--da-primary, #5b8cc4);box-shadow:0 0 0 4px var(--da-cream, #f6f9fc);}
+  .da-tl li .tl-t{font-weight:800;color:var(--da-ink, #33506e);}
+  .da-tl li .tl-d{font-size:.8rem;color:var(--da-ink-soft, #6b82a0);}
+  .da-tl li .tl-n{font-size:.88rem;margin-top:2px;}
+
+.lot-history { min-width:260px; max-width:100%; box-sizing:border-box; padding:18px 20px; white-space:normal; background:#fff; border:1px solid #f7f7f9; border-radius:14px; color:#33506e; box-shadow:0 4px 16px rgba(138,95,69,.07); font-family:system-ui,Segoe UI,Roboto,sans-serif; }
+.lot-history h3 { margin:0 0 14px; font-size:1.06rem; color:#33506e; font-weight:800; }
+.lot-history .tl-n { overflow-wrap:anywhere; }
+.lot-history .lot-history-context { font-size:.84rem; margin-bottom:16px; }

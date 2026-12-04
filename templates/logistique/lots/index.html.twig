@@ -19,6 +19,8 @@
 {% block body %}
 <div class="dc-wrap py-3">
 
+    {% if is_granted('ROLE_ADMIN') %}<p><a class="dc-btn" href="{{ path('campagnes_index') }}">Administrer les campagnes partagées</a></p>{% endif %}
+    {% if not campagneCourante %}<p role="alert">Aucune campagne en cours définie. Sélectionnez une campagne ou consultez l’historique non affecté.</p>{% endif %}
     <header class="dc-header">
         <div class="dc-header-top">
             <div>
@@ -99,6 +101,7 @@
         </div>
         <div class="dc-card-body">
             <form method="get" action="{{ path('production_lot') }}" class="dc-form-grid">
+                {% include 'campagnes/_filtres.html.twig' with {prefixe:'production'} %}
                 <div class="dc-field span-2">
                     <label class="dc-label" for="f-q">Recherche libre</label>
                     <input id="f-q" name="q" type="search" value="{{ filtres.q }}" class="dc-input" placeholder="Ex. 26A-012, SOCIETE, grade 1…">
@@ -147,7 +150,7 @@
                     </select>
                 </div>
                 <div class="dc-form-actions">
-                    <a href="{{ path('production_lot') }}" class="dc-btn dc-btn-ghost">Tout afficher</a>
+                    <a href="{{ path('production_lot') }}" class="dc-btn dc-btn-ghost">Campagne en cours</a>
                     <button type="submit" class="dc-btn dc-btn-primary">Rechercher</button>
                 </div>
             </form>
@@ -178,6 +181,7 @@
                             {% if peutModifier %}
     <form method="post" action="{{ path('production_lot_selection') }}" id="lot-selection-form" class="lot-bulk dc-no-print">
         <input type="hidden" name="_token" value="{{ csrf_token('lot_selection') }}">
+        <input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
         <span class="lot-bulk-info"><strong id="lot-check-count">0</strong> lot(s) sélectionné(s)</span>
         <button type="submit" name="action" value="nc" class="dc-btn dc-btn-ghost">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
@@ -218,7 +222,7 @@
                                             {% endif %}
                                         </td>
                                         <td>
-                                            <span class="lot-num">{{ lot.numeroLot }}</span>
+                                            <span class="lot-num">{{ lot.numeroLot }}</span><span class="lot-sous">{{ lot.campagne ? lot.campagne.nom : 'Non affectée' }}{% if lot.sousCampagne %} · {{ lot.sousCampagne == 'PRINCIPALE' ? 'Principale' : 'Intermédiaire' }}{% endif %}</span>
                                             <details class="mt-2"><summary aria-label="Historique du lot {{ lot.numeroLot }}">(+) Historique</summary>
                                                 {% include 'logistique/lots/_historique.html.twig' with {lot: lot, evenements: historiques[cleLot]|default([])} only %}
                                             </details>
@@ -341,6 +345,7 @@
                     <form method="post" action="{{ path('production_lot_enregistrer') }}" id="form-lot">
                         <input type="hidden" name="_token" value="{{ csrf_token('lot_enregistrer') }}">
                         <input type="hidden" name="lot_id" value="{{ lotEdition ? lotEdition.id : '' }}">
+                        <input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
                         <input type="hidden" name="filtre_q" value="{{ filtres.q }}">
                         <input type="hidden" name="filtre_situation" value="{{ filtres.situation }}">
                         <input type="hidden" name="filtre_page" value="{{ page }}">
@@ -349,6 +354,7 @@
                         {% if filtres.magasin %}<input type="hidden" name="filtre_magasin" value="{{ filtres.magasin.id }}">{% endif %}
 
                         <div class="dc-form-grid">
+                            {% include 'campagnes/_selection.html.twig' with {selection:valeurs.campagne_id,sous:valeurs.sous_campagne,historique:lotEdition is not null,prefixe:'lot',automatique:'Selon la date de production'} %}
                             <div class="dc-field span-2">
                                 <label class="dc-label" for="numero_lot">N° de lot <span class="lot-obligatoire">*</span></label>
                                 <input id="numero_lot" name="numero_lot" type="text" maxlength="20" required
@@ -452,7 +458,8 @@
                               data-confirm="Supprimer définitivement le lot {{ lotEdition.numeroLot }} ?">
                             <input type="hidden" name="_token" value="{{ csrf_token('lot_supprimer') }}">
                             <input type="hidden" name="lot_id" value="{{ lotEdition.id }}">
-                            <input type="hidden" name="filtre_q" value="{{ filtres.q }}">
+                            <input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
+                        <input type="hidden" name="filtre_q" value="{{ filtres.q }}">
                             <input type="hidden" name="filtre_situation" value="{{ filtres.situation }}">
                             <input type="hidden" name="filtre_page" value="{{ page }}">
                             <button type="submit" class="dc-btn dc-btn-danger-ghost w-100">Supprimer ce lot</button>
@@ -476,7 +483,8 @@
             <div class="modal-body">
                 <input type="hidden" name="_token" value="{{ csrf_token('lot_scission') }}">
                 <input type="hidden" name="lot_id" id="scission-lot-id" value="">
-                <input type="hidden" name="filtre_q" value="{{ filtres.q }}">
+                <input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
+                        <input type="hidden" name="filtre_q" value="{{ filtres.q }}">
                 <input type="hidden" name="filtre_situation" value="{{ filtres.situation }}">
                 <input type="hidden" name="filtre_page" value="{{ page }}">
                 {% if filtres.proprietaire %}<input type="hidden" name="filtre_proprietaire" value="{{ filtres.proprietaire.id }}">{% endif %}

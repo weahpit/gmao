@@ -1,0 +1,8 @@
+<div class="{{ classe|default('dc-field') }}">
+<label class="dc-label form-label" for="{{ prefixe|default('cp') }}-campagne">Campagne</label>
+<select class="dc-input form-select" id="{{ prefixe|default('cp') }}-campagne" name="campagne_id" {{ historique|default(false) ? '' : 'required' }}>
+<option value="">{{ historique|default(false) ? 'Non affectée (historique)' : 'Sélectionner une campagne' }}</option>
+{% for c in campagnes %}<option value="{{ c.id }}" {{ selection == (c.id ~ '') ? 'selected' : '' }}>{{ c.nom }} · {{ c.debut|date('d/m/Y') }} au {{ c.fin|date('d/m/Y') }}{{ c.enCours ? ' — En cours' : '' }}</option>{% endfor %}
+</select></div>
+<div class="{{ classe|default('dc-field') }}"><label class="dc-label form-label" for="{{ prefixe|default('cp') }}-sous">Sous-campagne</label>
+<select class="dc-input form-select" id="{{ prefixe|default('cp') }}-sous" name="sous_campagne"><option value="">{{ automatique|default('Selon la date / non renseignée') }}</option><option value="PRINCIPALE" {{ sous == 'PRINCIPALE' ? 'selected' : '' }}>Principale</option><option value="INTERMEDIAIRE" {{ sous == 'INTERMEDIAIRE' ? 'selected' : '' }}>Intermédiaire</option></select></div>

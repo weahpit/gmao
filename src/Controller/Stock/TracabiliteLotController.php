@@ -56,6 +56,7 @@ class TracabiliteLotController extends AbstractController
         private readonly OrdreUsinageRepository $ordres,
         private readonly EntityManagerInterface $em,
         private readonly LoggerInterface $logger,
+        private readonly \App\Service\Organisation\ChoixCampagne $campagnes,
         private readonly NatureLot $nature,
     ) {
     }
@@ -64,6 +65,7 @@ class TracabiliteLotController extends AbstractController
     #[Route('/Lots', name: 'stock_tracabilite_lots', methods: ['GET'])]
     public function lots(Request $request): Response
     {
+        $filtresCampagne=['campagne'=>$this->campagnes->filtre($request->query->get('campagne')), 'sous_campagne'=>$request->query->get('sous_campagne','')];
         $terme = trim((string) $request->query->get('q', ''));
         $statut = (string) $request->query->get('statut', 'tous');
         $page = max(1, (int) $request->query->get('page', 1));
@@ -81,6 +83,8 @@ class TracabiliteLotController extends AbstractController
         }
         $qb->andWhere('(' . implode(' OR ', $conditionsFeve) . ')');
 
+        $this->campagnes->appliquer($qb,'l',$filtresCampagne['campagne']);
+        if(in_array($filtresCampagne['sous_campagne'],['PRINCIPALE','INTERMEDIAIRE'],true)) $qb->andWhere('l.sousCampagne = :sous')->setParameter('sous',$filtresCampagne['sous_campagne']);
         if ($terme !== '') {
             $qb->andWhere('UPPER(l.numero_lot) LIKE :terme OR UPPER(l.qualite) LIKE :terme')
                ->setParameter('terme', '%' . mb_strtoupper($terme) . '%');
@@ -118,7 +122,7 @@ class TracabiliteLotController extends AbstractController
         $dejaRattaches = $this->liens->compterParDechargement();
         $camions = [];
         $qbCamions = $this->dechargements->createQueryBuilder('d')
-            ->andWhere('d.refoule = false')
+            ->andWhere('d.refoule = false')->andWhere('d.statut = :accepte')->setParameter('accepte','ACCEPTE')
             ->orderBy('d.dateDechargement', 'DESC')
             ->addOrderBy('d.dateBon', 'DESC')
             ->setMaxResults(self::CAMIONS_MAX);
@@ -153,6 +157,7 @@ class TracabiliteLotController extends AbstractController
         }
 
         return $this->render('stock/tracabilite_lots.html.twig', [
+            'campagnes'=>$this->campagnes->catalogue(), 'filtres'=>$filtresCampagne,
             'lignes'      => $lignes,
             'total'       => $total,
             'page'        => $page,
@@ -221,7 +226,7 @@ class TracabiliteLotController extends AbstractController
             }
             /** @var DechargementCacao|null $camion */
             $camion = $this->dechargements->find(Uuid::fromString((string) $idCamion));
-            if ($camion !== null && $camion->isRefoule()) {
+            if ($camion !== null && !$camion->isEligibleUsinage()) {
                 $this->addFlash('danger','Le camion '.$camion->getCode().' est refoulé : retirez ce statut avant de le rattacher à un ordre.');
                 return $retour;
             }

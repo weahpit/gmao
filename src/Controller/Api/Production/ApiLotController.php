@@ -20,10 +20,11 @@ final class ApiLotController extends AbstractController
     public function __construct(
         private EntityManagerInterface $em,
         private GestionLotService $gestion,
+        private \App\Service\Organisation\ChoixCampagne $campagnes,
     ){}
 
     #[Route('api/getAllLots', name: 'app_api_get_lot')]
-    public function index(): Response
+    public function index(Request $request): Response
         {
             if (!$this->getUser()){return $this->redirectToRoute("app_login");}
             $reponse = array();
@@ -31,11 +32,11 @@ final class ApiLotController extends AbstractController
             if ($this->isGranted("ROLE_USER")){
                 try{
                     // Liste des Natures d'équipements
-                    $lots = $this->em->getRepository(Lot::class)->findBy([], ['numero_lot'=>'ASC']);
+                    $lots = $this->listeCampagne($request);
                     foreach ($lots as $lot){
                         $data[] = array(
                             'id'=>$lot->getId(),
-                            'numero_lot'=>$lot->getNumeroLot(),
+                            'numero_lot'=>$lot->getNumeroLot(), 'campagne_id'=>(string)($lot->getCampagne()?->getId()??''), 'campagne'=>$lot->getCampagne()?->getNom(), 'sous_campagne'=>$lot->getSousCampagne(),
                             'proprio'=>$lot->getCodeProprio()?$lot->getCodeProprio()->getDenomination() : "" ,
                             'produit'=>$lot->getCodeProduit() ? $lot->getCodeProduit()->getLibelle() : "",
                             'date_production'=>$lot->getDateProd() ? $lot->getDateProd()->format('d/m/Y') : "",
@@ -61,7 +62,7 @@ final class ApiLotController extends AbstractController
         }
 
     #[Route('api/getAllLotsByTypeProduits/{type_produit}', name: 'getAllLotsByTypeProduits')]
-    public function getAllLotsByTypeProduits($type_produit): Response
+    public function getAllLotsByTypeProduits($type_produit, Request $request): Response
     {
         if (!$this->getUser()){return $this->redirectToRoute("app_login");}
         $reponse = array();
@@ -71,11 +72,11 @@ final class ApiLotController extends AbstractController
                 // Liste des Natures d'équipements
                 $typeProduit = $this->em->getRepository(Produit::class)->find($type_produit);
                 if ($typeProduit){
-                    $lots = $this->em->getRepository(Lot::class)->findBy(['code_produit'=>$typeProduit], ['numero_lot'=>'ASC']);
+                    $lots = $this->listeCampagne($request,$typeProduit);
                     foreach ($lots as $lot){
                         $data[] = array(
                             'id'=>$lot->getId(),
-                            'numero_lot'=>$lot->getNumeroLot(),
+                            'numero_lot'=>$lot->getNumeroLot(), 'campagne_id'=>(string)($lot->getCampagne()?->getId()??''), 'campagne'=>$lot->getCampagne()?->getNom(), 'sous_campagne'=>$lot->getSousCampagne(),
                             'proprio'=>$lot->getCodeProprio()?$lot->getCodeProprio()->getDenomination() : "" ,
                             'produit'=>$lot->getCodeProduit() ? $lot->getCodeProduit()->getLibelle() : "",
                             'date_production'=>$lot->getDateProd() ? $lot->getDateProd()->format('d/m/Y') : "",
@@ -118,7 +119,7 @@ final class ApiLotController extends AbstractController
                     'code'=>'success',
                     'msg'=>'Success',
                     'id'=>$lot->getId(),
-                    'numero_lot'=>$lot->getNumeroLot(),
+                    'numero_lot'=>$lot->getNumeroLot(), 'campagne_id'=>(string)($lot->getCampagne()?->getId()??''), 'campagne'=>$lot->getCampagne()?->getNom(), 'sous_campagne'=>$lot->getSousCampagne(),
                     'proprio'=>$lot->getCodeProprio()?$lot->getCodeProprio()->getId() : "" ,
                     'produit'=>$lot->getCodeProduit() ? $lot->getCodeProduit()->getId() : "",
                     'date_production'=>$lot->getDateProd() ? $lot->getDateProd()->format('Y-m-d') : "",
@@ -182,6 +183,7 @@ final class ApiLotController extends AbstractController
                     // Toute la validation (doublon de numero, poids, qualite) et
                     // l'ecriture passent par le service partage avec l'ecran web.
                     $resultat = $this->gestion->enregistrer([
+                        'campagne_id'=>$request->request->get('campagne_id'), 'sous_campagne'=>$request->request->get('sous_campagne',''),
                         'numero_lot' => $numero_lot,
                         'proprietaire' => $proprio,
                         'produit' => $produit,
@@ -297,5 +299,12 @@ final class ApiLotController extends AbstractController
         }
         $id = method_exists($u, '__toString') ? (string) $u : '';
         return '' !== $id ? $id : 'systeme';
+    }
+    private function listeCampagne(Request $request, ?Produit $produit=null): array {
+        $qb=$this->em->getRepository(Lot::class)->createQueryBuilder('l')->leftJoin('l.campagne','cp')->addSelect('cp');
+        $this->campagnes->appliquer($qb,'l',$this->campagnes->filtre($request->query->get('campagne')));
+        if($produit) $qb->andWhere('l.code_produit = :produit')->setParameter('produit',$produit);
+        $s=$request->query->get('sous_campagne','');if(in_array($s,['PRINCIPALE','INTERMEDIAIRE'],true)) $qb->andWhere('l.sousCampagne = :sous')->setParameter('sous',$s);
+        return $qb->orderBy('l.numero_lot','ASC')->getQuery()->getResult();
     }
 }

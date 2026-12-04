@@ -12,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class EnregistrerEmbarquement
 {
-    public function __construct(private EntityManagerInterface $em, private ReglesCvs $cvs, private DocumentsExport $documents) {}
+    public function __construct(private EntityManagerInterface $em, private ReglesCvs $cvs, private DocumentsExport $documents, private \App\Service\Organisation\ChoixCampagne $campagnes) {}
 
     /** Creation/edition atomique : stock, TC, formules, dossier et liste de documents. */
     public function enregistrer(array $donnees, array $conteneurs, array $formules, string $auteur, ?Dossier $dossier = null): Dossier
@@ -49,10 +49,13 @@ final class EnregistrerEmbarquement
         return $this->em->wrapInTransaction(function () use ($donnees, $conteneurs, $formules, $auteur, $dossier): Dossier {
             if ($dossier) {
                 $this->em->refresh($dossier, LockMode::PESSIMISTIC_WRITE);
-                if ($dossier->isCloture()) throw new \InvalidArgumentException('Rouvrez le dossier avant de le modifier.');
+                if ($dossier->isCloture()) throw new \InvalidArgumentException('Dossier clôturé : demander à l’administrateur de le réouvrir avant modification.');
             }
             $creation = $dossier === null;
             $dossier ??= new Dossier();
+            $campagne=$this->campagnes->affectation($donnees,$dossier->getCampagne(),$creation);
+            $sous=$this->campagnes->sousCampagne($donnees,$campagne,null,$campagne===$dossier->getCampagne()?$dossier->getSousCampagne():null);
+            $dossier->setCampagne($campagne)->setSousCampagne($sous);
             $numero = mb_strtoupper(trim((string) ($donnees['numero_ot'] ?? '')));
             if ($numero === '' || mb_strlen($numero) > 20) throw new \InvalidArgumentException('Numero OT obligatoire (20 caracteres maximum).');
             $existant = $this->em->getRepository(Dossier::class)->findOneBy(['numero_ot' => $numero]);
@@ -203,7 +206,8 @@ final class EnregistrerEmbarquement
             if (isset($donnees['_rapport_fichier'])) $suivi->setFichierRapport($donnees['_rapport_fichier'])->setNomRapport($donnees['_rapport_nom']);
             $this->em->persist($dossier); $this->em->persist($suivi);
             $this->em->flush();
-            $this->documents->initialiser($dossier);
+            // Une modification ne doit pas recréer les exigences retirées, même si la liste est vide.
+            if ($creation) $this->documents->initialiser($dossier);
             $this->em->flush();
             return $dossier;
         });

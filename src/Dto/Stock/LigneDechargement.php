@@ -26,6 +26,8 @@ final class LigneDechargement
     public ?string $observation = null;
     public ?float $pnp = null;
     public ?string $traitant = null;
+    public ?int $nbSacsAcceptes = null;
+    public ?string $ticketPesee = null;
     public ?string $categorie = null;
 
     public ?float $ecart = null;
@@ -62,6 +64,8 @@ final class LigneDechargement
             'statut'            => $this->statut,
             'date_dechargement' => $this->dateDechargement,
             'observation'       => $this->observation,
+            'nb_sacs_acceptes' => $this->nbSacsAcceptes,
+            'ticket_pesee' => $this->ticketPesee,
             'pnp'               => $this->pnp,
             'traitant'          => $this->traitant,
             'categorie'         => $this->categorie,

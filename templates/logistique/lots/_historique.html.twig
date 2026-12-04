@@ -1,18 +1,24 @@
-<div class="p-2" style="min-width:260px;white-space:normal">
-<strong>Situation et traçabilité</strong>
-<p>Créé le {{ lot.createdAt|date('d/m/Y H:i') }} par {{ lot.createdBy }}.<br>Qualité actuelle : {{ lot.qualite|default('Non renseignée') }}.<br>Origine déclarée : {{ lot.origine|default('Non renseignée') }}.</p>
+<link rel="stylesheet" href="{{ asset('css/citrac/timeline-traitement.css') }}?v=74">
+<div class="lot-history">
+<h3>Historique du traitement</h3>
+<div class="lot-history-context"><p>Créé le {{ lot.createdAt|date('d/m/Y H:i') }} par {{ lot.createdBy }}.<br>Qualité actuelle : {{ lot.qualite|default('Non renseignée') }}.<br>Origine déclarée : {{ lot.origine|default('Non renseignée') }}.</p>
 {% if lot.scissionParent %}<p>Scission du lot {{ lot.scissionParent.numeroLot }}.</p>{% elseif lot.scission %}<p>Lot scindé : lien parent antérieur non enregistré.</p>{% endif %}
 <p>Lots issus de scission : {% for enfant in lot.scissionEnfants %}{{ enfant.numeroLot }} ({{ enfant.qualite }}){% if not loop.last %}, {% endif %}{% else %}Aucun lien enregistré{% endfor %}.</p>
 <p>Composition : {% for origine in lot.lotsOrigine %}{{ origine.numeroLot }}{% if not loop.last %}, {% endif %}{% else %}Aucune{% endfor %}.</p>
 <p>OT liés : {% for dossier in lot.codeDossier %}{{ dossier.numeroOt }}{% if dossier.dateOt %} ({{ dossier.dateOt|date('d/m/Y') }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}Aucun{% endfor %}.</p>
-<strong>Journal depuis V70 — historique descendant</strong>
-<ol>{% for e in evenements %}<li>{{ e.cree_le|date('d/m/Y H:i:s') }} — {{ e.action }}
-{% if e.action in ['CREATION','MODIFICATION','INITIALISATION'] %}
-{% set a=e.apres %}{% set b=e.avant %}
-{% for champ, libelle in {numero_lot:'Numéro',qualite:'Qualité',pn_th:'PN TH (kg)',poids_net_dispo:'PN disponible (kg)',nb_sacs:'Sacs',origine:'Origine',scission:'Scission',scission_parent_id:'Lot parent',code_magasin_id:'Magasin',code_produit_id:'Produit'} %}
-{% if a[champ]|default(null) != b[champ]|default(null) %}<div>{{ libelle }} : {{ b[champ]|default('—') }} → {{ a[champ]|default('—') }}</div>{% endif %}
+<p>Campagne : {{ lot.campagne ? lot.campagne.nom : 'Non affectée' }}{% if lot.sousCampagne %} · {{ lot.sousCampagne == 'PRINCIPALE' ? 'Principale' : 'Intermédiaire' }}{% endif %}.</p></div>
+<ul class="da-tl">
+{% for e in evenements %}
+{% set a=e.apres|default({}) %}{% set b=e.avant|default({}) %}
+<li><span class="dot"></span>
+<div class="tl-t">{{ {CREATION:'Création du lot',MODIFICATION:'Modification du lot',INITIALISATION:'État initial enregistré',SUPPRESSION:'Suppression du lot',OT_AJOUTE:'Association à un OT',OT_RETIRE:'Retrait d’un OT'}[e.action]|default(e.action) }}</div>
+<div class="tl-d">{{ e.cree_le|date('d/m/Y H:i:s') }}{% set auteur=a.updated_by|default(a.created_by|default(b.updated_by|default(b.created_by|default('')))) %}{% if auteur %} · {{ auteur }}{% endif %}</div>
+{% if e.action in ['CREATION','MODIFICATION','INITIALISATION','SUPPRESSION'] %}
+{% for champ,libelle in {numero_lot:'Numéro',qualite:'Qualité',date_prod:'Date de production',pb_th:'Poids brut théorique (kg)',code_proprio_id:'Propriétaire',pn_th:'PN TH (kg)',poids_net_dispo:'PN disponible (kg)',nb_sacs:'Sacs',origine:'Origine',scission:'Scission',scission_parent_id:'Lot parent',code_magasin_id:'Magasin',code_produit_id:'Produit',campagne_id:'Campagne (identifiant)',sous_campagne:'Sous-campagne'} %}
+{% if (a[champ] is defined ? a[champ] : null) != (b[champ] is defined ? b[champ] : null) %}<div class="tl-n">{{ libelle }} : {{ b[champ] is defined and b[champ] is not null ? (b[champ] is same as(false) ? 'Non' : (b[champ] is same as(true) ? 'Oui' : b[champ])) : '—' }} → {{ a[champ] is defined and a[champ] is not null ? (a[champ] is same as(false) ? 'Non' : (a[champ] is same as(true) ? 'Oui' : a[champ])) : '—' }}</div>{% endif %}
 {% endfor %}
-{% if a.updated_by|default(a.created_by|default('')) %}<small>Auteur : {{ a.updated_by|default(a.created_by|default('')) }}</small>{% endif %}
-{% else %}<div>OT : {{ e.apres.numero_ot|default(e.avant.numero_ot|default('Non renseigné')) }}</div>{% endif %}
-</li>{% else %}<li>Aucun événement enregistré.</li>{% endfor %}</ol>
-<small>Les anciennes modifications non journalisées ne peuvent pas être reconstituées. Les identifiants techniques sont conservés dans les changements de références.</small></div>
+{% else %}<div class="tl-n">OT : {{ a.numero_ot|default(b.numero_ot|default('Non renseigné')) }}</div>{% endif %}
+</li>
+{% else %}<li><span class="dot"></span><div class="tl-t">Aucun événement enregistré.</div></li>{% endfor %}
+</ul><small>Historique descendant. Les anciennes modifications non journalisées ne peuvent pas être reconstituées. Les identifiants techniques sont conservés dans les changements de références.</small>
+</div>

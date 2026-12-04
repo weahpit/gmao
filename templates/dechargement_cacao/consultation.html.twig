@@ -23,7 +23,7 @@
             <div>
                 <span class="dc-eyebrow">Gestion du stock · Cacao</span>
                 <h1>Déchargements cacao enregistrés</h1>
-                <p>Bons importés ou saisis manuellement, avec leur site de déchargement, leur statut refoulé et leurs poids.</p>
+                <p>Colonnes dans l’ordre du fichier CCC. Camions refoulés en rouge, annulés en bleu.</p>
             </div>
             <div class="dc-header-actions">
                 {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_dechargement_cacao_nouveau') }}" class="dc-chip solid">+ Nouveau déchargement</a>{% endif %}
@@ -83,17 +83,21 @@
                         <thead>
                             <tr>
                                 {% if is_granted('ROLE_ADMIN') %}<th>Sélection</th>{% endif %}
-                                <th>Code</th>
-                                <th>Date</th>
-                                <th>Coopérative</th>
-                                <th>Immat</th>
-                                <th>Transporteur</th>
-                                <th class="num">Sacs</th>
-                                <th class="num">PoidsNet</th>
-                                <th class="num">PNP</th>
-                                <th class="num">Écart</th>
-                                <th>Statut</th>
-                                <th>Déchargé le</th><th>Site de déchargement</th><th>Refoulé</th>
+<th>Code</th>
+<th>Date CCC</th>
+<th>Site</th>
+<th>Nature produit</th>
+<th>Coopérative</th>
+<th>Immat</th>
+<th>Transporteur</th>
+<th>Nb sacs déclarés</th>
+<th>PN déclaré</th>
+<th>Date déchar</th>
+<th>Nb sacs acceptés</th>
+<th>PNP</th>
+<th>Statut</th>
+<th>N° TICKET PESEE</th>
+<th>Traitant</th>
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <th class="num">Actions</th>
                                 {% endif %}
@@ -102,32 +106,25 @@
                         <tbody>
                         {% for d in items %}
                             {% set ecart = (d.pnp is not null and d.poidsNet is not null) ? (d.pnp - d.poidsNet) : null %}
-                            <tr class="{{ d.refoule ? 'dc-camion-refoule' : '' }}">
+                            <tr class="{{ d.statutNormalise == 'REFOULE' ? 'dc-camion-refoule' : (d.statutNormalise == 'ANNULE' ? 'dc-camion-annule' : '') }}">
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <td data-label="Sélection"><input type="checkbox" class="dc-selection" name="ids[]" value="{{ d.id }}" form="dc-suppression-masse" aria-label="Sélectionner le bon {{ d.code }}"></td>
                                 {% endif %}
-                                <td data-label="Code" class="code">
-                                    <a href="{{ path('stock_tracabilite_dechargement', {id: d.id}) }}" class="dc-code-link" title="Voir les lots fabriqués avec ce camion">{{ d.code }}</a>
-                                </td>
-                                <td data-label="Date">{{ d.dateBon ? d.dateBon|date('d/m/Y H:i') : '—' }}</td>
-                                <td data-label="Coopérative"><span class="trunc" title="{{ d.cooperative }}">{{ d.cooperative ?: '—' }}</span></td>
-                                <td data-label="Immat">{{ d.immatriculation ?: '—' }}</td>
-                                <td data-label="Transporteur"><span class="trunc" title="{{ d.transporteur }}">{{ d.transporteur ?: '—' }}</span></td>
-                                <td data-label="Sacs" class="num">{{ d.nbreSacs is not null ? d.nbreSacs|number_format(0, ',', ' ') : '—' }}</td>
-                                <td data-label="PoidsNet" class="num">{{ d.poidsNet is not null ? d.poidsNet|number_format(0, ',', ' ') : '—' }}</td>
-                                <td data-label="PNP" class="num">{{ d.pnp is not null ? d.pnp|number_format(0, ',', ' ') : '—' }}</td>
-                                <td data-label="Écart" class="num">
-                                    {% if ecart is not null and ecart|abs > 0.5 %}
-                                        <span class="dc-ecart {{ ecart > 0 ? 'pos' : 'neg' }}">{{ ecart > 0 ? '+' }}{{ ecart|number_format(0, ',', ' ') }}</span>
-                                    {% else %}<span style="color:#b5aa9d;">—</span>{% endif %}
-                                </td>
-                                <td data-label="Statut"><span style="font-size:.78rem;">{{ d.statut ?: '—' }}</span></td>
-                                <td data-label="Déchargé le">
-                                    {{ d.dateDechargement ? d.dateDechargement|date('d/m/Y') : '—' }}
-                                    {% if not d.dateDechargement %}<span class="dc-attr" title="Date de déchargement absente (bon importé avant l'obligation)">à compléter</span>{% endif %}
-                                </td>
-                                <td data-label="Site de déchargement">{{ d.siteDechargement|default('À compléter') }}</td>
-                                <td data-label="Refoulé"><span class="dc-badge {{ d.refoule ? 'rejete dc-refoule' : 'nouveau' }}">{{ d.refoule ? 'Oui' : 'Non' }}</span></td>
+<td data-label="Code">{{ d.code }}</td>
+<td data-label="Date CCC">{{ d.dateBon ? d.dateBon|date('d/m/Y') : '—' }}</td>
+<td data-label="Site">{{ d.siteDechargement ?: d.site ?: '—' }}</td>
+<td data-label="Nature produit">{{ d.nature ? d.nature.code ~ ' — ' ~ d.nature.libelle : d.produit ?: '—' }}</td>
+<td data-label="Coopérative">{{ d.cooperative ?: '—' }}</td>
+<td data-label="Immat">{{ d.immatriculation ?: '—' }}</td>
+<td data-label="Transporteur">{{ d.transporteur ?: '—' }}</td>
+<td data-label="Nb sacs déclarés">{{ d.nbreSacs is not null ? d.nbreSacs|number_format(0, ',', ' ') : '—' }}</td>
+<td data-label="PN déclaré">{{ d.poidsNet is not null ? d.poidsNet|number_format(0, ',', ' ') : '—' }}</td>
+<td data-label="Date déchar">{{ d.dateDechargement ? d.dateDechargement|date('d/m/Y') : '—' }}</td>
+<td data-label="Nb sacs acceptés">{{ d.nbSacsAcceptes is not null ? d.nbSacsAcceptes|number_format(0, ',', ' ') : '—' }}</td>
+<td data-label="PNP">{{ d.pnp is not null ? d.pnp|number_format(0, ',', ' ') : '—' }}</td>
+<td data-label="Statut">{{ d.statutNormalise ?: d.statut ?: 'À compléter' }}</td>
+<td data-label="N° TICKET PESEE">{{ d.ticketPesee ?: '—' }}</td>
+<td data-label="Traitant">{{ d.traitant ?: '—' }}</td>
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <td data-label="Actions" class="num">
                                         <div class="dc-row-actions">
@@ -141,7 +138,7 @@
                                 {% endif %}
                             </tr>
                         {% else %}
-                            <tr><td colspan="{{ is_granted('ROLE_ADMIN') ? 15 : 13 }}"><div class="dc-empty">
+                            <tr><td colspan="{{ is_granted('ROLE_ADMIN') ? 17 : 15 }}"><div class="dc-empty">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
                                 <div>Aucun déchargement enregistré pour le moment.</div>
                                 <a href="{{ path('app_dechargement_cacao_import') }}" class="dc-btn dc-btn-primary mt-3">Importer un fichier</a>

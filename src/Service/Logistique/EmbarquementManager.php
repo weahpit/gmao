@@ -30,6 +30,8 @@ class EmbarquementManager
     public function __construct(
         private readonly DossierRepository $dossiers,
         private readonly EntityManagerInterface $em,
+        private readonly \App\Service\Organisation\ChoixCampagne $campagnes,
+        private readonly \Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface $droits,
     ) {
     }
 
@@ -49,6 +51,8 @@ class EmbarquementManager
     public function normaliserFiltres(array $bruts): array
     {
         $filtres = [
+            'campagne'=>$this->campagnes->filtre($bruts['campagne']??null),
+            'sous_campagne'=>in_array($bruts['sous_campagne']??'',['PRINCIPALE','INTERMEDIAIRE'],true)?$bruts['sous_campagne']:'',
             'tri'    => in_array(($bruts['tri'] ?? ''), ['historique_desc','historique_asc'], true) ? $bruts['tri'] : 'historique_desc',
             'q'      => trim((string) ($bruts['q'] ?? '')),
             'statut' => (string) ($bruts['statut'] ?? ''),
@@ -137,6 +141,8 @@ class EmbarquementManager
      */
     private function appliquerFiltres($qb, array $filtres): void
     {
+        $this->campagnes->appliquer($qb,'d',$filtres['campagne']??$this->campagnes->filtre(null));
+        if(in_array($filtres['sous_campagne']??'',['PRINCIPALE','INTERMEDIAIRE'],true)) $qb->andWhere('d.sousCampagne = :sous')->setParameter('sous',$filtres['sous_campagne']);
         if ($filtres['q'] !== '') {
             $qb->andWhere('(LOWER(d.numero_ot) LIKE :q OR LOWER(cl.nom_client) LIKE :q OR LOWER(n.nom) LIKE :q'
                     . ' OR LOWER(de.denomination) LIKE :q OR LOWER(pr.denomination) LIKE :q OR LOWER(p.libelle) LIKE :q)')
@@ -172,12 +178,13 @@ class EmbarquementManager
      *
      * @return array{total:int, en_cours:int, clotures:int, a_planifier:int, ce_mois:int}
      */
-    public function statistiques(): array
+    public function statistiques(?array $filtres=null): array
     {
-        return $this->dossiers->compterParStatut(
-            new \DateTimeImmutable('first day of this month 00:00:00'),
-            new \DateTimeImmutable('last day of this month 23:59:59')
-        );
+        $qb=$this->dossiers->createQueryBuilder('d');
+        $this->campagnes->appliquer($qb,'d',$filtres['campagne']??$this->campagnes->filtre(null));
+        if(in_array($filtres['sous_campagne']??'',['PRINCIPALE','INTERMEDIAIRE'],true)) $qb->andWhere('d.sousCampagne = :sous')->setParameter('sous',$filtres['sous_campagne']);
+        $compter=static fn($q): int => (int)$q->select('COUNT(d.id)')->getQuery()->getSingleScalarResult();
+        return ['total'=>$compter(clone $qb), 'en_cours'=>$compter((clone $qb)->andWhere('d.cloture = false OR d.cloture IS NULL')), 'clotures'=>$compter((clone $qb)->andWhere('d.cloture = true')), 'a_planifier'=>$compter((clone $qb)->andWhere('d.date_embarquement IS NULL')), 'ce_mois'=>$compter((clone $qb)->andWhere('d.date_embarquement >= :mois AND d.date_embarquement < :suite')->setParameter('mois',new \DateTimeImmutable('first day of this month'))->setParameter('suite',new \DateTimeImmutable('first day of next month')))];
     }
 
     // -----------------------------------------------------------------
@@ -218,13 +225,13 @@ class EmbarquementManager
         $entites   = [];
         foreach ($references as $nom => $ref) {
             $valeur = $donnees[$ref['cle']] ?? null;
-            if ($valeur === null || $valeur === '' || (int) $valeur <= 0) {
+            if (!is_string($valeur) || !\Symfony\Component\Uid\Uuid::isValid($valeur)) {
                 $manquants[] = $ref['libelle'];
                 continue;
             }
-            $entite = $this->em->getRepository($ref['classe'])->find((int) $valeur);
+            $entite = $this->em->getRepository($ref['classe'])->find(\Symfony\Component\Uid\Uuid::fromString($valeur));
             if (!$entite) {
-                $manquants[] = $ref['libelle'] . ' (identifiant ' . (int) $valeur . ' introuvable)';
+                $manquants[] = $ref['libelle'] . ' (identifiant ' . $valeur . ' introuvable)';
                 continue;
             }
             $entites[$nom] = $entite;
@@ -250,7 +257,9 @@ class EmbarquementManager
             ];
         }
 
+        try { $campagne=$this->campagnes->affectation($donnees);$sous=$this->campagnes->sousCampagne($donnees,$campagne); } catch (\InvalidArgumentException $e) { return ['code'=>'MISSING_VALUES','msg'=>$e->getMessage()]; }
         $dossier = new Dossier();
+        $dossier->setCampagne($campagne)->setSousCampagne($sous);
         $dossier->setNumeroOt($numeroOt);
         $dossier->setClient($entites['client']);
         $dossier->setProprietaire($entites['proprietaire']);
@@ -280,19 +289,24 @@ class EmbarquementManager
      *
      * @return bool nouvel etat : true = cloture
      */
-    public function basculerCloture(Dossier $dossier, ?string $auteur = null): bool
+    public function basculerCloture(Dossier $dossier, ?string $auteur = null, ?bool $etatDemande = null): bool
     {
-        $cloture = !$dossier->isCloture();
-        $dossier->setCloture($cloture);
-        $dossier->setUpdatedAt(new \DateTimeImmutable());
-
-        if ($auteur !== null && trim($auteur) !== '') {
-            $dossier->setUpdatedBy(trim($auteur));
-        }
-
-        $this->em->flush();
-
-        return $cloture;
+        return $this->em->wrapInTransaction(function () use ($dossier, $auteur, $etatDemande): bool {
+            $this->em->refresh($dossier, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            $cloture = $etatDemande ?? !$dossier->isCloture();
+            // Protection métier, même pour un appel qui ne passe pas par le bouton.
+            if (!$cloture && !$this->droits->isGranted('ROLE_ADMIN')) {
+                throw new \Symfony\Component\Security\Core\Exception\AccessDeniedException('Seul l’administrateur peut réouvrir un dossier clôturé.');
+            }
+            if ($cloture && !$this->droits->isGranted('ROLE_ADMIN') && !$this->droits->isGranted('ROLE_DL') && !$this->droits->isGranted('ROLE_SHIPPING')) {
+                throw new \Symfony\Component\Security\Core\Exception\AccessDeniedException('Clôture réservée aux profils administrateur, DL et Shipping.');
+            }
+            if ($dossier->isCloture() === $cloture) return $cloture;
+            $dossier->setCloture($cloture)->setUpdatedAt(new \DateTimeImmutable());
+            if ($auteur !== null && trim($auteur) !== '') $dossier->setUpdatedBy(trim($auteur));
+            $this->em->flush();
+            return $cloture;
+        });
     }
 
     /** Liste des navires pour le filtre de la page. */

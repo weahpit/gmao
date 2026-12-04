@@ -34,6 +34,7 @@ final class GestionLotService
         private readonly LotDechargementRepository $liens,
         private readonly MagasinRepository $magasins,
         private readonly NatureLot $nature,
+        private readonly \App\Service\Organisation\ChoixCampagne $campagnes,
     ) {
     }
 
@@ -50,6 +51,13 @@ final class GestionLotService
         $lot ??= new Lot();
 
         $erreurs = [];
+        try {
+            $campagne=$this->campagnes->affectation($donnees,$lot->getCampagne(),$creation);
+            $dateCampagne=$this->date((string)($donnees['date_prod']??''));
+            $sous=$this->campagnes->sousCampagne($donnees,$campagne,$dateCampagne,$lot->getSousCampagne());
+            if($campagne && $dateCampagne && !$campagne->contient($dateCampagne)) $erreurs[]='La date de production est hors de la campagne sélectionnée.';
+            if($campagne && $dateCampagne && $sous && $campagne->sousCampagnePour($dateCampagne)!==$sous) $erreurs[]='La date de production est hors de la sous-campagne sélectionnée.';
+        } catch (\InvalidArgumentException $e) { $campagne=$lot->getCampagne();$sous=$lot->getSousCampagne();$erreurs[]=$e->getMessage(); }
         if (!$creation && !$lot->getCodeDossier()->isEmpty()) $erreurs[] = 'Lot deja rattache a un dossier d’embarquement : ses donnees de production doivent etre rapprochees avant toute modification.';
 
         $numero = mb_strtoupper(trim((string) ($donnees['numero_lot'] ?? '')));
@@ -145,6 +153,7 @@ final class GestionLotService
             return ['ok' => false, 'erreurs' => $erreurs, 'lot' => null, 'creation' => $creation];
         }
 
+        $lot->setCampagne($campagne)->setSousCampagne($sous);
         $lot->setNumeroLot($numero);
         if (null === $lot->getOrigine() || '' === (string) $lot->getOrigine()) {
             $lot->setOrigine($numero);
@@ -285,6 +294,7 @@ final class GestionLotService
 
         $lotNc = new Lot();
         $lotNc->setScissionParent($lot);
+        $lotNc->setCampagne($lot->getCampagne())->setSousCampagne($lot->getSousCampagne());
         $lotNc->setNumeroLot($numeroNc);
         $lotNc->setOrigine($lot->getOrigine() ?: $base);
         $lotNc->setScission(true);
@@ -359,9 +369,10 @@ final class GestionLotService
             return null;
         }
 
-        $date = \DateTime::createFromFormat('Y-m-d', $valeur);
+        if (str_contains($valeur,chr(0))) return null;
+        $date = \DateTime::createFromFormat('!Y-m-d', $valeur);
 
-        return $date instanceof \DateTime ? $date : null;
+        return $date instanceof \DateTime && $date->format('Y-m-d')===$valeur ? $date : null;
     }
 
     private function nombre(mixed $valeur): ?float

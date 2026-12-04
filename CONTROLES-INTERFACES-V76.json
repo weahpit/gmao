@@ -1,0 +1,14 @@
+{
+  "rendered_browser_scenarios": [
+    "dechargements",
+    "dechargement-edition",
+    "natures",
+    "migration-lws",
+    "migration-lws-finie",
+    "historique",
+    "historique",
+    "campagnes",
+    "import-ccc"
+  ],
+  "note": "Rendus Twig.js de recette, sans serveur Symfony ni base PostgreSQL."
+}
