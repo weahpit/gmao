@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "UE selector and independent field layout",
+    "historical undeclared state retained",
+    "list UE cells and column alignment",
+    "bulk form: missing data blocked, confirmation and two selected IDs submitted",
+    "read-only profile has no bulk action",
+    "existing select-all and counter preserved",
+    "cancelled bulk confirmation prevents submission",
+    "single deletion confirmation shows actual connaissement identifier"
+  ],
+  "engine": "Twig.js + Chromium",
+  "php_runtime_tested": false,
+  "postgresql_execution_tested": false
+}

@@ -183,6 +183,14 @@
         <input type="hidden" name="_token" value="{{ csrf_token('lot_selection') }}">
         <input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
         <span class="lot-bulk-info"><strong id="lot-check-count">0</strong> lot(s) sélectionné(s)</span>
+        <div class="lot-campagne-masse">
+            <label for="campagne-masse">Campagne cible</label><select id="campagne-masse" name="campagne_masse" class="dc-input"><option value="">Sélectionner une campagne</option>{% for c in campagnes %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</select>
+            <label for="sous-campagne-masse">Sous-campagne</label><select id="sous-campagne-masse" name="sous_campagne_masse" class="dc-input"><option value="">Automatique selon la date de production</option><option value="PRINCIPALE">Principale</option><option value="INTERMEDIAIRE">Intermédiaire</option></select>
+            <label class="lot-campagne-confirmation"><input type="checkbox" name="confirmer_campagne" value="oui"> Confirmer le changement de campagne</label>
+            <button type="submit" name="action" value="campagne" class="dc-btn dc-btn-primary">Mettre à jour les campagnes</button>
+            <small>La sélection concerne les lots cochés sur cette page. Les dates doivent appartenir à la campagne cible ; les lots liés à un dossier d’embarquement sont protégés. Les quantités et les liens camion ne changent pas.</small>
+        </div>
+
         <button type="submit" name="action" value="nc" class="dc-btn dc-btn-ghost">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
             Déclarer non conforme
@@ -193,12 +201,12 @@
                 Supprimer la sélection
             </button>
         {% endif %}
-        <small class="lot-bulk-note">Les lots rattachés à un camion ou à un dossier sont ignorés.</small>
+        <small class="lot-bulk-note">Suppression : les lots rattachés à un camion ou à un dossier sont ignorés.</small>
     </form>
 {% endif %}
 {% set situations = situation_lots(lots) %}
 {% set historiques = historique_lots(lots) %}
-<table class="dc-table dc-keep">
+<table class="dc-table dc-keep" data-pagination="off">
                                 <thead>
                                     <tr>
                                     <th class="lot-check"><input type="checkbox" id="lot-check-all" aria-label="Tout sélectionner"></th>
@@ -304,17 +312,7 @@
                     </div>
 
                     {% if pages > 1 %}
-                        <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 dc-no-print" aria-label="Pagination des lots">
-                            <span class="hint">Page {{ page }} sur {{ pages }}</span>
-                            <div class="d-flex gap-2">
-                                {% if page > 1 %}
-                                    <a class="dc-btn dc-btn-ghost" href="{{ path('production_lot', lienFiltres|merge({page: page - 1})) }}">Précédent</a>
-                                {% endif %}
-                                {% if page < pages %}
-                                    <a class="dc-btn dc-btn-ghost" href="{{ path('production_lot', lienFiltres|merge({page: page + 1})) }}">Suivant</a>
-                                {% endif %}
-                            </div>
-                        </nav>
+                        {% include 'components/_pagination.html.twig' with {pagination_route:'production_lot',pagination_params:lienFiltres} %}
                     {% endif %}
                 </div>
             </section>
@@ -509,6 +507,7 @@
 
 {% block javascripts %}
     {{ parent() }}
+<script src="{{ asset('js/citrac/campagnes-masse-v79.js') }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // ---- Proposition automatique des valeurs du produit (PN / PB / sacs) ----

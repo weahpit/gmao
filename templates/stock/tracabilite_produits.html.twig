@@ -169,7 +169,7 @@
                         <div class="dc-table-wrap">
                             <div class="dc-table-scroll">
                                 {% set situations = situation_lots(lignes) %}
-<table class="dc-table dc-keep">
+<table class="dc-table dc-keep" data-pagination="off">
                                     <thead>
                                         <tr>
                                             <th class="dc-check-cell"><span class="dc-subtle">Choix</span></th>
@@ -217,17 +217,7 @@
                         </div>
 
                         {% if pages > 1 %}
-                        <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 dc-no-print">
-                            <span class="hint">Page {{ page }} sur {{ pages }}</span>
-                            <div class="d-flex gap-2">
-                                {% if page > 1 %}
-                                    <a class="dc-btn dc-btn-ghost" href="{{ path('stock_tracabilite_produits', {campagne:filtres.campagne,sous_campagne:filtres.sous_campagne,page: page - 1, q: terme, statut: statut, fq: rechercheFeve}) }}">Précédent</a>
-                                {% endif %}
-                                {% if page < pages %}
-                                    <a class="dc-btn dc-btn-ghost" href="{{ path('stock_tracabilite_produits', {campagne:filtres.campagne,sous_campagne:filtres.sous_campagne,page: page + 1, q: terme, statut: statut, fq: rechercheFeve}) }}">Suivant</a>
-                                {% endif %}
-                            </div>
-                        </nav>
+                        {% include 'components/_pagination.html.twig' with {pagination_route:'stock_tracabilite_produits',pagination_params:{campagne:filtres.campagne,sous_campagne:filtres.sous_campagne,q:terme,statut:statut,fq:rechercheFeve}} %}
                         {% endif %}
                     </div>
                 </section>

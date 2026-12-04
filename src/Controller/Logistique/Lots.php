@@ -46,6 +46,8 @@ class Lots extends AbstractController
         private readonly LotDechargementRepository $liens,
         private readonly GestionLotService $gestion,
         private readonly NatureLot $nature,
+        private readonly \App\Service\Production\AffectationCampagnesMasse $campagnesMasse,
+        private readonly \Psr\Log\LoggerInterface $logger,
         private readonly \App\Service\Organisation\ChoixCampagne $campagnes,
     ) {
     }
@@ -125,6 +127,23 @@ class Lots extends AbstractController
 
             return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
         }
+
+        if ($action === 'campagne') {
+            try {
+                $resultat=$this->campagnesMasse->appliquer($request->request->all('ids'),$request->request->all());
+                $this->addFlash($resultat['modifies']>0?'success':'warning',sprintf('%d lot(s) mis à jour vers %s ; %d déjà à jour ; %d ignoré(s).',$resultat['modifies'],$resultat['campagne'],$resultat['inchanges'],count($resultat['ignores'])));
+                foreach (array_slice($resultat['ignores'],0,20) as $raison) $this->addFlash('warning',$raison);
+                if (count($resultat['ignores'])>20) $this->addFlash('warning','D’autres lots ont été ignorés ; restreignez la sélection pour consulter leurs motifs.');
+                $this->logger->notice('Campagnes de lots mises à jour en masse',['utilisateur'=>$this->utilisateur(),'ids'=>$ids,'resultat'=>$resultat]);
+            } catch (\InvalidArgumentException $e) { $this->addFlash('danger',$e->getMessage()); }
+            catch (\Throwable $e) {
+                $reference=bin2hex(random_bytes(6));
+                $this->logger->error('Mise à jour campagnes en masse échouée',['reference'=>$reference,'exception'=>$e]);
+                $this->addFlash('danger','Aucune mise à jour validée : erreur serveur. Référence '.$reference.'.');
+            }
+            return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
+        }
+        if (!in_array($action,['nc','supprimer'],true)) throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Action de sélection inconnue.');
 
         $traites = 0;
         $ignores = 0;

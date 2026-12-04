@@ -120,3 +120,9 @@
         text-align: center;
     }
 }
+
+/* V78 : une seule ligne de commandes, sans boutons séparés. */
+.table-pagination{justify-content:center}
+a.table-pagination__bouton{text-decoration:none}
+.table-pagination__bouton.is-disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.table-pagination{padding:.5rem}.table-pagination__pages{justify-content:center}}

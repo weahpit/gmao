@@ -39,7 +39,7 @@ use Symfony\Component\Uid\Uuid;
  *
  * Correctif v2 : les colonnes sont identifiees par leur libelle et non plus par
  * une lettre fixe. Un fichier dont "Cooperative" est en colonne P est lu
- * correctement (plus de faux "Code du bon manquant").
+ * correctement (plus de faux "Code du connaissement manquant").
  */
 #[Route('/Stock')]
 #[IsGranted('ROLE_USER')]
@@ -53,7 +53,7 @@ final class DechargementCacaoController extends AbstractController
 
     /** Champs pour lesquels un renommage manuel de colonne est propose. */
     private const CHAMPS_LIBELLES = [
-        'code' => 'Code CCC',
+        'code' => 'Connaissement', 'conformiteUe'=>'Conformité UE',
         'nbSacsAcceptes'=>'Nb sacs acceptés', 'ticketPesee'=>'N° TICKET PESEE',
         'date' => 'Date',
         'site' => 'Site',
@@ -251,7 +251,7 @@ final class DechargementCacaoController extends AbstractController
 
             return $this->json([
                 'code'     => 'success',
-                'msg'      => sprintf('%d bon(s) cree(s), %d mis a jour.', $resultat['creees'], $resultat['mises_a_jour']),
+                'msg'      => sprintf('%d connaissement(s) cree(s), %d mis a jour.', $resultat['creees'], $resultat['mises_a_jour']),
                 'resultat' => $resultat,
                 'retires'  => $aRetirer,
                 'totaux'   => $this->repo->totaux(),
@@ -273,7 +273,7 @@ final class DechargementCacaoController extends AbstractController
     #[Route('/Dechargement/Import/modele.csv', name: 'app_dechargement_cacao_modele_csv', methods: ['GET'])]
     public function modeleCsv(): Response
     {
-        $entetes=['code','date ccc','site','nature produit','cooperative','immat','transporteur','nb sacs declares','PN declare','date dechar','nb sacs acceptes','PNP','statut','N° TICKET PESEE','traitant'];
+        $entetes=['connaissement','date ccc','site','nature produit','cooperative','immat','transporteur','nb sacs declares','PN declare','date dechar','nb sacs acceptes','PNP','statut','N° TICKET PESEE','traitant','Conformité UE'];
         $fh=fopen('php://temp','r+');
         fputcsv($fh,$entetes,';','"','');
         rewind($fh);
@@ -291,6 +291,8 @@ final class DechargementCacaoController extends AbstractController
     #[Route('/Dechargement/Import/modele.xlsx', name: 'app_dechargement_cacao_modele_xlsx', methods: ['GET'])]
     public function modeleXlsx(): Response
     {
+        $nouveau = $this->getParameter('kernel.project_dir').'/public/modeles/Modele_Dechargements_V79.xlsx';
+        if (is_file($nouveau)) return $this->file($nouveau, 'Modele_Dechargements_V79.xlsx');
         if (!is_file($this->modeleXlsx)) {
             return new Response('Modele indisponible. Utilisez le modele CSV.', 404);
         }
@@ -426,7 +428,7 @@ final class DechargementCacaoController extends AbstractController
                 }
             }
             $this->addFlash('danger', sprintf(
-                'Suppression refusee : le bon %s alimente le(s) lot(s) %s. Retirez d\'abord l\'association depuis la page du lot (Tracabilite).',
+                'Suppression refusee : le connaissement %s alimente le(s) lot(s) %s. Retirez d\'abord l\'association depuis la page du lot (Tracabilite).',
                 $code,
                 implode(', ', $numeros) . (count($liens) > 4 ? '...' : '')
             ));
@@ -501,20 +503,20 @@ final class DechargementCacaoController extends AbstractController
                         $em->remove($item);
                     }
                 });
-                $this->logger->info('Suppression en masse dechargements.', ['bons' => $codes, 'utilisateur' => $this->identiteUtilisateur()]);
+                $this->logger->info('Suppression en masse dechargements.', ['connaissements' => $codes, 'utilisateur' => $this->identiteUtilisateur()]);
                 $this->addFlash('success', count($supprimables) . ' dechargement(s) supprime(s).');
             } catch (\Throwable $e) {
                 $this->logger->error('Suppression en masse dechargements : echec.', ['erreur' => $e->getMessage()]);
-                $this->addFlash('danger', 'Aucune suppression validee : un bon est peut-etre utilise depuis la confirmation. Consultez le journal du serveur.');
+                $this->addFlash('danger', 'Aucune suppression validee : un connaissement est peut-etre utilise depuis la confirmation. Consultez le journal du serveur.');
                 return $this->redirectToRoute('app_dechargements_cacao');
             }
         }
         if ($proteges !== []) {
             $codes = array_map(static fn (DechargementCacao $d): string => (string) $d->getCode(), $proteges);
-            $this->addFlash('warning', count($proteges) . ' bon(s) conserve(s), deja rattache(s) a des lots : ' . implode(', ', $codes) . '. Retirez d’abord les associations dans la tracabilite.');
+            $this->addFlash('warning', count($proteges) . ' connaissement(s) conserve(s), deja rattache(s) a des lots : ' . implode(', ', $codes) . '. Retirez d’abord les associations dans la tracabilite.');
         }
         if ($absents > 0) {
-            $this->addFlash('warning', $absents . ' bon(s) deja absent(s) de la base.');
+            $this->addFlash('warning', $absents . ' connaissement(s) deja absent(s) de la base.');
         }
         return $this->redirectToRoute('app_dechargements_cacao');
     }

@@ -1,0 +1,30 @@
+{
+  "php_static_syntax_files": 492,
+  "migration_sql_statements_parsed": 201,
+  "php_runtime_tested": false,
+  "postgresql_execution_tested": false,
+  "javascript_static_syntax_files": 6,
+  "production_javascript_syntax_checked_with_twig_substituted": true,
+  "it_dashboard_both_routes_direct_render": true,
+  "ue_import_absent_column_preserves_state": true,
+  "xlsx_headers": [
+    "Connaissement",
+    "date ccc",
+    "site",
+    "nature produit",
+    "cooperative",
+    "immat",
+    "transporteur",
+    "nb sacs declares",
+    "PN declare",
+    "date dechar",
+    "nb sacs acceptes",
+    "PNP",
+    "statut",
+    "N° TICKET PESEE",
+    "traitant",
+    "Conformité UE"
+  ],
+  "xlsx_formula_count": 0,
+  "xlsx_visual_fix_status": "no_fix_needed"
+}

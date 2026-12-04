@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
  * Depuis la version 2 du module, les colonnes sont reperees par leur LIBELLE
  * (n'importe quelle lettre de colonne Excel) et non plus par une lettre fixe.
  * Un fichier dont la coopérative se trouve en colonne P, ou dont l'en-tete occupe
- * la ligne 3, est donc lu correctement : plus de faux "Code du bon manquant".
+ * la ligne 3, est donc lu correctement : plus de faux "Code du connaissement manquant".
  */
 final class DechargementCacaoImportService
 {
@@ -32,7 +32,7 @@ final class DechargementCacaoImportService
      * Les alias multi-mots sont testes en priorite ("datededechargement" avant "date").
      */
     private const COLONNES = [
-        'code' => ['code', 'codebarre', 'codechar', 'ncode', 'codebon', 'numerobonchar', 'numerobon', 'numbon', 'bon'],
+        'code' => ['connaissement','codeconnaissement','numeroconnaissement','nconnaissement','code', 'codebarre', 'codechar', 'ncode', 'codebon', 'numerobonchar', 'numerobon', 'numbon', 'bon'],
         'date' => ['dateccc', 'date', 'datearrivee', 'datedubon'],
         'site' => ['site', 'sitede', 'siteexploitation'],
         'produit' => ['natureproduit', 'natureduproduit', 'nature', 'produit', 'produits'],
@@ -48,22 +48,23 @@ final class DechargementCacaoImportService
         'ticketPesee' => ['nticketpesee', 'numeroticketpesee', 'ticketpesee', 'noticketpesee'],
         'pnp' => ['pnp', 'poidsnetpaye'],
         'traitant' => ['traitant', 'traitants'],
+        'conformiteUe' => ['conformiteue','conformiteeurd','eurd'],
         'categorie' => ['categorie', 'categoriede', 'categoried', 'cathegorie'],
     ];
 
     /** @var array<string,string> */
     private const CHAMPS_LIBELLES = [
-        'code' => 'Code du bon', 'date' => 'Date', 'site' => 'Site', 'produit' => 'Produit',
+        'code' => 'Code du connaissement', 'date' => 'Date', 'site' => 'Site', 'produit' => 'Produit',
         'cooperative' => 'Coopérative', 'immat' => 'Immatriculation', 'transporteur' => 'Transporteur',
         'nbreSacs' => 'Nombre de sacs', 'poidsNet' => 'PoidsNet', 'statut' => 'Statut',
         'dateDechargement' => 'Date de déchargement', 'observation' => 'Observation',
         'nbSacsAcceptes' => 'Nb sacs acceptés', 'ticketPesee' => 'N° TICKET PESEE',
-        'pnp' => 'PNP', 'traitant' => 'Traitant', 'categorie' => 'Catégorie',
+        'pnp' => 'PNP', 'traitant' => 'Traitant', 'categorie' => 'Catégorie', 'conformiteUe'=>'Conformité UE',
     ];
 
     /** @var array<string,string> */
     private const OBLIGATOIRES = [
-        'code'             => 'Code du bon',
+        'code'             => 'Code du connaissement',
         'date'             => 'Date CCC',
         'site' => 'Site de déchargement', 'produit' => 'Nature produit', 'statut' => 'Statut',
         'poidsNet'         => 'PoidsNet',
@@ -292,6 +293,8 @@ final class DechargementCacaoImportService
         $l->statut = DechargementCacao::normaliserStatut($valeur('statut'));
         $l->nbSacsAcceptes = $this->entier($valeur('nbSacsAcceptes'));
         $l->ticketPesee = $this->nettoyerTexte($valeur('ticketPesee')) ?: null;
+        $l->conformiteUe = mb_strtoupper(trim($valeur('conformiteUe'))) ?: null;
+        if ($l->conformiteUe !== null && !isset(DechargementCacao::CONFORMITES_UE[$l->conformiteUe])) $l->anomalies[]='Conformité UE attendue : EURD ou NON EURD.';
         $l->produit = mb_strtoupper($l->produit??'');
         if (!$l->site) $l->anomalies[]='Site de déchargement obligatoire.';
         if (!$l->statut) $l->anomalies[]='Statut attendu : ACCEPTE, ANNULE ou REFOULE.';
@@ -310,10 +313,10 @@ final class DechargementCacaoImportService
         // --- Controles d'integrite ---
         if ($l->code === '') {
             $l->anomalies[] = $valeur('code') === '' && isset($carte['code'])
-                ? 'Code du bon manquant (cellule vide).'
-                : 'Code du bon manquant.';
+                ? 'Code du connaissement manquant (cellule vide).'
+                : 'Code du connaissement manquant.';
         } elseif (mb_strlen($l->code) > 60) {
-            $l->anomalies[] = 'Code du bon trop long (60 caracteres maximum).';
+            $l->anomalies[] = 'Code du connaissement trop long (60 caracteres maximum).';
         }
         if ($l->date === null) {
             $l->anomalies[] = $valeur('date') === '' ? 'Date manquante.' : sprintf('Date illisible ("%s").', $valeur('date'));
@@ -349,7 +352,7 @@ final class DechargementCacaoImportService
                 ? 'Date de dechargement manquante (obligatoire).'
                 : sprintf('Date de dechargement illisible ("%s").', $valeur('dateDechargement'));
         } elseif ($l->date !== null && $l->dateDechargement < substr($l->date, 0, 10)) {
-            $l->anomalies[] = 'Date de dechargement anterieure a la date du bon.';
+            $l->anomalies[] = 'Date de dechargement anterieure a la date du connaissement.';
         }
         if ($colonnesAbsentes !== []) {
             $l->anomalies[] = 'Colonne(s) obligatoire(s) absente(s) du fichier : ' . implode(', ', $colonnesAbsentes) . '.';
@@ -378,6 +381,7 @@ final class DechargementCacaoImportService
             'site'              => [$existant->getSiteDechargement()??$existant->getSite(), $l->site],
             'nbSacsAcceptes' => [$existant->getNbSacsAcceptes(),$l->nbSacsAcceptes],
             'ticketPesee' => [$existant->getTicketPesee(),$l->ticketPesee],
+            'conformiteUe' => [$existant->getConformiteUe(),$l->conformiteUe],
             'produit'           => [$existant->getProduit(), $l->produit],
             'cooperative'       => [$existant->getCooperative(), $l->cooperative],
             'immat'             => [$existant->getImmatriculation(), $l->immat],
@@ -449,7 +453,7 @@ final class DechargementCacaoImportService
 
         $this->em->wrapInTransaction(function () use ($lignes, $empreinte, $utilisateur, $source, &$creees, &$misesAJour, &$ignorees, &$erreurs): void {
             // Index recalcule APRES le debut de transaction : on ne fait jamais confiance
-            // au rapport affiche a l'ecran (quelqu'un a pu saisir le meme bon entre-temps).
+            // au rapport affiche a l'ecran (quelqu'un a pu saisir le meme connaissement entre-temps).
             $index = $this->repo->indexParCode();
 
             foreach ($lignes as $donnees) {
@@ -523,6 +527,8 @@ final class DechargementCacaoImportService
         $l->statut = DechargementCacao::normaliserStatut($donnees['statut']??null);
         $l->nbSacsAcceptes = isset($donnees['nb_sacs_acceptes']) ? (int)$donnees['nb_sacs_acceptes'] : null;
         $l->ticketPesee = $donnees['ticket_pesee']??null;
+        $l->conformiteUe = $donnees['conformite_ue']??null;
+        if ($l->conformiteUe !== null && !isset(DechargementCacao::CONFORMITES_UE[$l->conformiteUe])) throw new \RuntimeException('Conformité UE invalide. Relancer l’analyse.');
         $l->dateDechargement = $donnees['date_dechargement'] ?? null;
         $l->observation = $donnees['observation'] ?? null;
         $l->pnp = isset($donnees['pnp']) ? (float) $donnees['pnp'] : null;
@@ -547,6 +553,7 @@ final class DechargementCacaoImportService
         $e->setSiteDechargement($l->site);
         if (isset($l->carte['nbSacsAcceptes'])) $e->setNbSacsAcceptes($l->nbSacsAcceptes);
         if (isset($l->carte['ticketPesee'])) $e->setTicketPesee($l->ticketPesee);
+        if (isset($l->carte['conformiteUe'])) $e->setConformiteUe($l->conformiteUe);
         $nature=$this->em->getRepository(\App\Entity\Stock\NatureCacao::class)->findOneBy(['code'=>$l->produit,'actif'=>true]);
         if (!$nature) throw new \RuntimeException('Nature inconnue ou désactivée : '.$l->produit);
         $e->setNature($nature);
@@ -648,7 +655,7 @@ final class DechargementCacaoImportService
     }
 
     /**
-     * Tableau lisible "libelle du fichier -> champ du bon", affiche dans le rapport.
+     * Tableau lisible "libelle du fichier -> champ du connaissement", affiche dans le rapport.
      *
      * @return array<int, array{colonne: string, libelle: string, champ: string}>
      */
@@ -831,6 +838,7 @@ final class DechargementCacaoImportService
             'observation'       => $l->observation,
             'nb_sacs_acceptes' => $l->nbSacsAcceptes,
             'ticket_pesee' => $l->ticketPesee,
+            'conformite_ue' => $l->conformiteUe,
             'pnp'               => $l->pnp,
             'traitant'          => $l->traitant,
             'categorie'         => $l->categorie,

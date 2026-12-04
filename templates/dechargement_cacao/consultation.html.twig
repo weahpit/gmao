@@ -40,7 +40,7 @@
     </header>
 
     <div class="dc-stats">
-        <div class="dc-stat total"><div class="lbl">Bons</div><div class="val">{{ totaux.nb|number_format(0, ',', ' ') }}</div><div class="sub">en base</div></div>
+        <div class="dc-stat total"><div class="lbl">Connaissements</div><div class="val">{{ totaux.nb|number_format(0, ',', ' ') }}</div><div class="sub">en base</div></div>
         <div class="dc-stat"><div class="lbl">Sacs</div><div class="val">{{ totaux.sacs|number_format(0, ',', ' ') }}</div><div class="sub">cumul</div></div>
         <div class="dc-stat nouveau"><div class="lbl">Poids net</div><div class="val">{{ totaux.poids|number_format(0, ',', ' ') }}</div><div class="sub">kg</div></div>
         <div class="dc-stat modifie"><div class="lbl">PNP</div><div class="val">{{ totaux.pnp|number_format(0, ',', ' ') }}</div><div class="sub">kg</div></div>
@@ -52,7 +52,7 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 Liste des déchargements
             </h2>
-            <span class="hint">{{ total|number_format(0, ',', ' ') }} bon(s)</span>
+            <span class="hint">{{ total|number_format(0, ',', ' ') }} connaissement(s)</span>
         </div>
         <div class="dc-card-body">
             <form method="get" class="d-flex flex-wrap gap-2 mb-3">
@@ -70,7 +70,7 @@
             {% if is_granted('ROLE_ADMIN') %}
                 <form id="dc-suppression-masse" method="post" action="{{ path('app_dechargements_cacao_supprimer_selection') }}" class="mb-3">
                     <input type="hidden" name="_token" value="{{ csrf_token('dechargement_cacao_suppression_masse') }}">
-                    <p class="hint">Cochez plusieurs bons puis vérifiez la sélection avant de confirmer. Les bons liés à des lots sont protégés.</p>
+                    <p class="hint">Cochez plusieurs connaissements puis vérifiez la sélection avant de confirmer. Les connaissements liés à des lots sont protégés.</p>
                     <button type="submit" class="dc-btn dc-btn-primary">Supprimer la sélection…</button>
                     <button type="button" id="dc-tout-cocher" class="dc-btn dc-btn-ghost">Tout cocher sur cette page</button>
                     <button type="button" id="dc-tout-decocher" class="dc-btn dc-btn-ghost">Tout décocher</button>
@@ -79,11 +79,11 @@
             {% endif %}
             <div class="dc-table-wrap">
                 <div class="dc-table-scroll">
-                    <table class="dc-table dc-dechargements">
+                    <table class="dc-table dc-dechargements" data-pagination="off">
                         <thead>
                             <tr>
                                 {% if is_granted('ROLE_ADMIN') %}<th>Sélection</th>{% endif %}
-<th>Code</th>
+<th>Connaissement</th>
 <th>Date CCC</th>
 <th>Site</th>
 <th>Nature produit</th>
@@ -97,7 +97,7 @@
 <th>PNP</th>
 <th>Statut</th>
 <th>N° TICKET PESEE</th>
-<th>Traitant</th>
+<th>Traitant</th><th>Conformité UE</th>
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <th class="num">Actions</th>
                                 {% endif %}
@@ -108,9 +108,9 @@
                             {% set ecart = (d.pnp is not null and d.poidsNet is not null) ? (d.pnp - d.poidsNet) : null %}
                             <tr class="{{ d.statutNormalise == 'REFOULE' ? 'dc-camion-refoule' : (d.statutNormalise == 'ANNULE' ? 'dc-camion-annule' : '') }}">
                                 {% if is_granted('ROLE_ADMIN') %}
-                                    <td data-label="Sélection"><input type="checkbox" class="dc-selection" name="ids[]" value="{{ d.id }}" form="dc-suppression-masse" aria-label="Sélectionner le bon {{ d.code }}"></td>
+                                    <td data-label="Sélection"><input type="checkbox" class="dc-selection" name="ids[]" value="{{ d.id }}" form="dc-suppression-masse" aria-label="Sélectionner le connaissement {{ d.code }}"></td>
                                 {% endif %}
-<td data-label="Code">{{ d.code }}</td>
+<td data-label="Connaissement">{{ d.code }}</td>
 <td data-label="Date CCC">{{ d.dateBon ? d.dateBon|date('d/m/Y') : '—' }}</td>
 <td data-label="Site">{{ d.siteDechargement ?: d.site ?: '—' }}</td>
 <td data-label="Nature produit">{{ d.nature ? d.nature.code ~ ' — ' ~ d.nature.libelle : d.produit ?: '—' }}</td>
@@ -124,7 +124,7 @@
 <td data-label="PNP">{{ d.pnp is not null ? d.pnp|number_format(0, ',', ' ') : '—' }}</td>
 <td data-label="Statut">{{ d.statutNormalise ?: d.statut ?: 'À compléter' }}</td>
 <td data-label="N° TICKET PESEE">{{ d.ticketPesee ?: '—' }}</td>
-<td data-label="Traitant">{{ d.traitant ?: '—' }}</td>
+<td data-label="Traitant">{{ d.traitant ?: '—' }}</td><td data-label="Conformité UE">{{ d.conformiteUe ?: 'À renseigner' }}</td>
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <td data-label="Actions" class="num">
                                         <div class="dc-row-actions">
@@ -138,7 +138,7 @@
                                 {% endif %}
                             </tr>
                         {% else %}
-                            <tr><td colspan="{{ is_granted('ROLE_ADMIN') ? 17 : 15 }}"><div class="dc-empty">
+                            <tr><td colspan="{{ is_granted('ROLE_ADMIN') ? 18 : 16 }}"><div class="dc-empty">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
                                 <div>Aucun déchargement enregistré pour le moment.</div>
                                 <a href="{{ path('app_dechargement_cacao_import') }}" class="dc-btn dc-btn-primary mt-3">Importer un fichier</a>
@@ -151,17 +151,7 @@
 
             {% set pages = (total / parPage)|round(0, 'ceil') %}
             {% if pages > 1 %}
-            <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-                <span class="hint">Page {{ page }} sur {{ pages }}</span>
-                <div class="d-flex gap-2">
-                    {% if page > 1 %}
-                        <a class="dc-btn dc-btn-ghost" href="{{ path('app_dechargements_cacao', {page: page - 1, q: terme, cooperative: cooperative}) }}">Précédent</a>
-                    {% endif %}
-                    {% if page < pages %}
-                        <a class="dc-btn dc-btn-ghost" href="{{ path('app_dechargements_cacao', {page: page + 1, q: terme, cooperative: cooperative}) }}">Suivant</a>
-                    {% endif %}
-                </div>
-            </nav>
+            {% include 'components/_pagination.html.twig' with {pagination_route:'app_dechargements_cacao',pagination_params:{q:terme,cooperative:cooperative}} %}
             {% endif %}
         </div>
     </section>
@@ -170,5 +160,5 @@
 
 {% block javascripts %}
     {{ parent() }}
-    {% if is_granted('ROLE_ADMIN') %}<script src="{{ asset('js/citrac/dechargements-selection.js') }}"></script>{% endif %}
+    {% if is_granted('ROLE_ADMIN') %}<script src="{{ asset('js/citrac/dechargements-selection.js') ~ '?v=79' }}"></script>{% endif %}
 {% endblock %}

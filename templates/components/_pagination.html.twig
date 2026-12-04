@@ -1,0 +1,20 @@
+{# Pagination serveur unique : filtres et identifiant conservés. #}
+{% set pagination_page = max(1, pagination_page|default(page|default(1))) %}
+{% set pagination_pages = max(1, pagination_pages|default(pages|default(1))) %}
+{% set pagination_page = min(pagination_page, pagination_pages) %}
+{% set pagination_params = pagination_params|default({}) %}
+{% if pagination_pages > 1 %}
+<nav class="table-pagination table-pagination--server no-print" aria-label="Pagination du tableau" data-server-pagination="true">
+<span class="table-pagination__pages">
+{% if pagination_page > 1 %}<a class="table-pagination__bouton" rel="prev" href="{{ path(pagination_route, pagination_params|merge({page: pagination_page - 1})) }}">Précédent</a>{% else %}<span class="table-pagination__bouton is-disabled" aria-disabled="true">Précédent</span>{% endif %}
+{% set pagination_last = 0 %}
+{% for p in 1..pagination_pages %}
+{% if pagination_pages <= 10 or p <= 5 or p > pagination_pages - 3 or (p >= pagination_page - 1 and p <= pagination_page + 1) %}
+{% if p > pagination_last + 1 %}<span class="table-pagination__points" aria-hidden="true">…</span>{% endif %}
+{% if p == pagination_page %}<span class="table-pagination__bouton is-active" aria-current="page">{{ p }}</span>{% else %}<a class="table-pagination__bouton" aria-label="Page {{ p }}" href="{{ path(pagination_route, pagination_params|merge({page:p})) }}">{{ p }}</a>{% endif %}
+{% set pagination_last = p %}
+{% endif %}
+{% endfor %}
+{% if pagination_page < pagination_pages %}<a class="table-pagination__bouton" rel="next" href="{{ path(pagination_route, pagination_params|merge({page:pagination_page+1})) }}">Suivant</a>{% else %}<span class="table-pagination__bouton is-disabled" aria-disabled="true">Suivant</span>{% endif %}
+</span></nav>
+{% endif %}

@@ -91,7 +91,7 @@
         var bouton = document.createElement('button');
         bouton.type = 'button';
         bouton.className = 'table-pagination__bouton';
-        bouton.innerHTML = libelle;
+        bouton.textContent = libelle;
         bouton.setAttribute('aria-label', titre);
         bouton.title = titre;
         bouton.disabled = !!desactive;
@@ -109,7 +109,7 @@
 
         var resume = document.createElement('span');
         resume.className = 'table-pagination__resume';
-        nav.appendChild(resume);
+
 
         var pages = document.createElement('span');
         pages.className = 'table-pagination__pages';
@@ -140,7 +140,7 @@
         });
 
         taille.appendChild(select);
-        nav.appendChild(taille);
+
 
         etat.noeuds = { nav: nav, resume: resume, pages: pages, select: select };
 
@@ -192,11 +192,7 @@
             return;
         }
 
-        pages.appendChild(creerBouton('&laquo;', 'Première page', etat.page === 1, function () {
-            etat.page = 1;
-            etat.afficher();
-        }));
-        pages.appendChild(creerBouton('&lsaquo;', 'Page précédente', etat.page === 1, function () {
+        pages.appendChild(creerBouton('Précédent', 'Page précédente', etat.page === 1, function () {
             etat.page -= 1;
             etat.afficher();
         }));
@@ -222,42 +218,21 @@
             pages.appendChild(bouton);
         });
 
-        pages.appendChild(creerBouton('&rsaquo;', 'Page suivante', etat.page === nbPages, function () {
+        pages.appendChild(creerBouton('Suivant', 'Page suivante', etat.page === nbPages, function () {
             etat.page += 1;
-            etat.afficher();
-        }));
-        pages.appendChild(creerBouton('&raquo;', 'Dernière page', etat.page === nbPages, function () {
-            etat.page = nbPages;
             etat.afficher();
         }));
     }
 
     function numerosPages(courante, total) {
-        if (total <= 7) {
-            var toutes = [];
-            for (var i = 1; i <= total; i++) {
-                toutes.push(i);
+        var resultat = [], dernier = 0;
+        for (var p = 1; p <= total; p++) {
+            if (total <= 10 || p <= 5 || p > total - 3 || Math.abs(p - courante) <= 1) {
+                if (p > dernier + 1) resultat.push('...');
+                resultat.push(p); dernier = p;
             }
-
-            return toutes;
         }
-
-        var pages = [1];
-        var debut = Math.max(2, courante - 1);
-        var fin = Math.min(total - 1, courante + 1);
-
-        if (debut > 2) {
-            pages.push('...');
-        }
-        for (var page = debut; page <= fin; page++) {
-            pages.push(page);
-        }
-        if (fin < total - 1) {
-            pages.push('...');
-        }
-        pages.push(total);
-
-        return pages;
+        return resultat;
     }
 
     function appliquer(table) {
@@ -284,7 +259,7 @@
 
         if (!etat.noeuds) {
             var nav = construire(table, etat);
-            var ancre = table.closest('.table-responsive') || table;
+            var ancre = table.closest('.table-responsive, .dc-table-wrap, .it-scroll, .gm-table-wrap, .exp-scroll') || table;
             if (ancre.parentNode) {
                 ancre.parentNode.insertBefore(nav, ancre.nextSibling);
             }

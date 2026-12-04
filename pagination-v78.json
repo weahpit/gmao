@@ -1,0 +1,16 @@
+[
+  "informatique/materiels.html.twig",
+  "informatique/licences.html.twig",
+  "informatique/detail.html.twig",
+  "logistique/references/liste.html.twig",
+  "gmao/equipements.html.twig",
+  "gmao/dossiers.html.twig",
+  "rh/vivier/index.html.twig",
+  "references/edition_liste.html.twig",
+  "stocks_emballages/index.html.twig",
+  "dechargement_cacao/consultation.html.twig",
+  "stock/tracabilite_lots.html.twig",
+  "stock/tracabilite_produits.html.twig",
+  "logistique/lots/index.html.twig",
+  "logistique/embarquement/liste.html.twig"
+]
