@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "optional single file after campaign fields, multipart preserved",
+    "file included in FormData and upload-presence marker updated",
+    "client size limit and cleared selection verified; server enforcement checked statically",
+    "existing private-download link and mobile field bounds verified",
+    "closed dossier upload remains disabled",
+    "original filename HTML escaped",
+    "LWS V80/V79/V76 form targets and version-specific confirmations verified"
+  ],
+  "engine": "Twig.js + Chromium",
+  "php_runtime_tested": false,
+  "postgresql_execution_tested": false
+}

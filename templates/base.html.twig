@@ -831,7 +831,7 @@
         {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') or is_granted('ROLE_RESPONSABLE_INFORMATIQUE') or is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_TECHNICIEN') or is_granted('ROLE_TECHNICIEN_INFORMATIQUE') %}
 <div class="nav-section"><a href="{{ path('parc_it_dashboard') }}" class="nav-item"><i data-lucide="monitor"></i><span class="nav-label">Parc informatique</span></a></div>
 {% endif %}
-{% if is_granted('ROLE_ADMIN') %}<div class="nav-section"><a href="{{ path('campagnes_index') }}" class="nav-item"><span class="nav-label">Campagnes</span></a><a href="{{ path('nature_cacao_index') }}" class="nav-item"><span class="nav-label">Natures du cacao</span></a><a href="{{ path('admin_mise_a_jour_lws_v76') }}" class="nav-item"><span class="nav-label">Mise à jour V76</span></a></div>{% endif %}
+{% if is_granted('ROLE_ADMIN') %}<div class="nav-section"><a href="{{ path('campagnes_index') }}" class="nav-item"><span class="nav-label">Campagnes</span></a><a href="{{ path('nature_cacao_index') }}" class="nav-item"><span class="nav-label">Natures du cacao</span></a><a href="{{ path('admin_mise_a_jour_lws_v80') }}" class="nav-item"><span class="nav-label">Mise à jour V80</span></a></div>{% endif %}
 <div class="nav-section"><a href="{{ path('gmao_dossiers') }}" class="nav-item"><i data-lucide="wrench"></i><span class="nav-label">Mes demandes maintenance</span></a></div>
         {# ----------------------------- MESSAGERIE ----------------------------- #}
         <div class="nav-section">

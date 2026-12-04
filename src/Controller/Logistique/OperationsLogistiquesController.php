@@ -159,8 +159,9 @@ final class OperationsLogistiquesController extends AbstractController
                 $this->jeton($request); // maintien de la protection pour un POST classique
             }
             $donnees=$request->request->all();
+            unset($donnees['_instructions_fichier'],$donnees['_instructions_nom']);
             if(!$dossier && empty($donnees['campagne_id'])) $donnees['campagne_id']=$this->campagnes->selection($request->getSession(),$this->getUser()?->getUserIdentifier());
-            $nouveauFichier=null; $photosAjoutees=[]; $photosRetirees=[];
+            $nouveauFichier=null; $nouvellesInstructions=null; $enregistrementValide=false; $photosAjoutees=[]; $photosRetirees=[];
             try {
                 $tc=json_decode((string) $request->request->get('conteneurs_json','[]'), true, 32, JSON_THROW_ON_ERROR);
                 $affectations=$request->request->all('formules');
@@ -170,6 +171,14 @@ final class OperationsLogistiquesController extends AbstractController
                     $nouveauFichier=$this->stockage->enregistrer($f);
                     $donnees['_rapport_fichier']=$nouveauFichier['fichier']; $donnees['_rapport_nom']=$nouveauFichier['nom'];
                 }
+                $instructions=$request->files->get('instructions');
+                if ($request->request->getString('instructions_attendu','0') === '1' && (!$instructions instanceof UploadedFile || $instructions->getError() === UPLOAD_ERR_NO_FILE)) throw new \InvalidArgumentException('Instructions sélectionnées mais absentes de l’envoi : vérifier les limites PHP/LWS puis sélectionner de nouveau le fichier.');
+                if ($instructions !== null && !$instructions instanceof UploadedFile) throw new \InvalidArgumentException('Instructions : un seul fichier est autorisé.');
+                if ($instructions instanceof UploadedFile && $instructions->getError() !== UPLOAD_ERR_NO_FILE) {
+                    $nouvellesInstructions=$this->stockage->enregistrer($instructions);
+                    $donnees['_instructions_fichier']=$nouvellesInstructions['fichier'];$donnees['_instructions_nom']=$nouvellesInstructions['nom'];
+                }
+                $anciennesInstructions=$dossier?->getInstructionsFichier();
                 $existantes=$suivi?->getPhotosEmpotage() ?? [];
                 $retirer=$request->request->all('retirer_photos');
                 $conservees=[];
@@ -178,12 +187,18 @@ final class OperationsLogistiquesController extends AbstractController
                 $donnees['_photos_empotage']=array_merge($conservees,$photosAjoutees);
                 $ancien=$suivi?->getFichierRapport();
                 $enregistre=$this->enregistrement->enregistrer($donnees, $tc, $affectations, (string) $this->getUser()->getUserIdentifier(), $dossier);
+                $enregistrementValide=true;
+                if ($nouvellesInstructions && $anciennesInstructions) $this->stockage->supprimer($anciennesInstructions);
                 if ($nouveauFichier && $ancien) $this->stockage->supprimer($ancien);
                 foreach ($photosRetirees as $photo) $this->photos->supprimer($photo['fichier']);
                 if ($request->isXmlHttpRequest()) return $this->json(['message'=>'Dossier enregistré.','redirection'=>$this->generateUrl('logistique_suivi_documents',['id'=>$enregistre->getId()])]);
                 $this->addFlash('success', 'Dossier enregistre : conteneurs, consommation des CV/formules et suivi documentaire.');
                 return $this->redirectToRoute('logistique_suivi_documents', ['id'=>$enregistre->getId()]);
             } catch (\Throwable $e) {
+                // Ne jamais effacer les fichiers validés si une erreur survient après commit.
+                if ($enregistrementValide) { $this->logger->error('Dossier validé, erreur après enregistrement',['exception'=>$e]);throw $e; }
+                if ($nouvellesInstructions) $this->stockage->supprimer($nouvellesInstructions['fichier']);
+                unset($donnees['_instructions_fichier'],$donnees['_instructions_nom']);
                 if ($nouveauFichier) $this->stockage->supprimer($nouveauFichier['fichier']);
                 foreach ($photosAjoutees as $photo) $this->photos->supprimer($photo['fichier']);
                 unset($donnees['_photos_empotage']);
@@ -197,7 +212,7 @@ final class OperationsLogistiquesController extends AbstractController
         if ($request->getSession()->has('logistique_saisie')) {
             $s=$request->getSession()->remove('logistique_saisie');
             $donnees=$s['donnees']; $tc=$s['tc']; $affectations=$s['affectations'];
-            unset($donnees['_rapport_fichier'],$donnees['_rapport_nom']);
+            unset($donnees['_rapport_fichier'],$donnees['_rapport_nom'],$donnees['_instructions_fichier'],$donnees['_instructions_nom']);
         }
         $formules=$this->em->getRepository(FormuleExport::class)->findBy([], ['numero'=>'ASC']); $disponibles=[];
         foreach ($formules as $f) if (!$f->getDossier() || ($dossier && (string) $f->getDossier()->getId()===(string) $dossier->getId())) $disponibles[]=$f;
@@ -385,6 +400,18 @@ final class OperationsLogistiquesController extends AbstractController
         $this->autoriser(); $f=$this->trouver(FormuleExport::class,$id); $p=$this->stockage->chemin($f->getFichier());
         if (!$p) throw $this->createNotFoundException('Fichier indisponible.');
         return $this->file($p,$f->getNomOriginal() ?? basename($p));
+    }
+
+    #[Route('/logistique/fichier/instructions/{id}', name: 'logistique_fichier_instructions', methods: ['GET'])]
+    public function instructions(string $id): BinaryFileResponse
+    {
+        $this->autoriser();$dossier=$this->trouver(Dossier::class,$id);
+        $chemin=$this->stockage->chemin($dossier->getInstructionsFichier());
+        if (!$chemin) throw $this->createNotFoundException('Instructions indisponibles.');
+        $response=$this->file($chemin,$dossier->getInstructionsNom() ?? basename($chemin),'attachment');
+        $response->headers->set('X-Content-Type-Options','nosniff');
+        $response->headers->set('Cache-Control','private, no-store');
+        return $response;
     }
 
     #[Route('/logistique/fichier/rapport/{id}', name: 'logistique_fichier_rapport', methods: ['GET'])]
