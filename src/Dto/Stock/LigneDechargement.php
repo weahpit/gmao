@@ -28,6 +28,7 @@ final class LigneDechargement
     public ?string $traitant = null;
     public ?int $nbSacsAcceptes = null;
     public ?string $ticketPesee = null;
+    public ?string $conformiteUe = null;
     public ?string $categorie = null;
 
     public ?float $ecart = null;
@@ -68,6 +69,7 @@ final class LigneDechargement
             'ticket_pesee' => $this->ticketPesee,
             'pnp'               => $this->pnp,
             'traitant'          => $this->traitant,
+            'conformite_ue' => $this->conformiteUe,
             'categorie'         => $this->categorie,
         ];
     }

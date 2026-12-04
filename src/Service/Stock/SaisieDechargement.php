@@ -24,11 +24,16 @@ final class SaisieDechargement
             if (mb_strlen($v)>$max) $erreurs[]=$f.' : '.$max.' caractères maximum.';
             $valeurs[$f]=$v===''?null:$v;
         }
+        $brutUe = $s['conformite_ue'] ?? $d->getConformiteUe();
+        $ue = is_string($brutUe) ? mb_strtoupper(trim($brutUe)) : null;
+        if ($brutUe !== null && !is_string($brutUe)) $erreurs[]='Conformité UE : valeur invalide.';
+        if ($ue !== null && $ue !== '' && !isset(DechargementCacao::CONFORMITES_UE[$ue])) $erreurs[]='Conformité UE attendue : EURD ou NON EURD.';
+        $valeurs['conformite_ue']=$ue ?: null;
         $code=$valeurs['code'];
-        if (!$code) $erreurs[]='Le code du bon est obligatoire.';
+        if (!$code) $erreurs[]='Le code du connaissement est obligatoire.';
         elseif (mb_strlen($code)<=60) {
             $autre=$this->repo->findOneByCode($code);
-            if ($autre && (string)$autre->getId()!==(string)$d->getId()) $erreurs[]='Ce code de bon est déjà enregistré.';
+            if ($autre && (string)$autre->getId()!==(string)$d->getId()) $erreurs[]='Ce code de connaissement est déjà enregistré.';
         }
         if (!$valeurs['site_dechargement']) $erreurs[]='Le site de déchargement est obligatoire.';
         foreach (['date_bon','date_dechargement'] as $f) {
@@ -39,7 +44,7 @@ final class SaisieDechargement
             $valeurs[$f]=$date?:null;
         }
         if (!$valeurs['date_dechargement']) $erreurs[]='La date de déchargement est obligatoire.';
-        if ($valeurs['date_bon'] && $valeurs['date_dechargement'] && $valeurs['date_dechargement']<$valeurs['date_bon']) $erreurs[]='La date de déchargement précède la date du bon.';
+        if ($valeurs['date_bon'] && $valeurs['date_dechargement'] && $valeurs['date_dechargement']<$valeurs['date_bon']) $erreurs[]='La date de déchargement précède la date du connaissement.';
         foreach (['nbre_sacs','nb_sacs_acceptes','poids_net','pnp'] as $f) {
             $brut=$s[$f]??''; $v=is_scalar($brut)?str_replace([' ',"\u{00A0}",','],['','','.'],trim((string)$brut)):'';
             $nombre=null;
@@ -63,6 +68,7 @@ final class SaisieDechargement
     }
     public function appliquer(DechargementCacao $d, array $v): void
     {
+        $d->setConformiteUe($v['conformite_ue']);
         $d->setNature($v['nature'])->setNbSacsAcceptes($v['nb_sacs_acceptes']!==null?(int)$v['nb_sacs_acceptes']:null)->setTicketPesee($v['ticket_pesee']);
         $d->setCode($v['code'])->setDateBon($v['date_bon'])->setDateDechargement($v['date_dechargement'])
           ->setSiteDechargement($v['site_dechargement'])->setRefoule($v['refoule'])

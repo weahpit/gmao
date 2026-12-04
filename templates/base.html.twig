@@ -56,7 +56,7 @@
 
     {# Pagination automatique des tableaux (10 / 25 / 50 / Tout).
        Pour la retirer : supprimer cette ligne et le script en bas de page. #}
-    <link rel="stylesheet" href="{{ asset('css/table-pagination.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/table-pagination.css') ~ '?v=78' }}">
     <link rel="stylesheet" href="{{ asset('css/citrac/ot-elegant.css') }}?v=54">
 
     <style>
@@ -365,7 +365,7 @@
         /* Barre laterale repliee : le fond reste lisible, sans texte qui deborde */
         #sidebar.sidebar.reduced .nav-item.active .nav-label { color: #ffffff !important; }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/citrac/logistique-v71.css') }}?v=71">
+    <link rel="stylesheet" href="{{ asset('css/citrac/logistique-v71.css') }}?v=79">
 <link rel="stylesheet" href="{{ asset('css/citrac/timeline-traitement.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/dechargements-v76.css') }}">
 </head>
@@ -829,7 +829,7 @@
             </div>#}
 
         {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') or is_granted('ROLE_RESPONSABLE_INFORMATIQUE') or is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_TECHNICIEN') or is_granted('ROLE_TECHNICIEN_INFORMATIQUE') %}
-<div class="nav-section"><a href="{{ path('parc_it_dashboard') }}" class="nav-item"><i data-lucide="monitor"></i><span class="nav-label">Informatique</span></a></div>
+<div class="nav-section"><a href="{{ path('parc_it_dashboard') }}" class="nav-item"><i data-lucide="monitor"></i><span class="nav-label">Parc informatique</span></a></div>
 {% endif %}
 {% if is_granted('ROLE_ADMIN') %}<div class="nav-section"><a href="{{ path('campagnes_index') }}" class="nav-item"><span class="nav-label">Campagnes</span></a><a href="{{ path('nature_cacao_index') }}" class="nav-item"><span class="nav-label">Natures du cacao</span></a><a href="{{ path('admin_mise_a_jour_lws_v76') }}" class="nav-item"><span class="nav-label">Mise à jour V76</span></a></div>{% endif %}
 <div class="nav-section"><a href="{{ path('gmao_dossiers') }}" class="nav-item"><i data-lucide="wrench"></i><span class="nav-label">Mes demandes maintenance</span></a></div>
@@ -1292,7 +1292,7 @@
 {% endif %}
 {# Pagination automatique de tous les tableaux de contenu.
    Exclure un tableau : data-pagination="off" ou class="no-pagination". #}
-<script src="{{ asset('js/table-pagination.js') }}"></script>
+<script src="{{ asset('js/table-pagination.js') ~ '?v=78' }}"></script>
 {% block javascripts %}{% endblock %}
 </body>
 </html>

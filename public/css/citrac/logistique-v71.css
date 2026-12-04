@@ -29,3 +29,5 @@
 .exp-reference-menu { position:relative; }
 .exp-reference-menu > summary { cursor:pointer; padding:8px 12px; color:#704c35; }
 .exp-reference-menu > div { display:flex; flex-wrap:wrap; gap:8px; padding:10px; border:1px solid #d9c8bb; border-radius:8px; background:#fff; }
+
+.lot-campagne-masse{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;border-top:1px solid #d9e3da;padding-top:12px}.lot-campagne-masse select{max-width:320px}.lot-campagne-masse small{flex-basis:100%;line-height:1.5}.lot-campagne-confirmation{display:flex;gap:6px;align-items:center}@media(max-width:600px){.lot-campagne-masse select{width:100%;max-width:none}}

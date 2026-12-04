@@ -12,7 +12,7 @@
     });
     document.querySelectorAll('.dc-suppression-simple').forEach(form => {
         form.addEventListener('submit', event => {
-            if (!window.confirm('Supprimer définitivement le bon ' + form.dataset.bon + ' ? Cette action est irréversible.')) event.preventDefault();
+            if (!window.confirm('Supprimer définitivement le connaissement ' + form.dataset.bon + ' ? Cette action est irréversible.')) event.preventDefault();
         });
     });
     actualiser();

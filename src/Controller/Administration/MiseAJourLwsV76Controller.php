@@ -29,6 +29,7 @@ final class MiseAJourLwsV76Controller extends AbstractController
         'DoctrineMigrations\\Version20261203180000' => 'V74 — campagnes',
         'DoctrineMigrations\\Version20261203220000' => 'V75 — correction du journal OT',
         'DoctrineMigrations\\Version20261203230000' => 'V76 — déchargements CCC et natures',
+        'DoctrineMigrations\\Version20261204190000' => 'V79 — conformité UE des déchargements',
     ];
 
     public function __construct(
@@ -80,7 +81,7 @@ final class MiseAJourLwsV76Controller extends AbstractController
                     $configuration->setAllOrNothing(true);
                     $this->migrations->getMigrator()->migrate($plan, $configuration);
                 }
-                // Pas de message de succès avant vérification des six versions réellement enregistrées.
+                // Pas de message de succès avant vérification des versions attendues réellement enregistrées.
                 $after = $storage->getExecutedMigrations();
                 foreach (array_keys(self::VERSIONS) as $name) {
                     if (!$after->hasMigration(new Version($name))) {
@@ -116,7 +117,7 @@ final class MiseAJourLwsV76Controller extends AbstractController
                 }
             }
             if ($finished) {
-                $this->addFlash('migration_lws_v76_ok', 'Mise à jour informatique et V70/V72/V74/V75/V76 enregistrée. Vous pouvez retester l’opération OT et les écrans concernés.');
+                $this->addFlash('migration_lws_v76_ok', 'Mise à jour informatique et V70/V72/V74/V75/V76/V79 enregistrée. Vous pouvez retester l’opération OT et les écrans concernés.');
                 return $this->redirectToRoute('admin_mise_a_jour_lws_v76', [], Response::HTTP_SEE_OTHER);
             }
         }

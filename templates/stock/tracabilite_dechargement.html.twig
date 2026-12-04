@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Traçabilité du bon {{ dechargement.code }}{% endblock %}
+{% block title %}Traçabilité du connaissement {{ dechargement.code }}{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}
@@ -26,7 +26,7 @@
         <div class="dc-header-top">
             <div>
                 <span class="dc-eyebrow">Gestion du stock · Cacao · Fèves</span>
-                <h1>Bon {{ dechargement.code }}</h1>
+                <h1>Connaissement {{ dechargement.code }}</h1>
                 <p>
                     {% if dechargement.dateDechargement %}Déchargé le {{ dechargement.dateDechargement|date('d/m/Y') }}{% else %}Date de déchargement non renseignée{% endif %}
                     {% if dechargement.cooperative %} · {{ dechargement.cooperative }}{% endif %}
@@ -35,7 +35,7 @@
             </div>
             <div class="dc-header-actions dc-no-print">
                 {% if is_granted('ROLE_ADMIN') %}
-                    <a href="{{ path('app_dechargement_cacao_modifier', {id: dechargement.id}) }}" class="dc-chip">Modifier le bon</a>
+                    <a href="{{ path('app_dechargement_cacao_modifier', {id: dechargement.id}) }}" class="dc-chip">Modifier le connaissement</a>
                 {% endif %}
                 <a href="{{ path('app_dechargements_cacao') }}" class="dc-chip solid">Retour à la liste</a>
             </div>

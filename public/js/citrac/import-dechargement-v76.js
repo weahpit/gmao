@@ -3,7 +3,7 @@
  const root=document.getElementById('import-v76');if(!root)return;
  const file=document.getElementById('fichier-v76'),analyse=document.getElementById('analyser-v76'),save=document.getElementById('enregistrer-v76'),all=document.getElementById('tout-v76'),body=document.getElementById('rapport-v76'),message=document.getElementById('message-v76');
  let result=null,busy=false;
- const fields=['code','date','site','produit','cooperative','immat','transporteur','nbre_sacs','poids_net','date_dechargement','nb_sacs_acceptes','pnp','statut','ticket_pesee','traitant'];
+ const fields=['code','date','site','produit','cooperative','immat','transporteur','nbre_sacs','poids_net','date_dechargement','nb_sacs_acceptes','pnp','statut','ticket_pesee','traitant','conformite_ue'];
  const status=text=>{message.textContent=text;};
  const lock=state=>{busy=state;analyse.disabled=state;file.disabled=state;save.disabled=state||!result;all.disabled=state||!result;};
  async function request(url,data){const response=await fetch(url,{method:'POST',body:data,credentials:'same-origin',headers:{'Accept':'application/json'}});const value=await response.json();if(!response.ok||value.code==='error')throw new Error(value.msg||'Échec du serveur');return value;}

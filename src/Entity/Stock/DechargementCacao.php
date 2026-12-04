@@ -40,6 +40,17 @@ class DechargementCacao
     #[ORM\Column(name: 'statut_origine', length: 120, nullable: true)]
     private ?string $statutOrigine = null;
 
+    public const CONFORMITES_UE = ['EURD'=>'EURD','NON EURD'=>'NON EURD'];
+    #[ORM\Column(name: 'conformite_ue', length: 20, nullable: true)]
+    private ?string $conformiteUe = null;
+    public function getConformiteUe(): ?string { return $this->conformiteUe; }
+    public function setConformiteUe(?string $v): static {
+        $v = $v === null ? null : mb_strtoupper(trim($v));
+        if ($v === '') $v = null;
+        if ($v !== null && !isset(self::CONFORMITES_UE[$v])) throw new \InvalidArgumentException('Conformité UE attendue : EURD ou NON EURD.');
+        $this->conformiteUe = $v; return $this;
+    }
+
     public const SOURCE_IMPORT = 'IMPORT_XLS';
     public const SOURCE_SAISIE = 'SAISIE';
 

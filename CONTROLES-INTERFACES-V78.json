@@ -1,0 +1,62 @@
+{
+  "tests": [
+    {
+      "server_page": 1,
+      "labels": [
+        "Précédent",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "…",
+        "18",
+        "19",
+        "20",
+        "Suivant"
+      ]
+    },
+    {
+      "server_page": 10,
+      "labels": [
+        "Précédent",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "…",
+        "9",
+        "10",
+        "11",
+        "…",
+        "18",
+        "19",
+        "20",
+        "Suivant"
+      ]
+    },
+    {
+      "server_page": 20,
+      "labels": [
+        "Précédent",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "…",
+        "18",
+        "19",
+        "20",
+        "Suivant"
+      ]
+    },
+    "installation-admin",
+    "installation-agent",
+    "client 200 rows: navigation, boundaries, refresh"
+  ],
+  "render_engine": "Twig.js + navigateur Chromium sans Symfony",
+  "php_runtime_tested": false,
+  "postgresql_execution_tested": false
+}

@@ -250,21 +250,7 @@
                     <span style="font-size:.78rem;color:#8a7a68;">
                         {{ ((page - 1) * parPage) + 1 }} – {{ min(page * parPage, total) }} sur {{ total|number_format(0, ',', ' ') }}
                     </span>
-                    <nav>
-                        <ul class="pagination" style="margin:0;">
-                            <li class="page-item {{ page <= 1 ? 'disabled' }}">
-                                <a class="page-link" href="{{ path('embarquements_index', filtres|merge({page: page - 1})) }}">‹</a>
-                            </li>
-                            {% for p in max(1, page - 2)..min(nbPages, page + 2) %}
-                                <li class="page-item {{ p == page ? 'active' }}">
-                                    <a class="page-link" href="{{ path('embarquements_index', filtres|merge({page: p})) }}">{{ p }}</a>
-                                </li>
-                            {% endfor %}
-                            <li class="page-item {{ page >= nbPages ? 'disabled' }}">
-                                <a class="page-link" href="{{ path('embarquements_index', filtres|merge({page: page + 1})) }}">›</a>
-                            </li>
-                        </ul>
-                    </nav>
+                    {% include 'components/_pagination.html.twig' with {pagination_route:'embarquements_index',pagination_params:filtres,pagination_pages:nbPages} %}
                 </div>
             {% endif %}
         {% endif %}

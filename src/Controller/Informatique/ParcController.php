@@ -13,14 +13,31 @@ use Symfony\Component\Uid\Uuid;
 #[Route('/maintenance/informatique',name:'parc_it_')]
 final class ParcController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionParc $gestion,private LoggerInterface $logger) {}
-    private function lecture(): void { $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');$this->acces->exiger($this->acces->lecture()); }
-    private function csrf(Request $r,string $id): void { if(!$this->isCsrfTokenValid($id,(string)$r->request->get('_token')))throw $this->createAccessDeniedException('Formulaire expiré. Rechargez la page.'); }
-    private function present(): bool {
-        foreach (['maintenance.it_materiel','maintenance.it_affectation','maintenance.it_licence','maintenance.it_installation','maintenance.it_journal'] as $table) if ($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$table])===null) return false;
-        return true;
+    public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionParc $gestion,private LoggerInterface $logger,private \Symfony\Component\HttpFoundation\RequestStack $requests) {}
+    private function lecture(): void {
+        // La consultation accepte une session « Se souvenir de moi » ; les écritures
+        // restent soumises à une authentification complète et aux droits métier.
+        $request = $this->requests->getCurrentRequest();
+        $this->denyAccessUnlessGranted($request?->isMethodSafe() ? 'IS_AUTHENTICATED_REMEMBERED' : 'IS_AUTHENTICATED_FULLY');
+        $this->acces->exiger($this->acces->lecture());
     }
-    private function absent(): Response { return $this->render('informatique/installation.html.twig',[],new Response('',503)); }
+    private function csrf(Request $r,string $id): void { if(!$this->isCsrfTokenValid($id,(string)$r->request->get('_token')))throw $this->createAccessDeniedException('Formulaire expiré. Rechargez la page.'); }
+    private array $tablesAbsentes = [];
+    private function present(): bool {
+        $this->tablesAbsentes = [];
+        foreach (['public.equipement','public.services','public."user"','maintenance.gmao_dossier','maintenance.it_materiel','maintenance.it_affectation','maintenance.it_licence','maintenance.it_installation','maintenance.it_journal'] as $table) {
+            if ($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$table]) === null) $this->tablesAbsentes[] = $table;
+        }
+        return $this->tablesAbsentes === [];
+    }
+    private function absent(): Response {
+        $response = $this->render('informatique/installation.html.twig',[
+            'tables_absentes'=>$this->isGranted('ROLE_ADMIN')?$this->tablesAbsentes:[],
+            'gestion'=>$this->acces->gestion(),
+        ],new Response('',503));
+        $response->headers->set('Cache-Control','no-store, private');
+        return $response;
+    }
     private function objet(string $classe,string $id): mixed { if(!Uuid::isValid($id))throw $this->createNotFoundException();$o=$this->em->find($classe,Uuid::fromString($id));if(!$o)throw $this->createNotFoundException();return $o; }
     private function erreur(\Throwable $e): void { if($e instanceof \DomainException)$this->addFlash('danger',$e->getMessage());else{$code=bin2hex(random_bytes(4));$this->logger->error('Parc informatique '.$code,['exception'=>$e]);$this->addFlash('danger','Opération refusée, aucune écriture partielle conservée. Référence technique : '.$code.'.');} }
     private function query(Request $r): array {
@@ -31,7 +48,8 @@ final class ParcController extends AbstractController
         if(isset(Materiel::CATEGORIES[$categorie]))$qb->andWhere('m.categorie=:cat')->setParameter('cat',$categorie);else $categorie='';
         return [$qb,$q,$etat,$categorie];
     }
-    #[Route('',name:'dashboard',methods:['GET'])]
+    #[Route('/',name:'dashboard',methods:['GET'])]
+    #[Route('',name:'accueil_sans_slash',methods:['GET'])]
     public function dashboard(): Response {
         $this->lecture();if(!$this->present())return $this->absent();
         $stats=$this->em->createQuery('SELECT m.etat AS etat,COUNT(m.id) AS nombre FROM App\\Entity\\Informatique\\Materiel m GROUP BY m.etat')->getArrayResult();

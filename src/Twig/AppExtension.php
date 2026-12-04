@@ -33,6 +33,8 @@ class AppExtension extends AbstractExtension
             $roles = array_merge($roles, $subRoles);
         }
 
+        // Rôles du parc utilisables même sans entrée dans role_hierarchy.
+        $roles = array_merge($roles, ['ROLE_RESPONSABLE_INFORMATIQUE', 'ROLE_TECHNICIEN_INFORMATIQUE']);
         return array_unique($roles);
     }
 }
