@@ -1,0 +1,1 @@
+Maquettes de recette sur données fictives utilisant le CSS/JS V87. Ce ne sont pas des captures du serveur client ni un rendu Symfony/Twig réel.

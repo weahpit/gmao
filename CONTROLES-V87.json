@@ -1,0 +1,45 @@
+{
+  "version": "V87",
+  "source_archive": "CitracGmao.zip actualisé",
+  "source_sha256": "830b80e55f8cdcde51566069c81d8b59c4150a45ec8eaf0aeca90222eb48884e",
+  "source_files": 847,
+  "source_files_unchanged": 830,
+  "source_files_changed": 13,
+  "environment_files_excluded": [
+    ".env",
+    ".env.dev",
+    ".env.local.php",
+    ".env.test"
+  ],
+  "historical_migrations_unchanged": 1,
+  "php_structural_parse_files": 507,
+  "php_structural_parse_errors": 0,
+  "javascript_node_syntax_checked": true,
+  "changed_added_twig_structure_files": 6,
+  "yaml_files_parsed": 27,
+  "browser_fixture_checks": {
+    "bold_selection": true,
+    "preview_formatting": true,
+    "preview_html_as_text": true,
+    "bullet_list": true,
+    "multi_file_list_and_count": true,
+    "twenty_one_files_rejected_client": true,
+    "mobile_no_horizontal_overflow": true
+  },
+  "visual_review": [
+    "desktop fixture",
+    "mobile fixture"
+  ],
+  "phpunit_test_methods_added": 5,
+  "preserved_global_messenger_and_notification_recipient_rules": true,
+  "php_runtime_executed": false,
+  "php_lint_executed": false,
+  "symfony_container_twig_or_assetmapper_executed": false,
+  "postgresql_migration_or_http_security_executed": false,
+  "phpunit_executed": false,
+  "smtp_lws_attempted": false,
+  "server_secret_configured": false,
+  "production_deployed": false,
+  "zip_crc_and_manifest_verified": true,
+  "limitations": "Maquettes navigateur avec CSS/JS livrés ; pas de rendu Twig ni de transactions PHP/PostgreSQL. SMTP configuré dans le code, secret et cron à configurer sur le serveur."
+}

@@ -14,8 +14,14 @@ final class PortailController extends AbstractController
 {
     public function __construct(private EntityManagerInterface $em,private GestionReclamations $gestion,private SessionPortail $session,private StockageDocumentsExport $stockage,private \Psr\Log\LoggerInterface $logger) {}
     private function element(string $classe,string $id): object { if(!Uuid::isValid($id))throw $this->createNotFoundException();return $this->em->find($classe,Uuid::fromString($id))??throw $this->createNotFoundException(); }
-    private function upload(Request $r): mixed { return $r->files->get('fichiers',$r->files->get('fichier')); }
-    private function csrf(Request $r,string $id): void { if(!$this->isCsrfTokenValid($id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.'); }
+    private function upload(Request $r): mixed {
+        $f=$r->files->get('fichiers',$r->files->get('fichier'));$liste=$f===null?[]:(is_array($f)?$f:[$f]);
+        $recus=count(array_filter($liste,static fn($v)=>$v instanceof \Symfony\Component\HttpFoundation\File\UploadedFile && $v->getError()!==UPLOAD_ERR_NO_FILE));
+        $attendus=$r->request->getInt('fichiers_attendus',-1);
+        if($attendus>=0 && $attendus!==$recus)throw new \InvalidArgumentException('Pièces jointes manquantes : vérifier les limites PHP/LWS et sélectionner à nouveau les fichiers.');
+        if($recus>20)throw new \InvalidArgumentException('20 pièces jointes maximum par message.');return $f;
+    }
+    private function csrf(Request $r,string $id): void { if($r->isMethod('POST') && (int)$r->server->get('CONTENT_LENGTH',0)>0 && count($r->request->all())===0)throw new \Symfony\Component\HttpKernel\Exception\HttpException(413,'Envoi vide ou trop volumineux : vérifier les limites PHP/LWS.'); if(!$this->isCsrfTokenValid($id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.'); }
     private function disponible(): ?Response { if($this->gestion->installe())return null;return $this->render('reclamations/indisponible.html.twig',[],new Response('',503)); }
     private function prive(Response $r): Response { $r->headers->set('Cache-Control','private, no-store');$r->headers->set('X-Robots-Tag','noindex, nofollow');$r->headers->set('Referrer-Policy','same-origin');return $r; }
     private function erreur(\Throwable $e): string { if($e instanceof \InvalidArgumentException)return $e->getMessage();$ref=bin2hex(random_bytes(6));$this->logger->error('Portail réclamations : '.$ref,['exception'=>$e]);return 'Opération non validée. Contactez CITRAC avec la référence '.$ref.'.'; }

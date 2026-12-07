@@ -18,8 +18,14 @@ final class ReclamationsController extends AbstractController
     public function __construct(private EntityManagerInterface $em,private GestionReclamations $gestion,private StockageDocumentsExport $stockage,private \Psr\Log\LoggerInterface $logger) {}
     private function element(string $classe,string $id): object { if(!Uuid::isValid($id))throw $this->createNotFoundException();return $this->em->find($classe,Uuid::fromString($id))??throw $this->createNotFoundException(); }
     private function installation(): ?Response { $this->gestion->exigerInterne();if($this->gestion->installe())return null;return $this->render('reclamations/installation.html.twig',[],new Response('',503)); }
-    private function upload(Request $r): mixed { return $r->files->get('fichiers',$r->files->get('fichier')); }
-    private function csrf(Request $r,string $id): void { if(!$this->isCsrfTokenValid($id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.'); }
+    private function upload(Request $r): mixed {
+        $f=$r->files->get('fichiers',$r->files->get('fichier'));$liste=$f===null?[]:(is_array($f)?$f:[$f]);
+        $recus=count(array_filter($liste,static fn($v)=>$v instanceof \Symfony\Component\HttpFoundation\File\UploadedFile && $v->getError()!==UPLOAD_ERR_NO_FILE));
+        $attendus=$r->request->getInt('fichiers_attendus',-1);
+        if($attendus>=0 && $attendus!==$recus)throw new \InvalidArgumentException('Pièces jointes manquantes : vérifier les limites PHP/LWS et sélectionner à nouveau les fichiers.');
+        if($recus>20)throw new \InvalidArgumentException('20 pièces jointes maximum par message.');return $f;
+    }
+    private function csrf(Request $r,string $id): void { if($r->isMethod('POST') && (int)$r->server->get('CONTENT_LENGTH',0)>0 && count($r->request->all())===0)throw new \Symfony\Component\HttpKernel\Exception\HttpException(413,'Envoi vide ou trop volumineux : vérifier les limites PHP/LWS.'); if(!$this->isCsrfTokenValid($id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.'); }
     private function erreur(\Throwable $e): string { if($e instanceof \InvalidArgumentException)return $e->getMessage();$ref=bin2hex(random_bytes(6));$this->logger->error('Réclamation : '.$ref,['exception'=>$e]);return 'Opération non validée. Référence technique : '.$ref.'.'; }
     #[Route('',name:'liste',methods:['GET'])]
     public function liste(Request $r): Response {
@@ -45,7 +51,7 @@ final class ReclamationsController extends AbstractController
             $this->csrf($r,'reclamation_'.$id);
             try{ $action=$r->request->getString('action');
                 if($action==='message')$this->gestion->repondre($t,$r->request->all(),$this->upload($r));
-                elseif($action==='statut')$this->gestion->statut($t,$r->request->getString('statut'),$r->request->getString('motif'));
+                elseif($action==='statut')$this->gestion->statut($t,$r->request->getString('statut'),$r->request->getString('motif'),$r->request->getString('motif_format','TEXTE'));
                 elseif($action==='affectation'){$uid=$r->request->getString('assigne');$u=$uid!==''?$this->element(User::class,$uid):null;$this->gestion->attribuer($t,$u,$r->request->getString('priorite'));}
                 else throw new \InvalidArgumentException('Action inconnue.');
                 return $this->redirectToRoute('reclamations_detail',['id'=>$id]);

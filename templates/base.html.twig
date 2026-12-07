@@ -810,7 +810,7 @@
                             <span class="nav-label">Fiches d'Intervention</span>
                         </a>
                         <a href="{{ path('gmao_dossiers') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'gmao_' ? 'active' }}">
-                            <span class="nav-label">Ordres de travail V6</span>
+                            <span class="nav-label">Ordres de travail</span>
                         </a>
 
                         <a href="{{ path('preventive_plan_maintenance') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'preventive' ? 'active' }}">
@@ -820,19 +820,29 @@
                 </div>
             </div>
         {% endif %}
-        {#<div class="nav-section">
-                <span class="nav-section-title">Achats</span>
-                <a href="{{ path('app_fournisseur') }}" class="nav-item {{ app.request.attributes.get('_route') starts with 'supplier' ? 'active' }}">
-                    <i data-lucide="truck"></i>
-                    <span class="nav-label">Fournisseurs</span>
-                </a>
-            </div>#}
 
-        {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') or is_granted('ROLE_RESPONSABLE_INFORMATIQUE') or is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_TECHNICIEN') or is_granted('ROLE_TECHNICIEN_INFORMATIQUE') %}
-<div class="nav-section"><a href="{{ path('parc_it_dashboard') }}" class="nav-item"><i data-lucide="monitor"></i><span class="nav-label">Parc informatique</span></a></div>
+        {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') or is_granted('ROLE_RESPONSABLE_INFORMATIQUE') or is_granted('ROLE_TECHNICIEN_INFORMATIQUE') %}
+        <div class="nav-section">
+            <a href="{{ path('parc_it_dashboard') }}" class="nav-item">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-monitor-smartphone preview-icon"><path d="M10 14v4"/><path d="M18 5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7"/><path d="M7 18h4"/><rect x="15" y="9" width="7" height="12" rx="2"/></svg>
+                <span class="nav-label">Parc informatique</span>
+            </a>
+        </div>
+    {% endif %}
+{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_QUALITE') or is_granted('ROLE_RESPONSABLE_QUALITE') or is_granted('ROLE_DL') or is_granted('ROLE_LOGISTIQUE') or is_granted('ROLE_LOGISTIQU') or is_granted('ROLE_SHIPPING') or is_granted('ROLE_AGENT_SHIPPING') or is_granted('AGENT_SHIPPING') %}
+    <div class="nav-section">
+        <a href="{{ path('reclamations_liste') }}" class="nav-item">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users-round-collaboration preview-icon"><path d="M20.453 8.911a9 9 0 0 0-6.696-5.738"/><path d="M21 22a4 4 0 0 0-8 0"/><path d="M3 12a4 4 0 0 1 7.963-.543"/><path d="M3.889 15.9a9 9 0 0 0 5.247 4.632"/><circle cx="17" cy="15" r="3"/><circle cx="7" cy="5" r="3"/></svg>
+            <span class="nav-label">Réclamations clients</span>
+        </a>
+    </div>
 {% endif %}
-{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_QUALITE') or is_granted('ROLE_RESPONSABLE_QUALITE') or is_granted('ROLE_DL') or is_granted('ROLE_LOGISTIQUE') or is_granted('ROLE_LOGISTIQU') or is_granted('ROLE_SHIPPING') or is_granted('ROLE_AGENT_SHIPPING') or is_granted('AGENT_SHIPPING') %}<div class="nav-section"><a href="{{ path('reclamations_liste') }}" class="nav-item"><span class="nav-label">Réclamations clients</span></a></div>{% endif %}
-{% if is_granted('ROLE_ADMIN') %}<div class="nav-section"><a href="{{ path('campagnes_index') }}" class="nav-item"><span class="nav-label">Campagnes</span></a><a href="{{ path('nature_cacao_index') }}" class="nav-item"><span class="nav-label">Natures du cacao</span></a><a href="{{ path('admin_mise_a_jour_lws_v84') }}" class="nav-item"><span class="nav-label">Mise à jour V84</span></a></div>{% endif %}
+{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_QUALITE') or is_granted('ROLE_RESPONSABLE_RH') %}
+    <a href="{{ path('app_admin_reunions') }}" class="nav-item {{ app.request.attributes.get('_route') starts with 'app_admin_reunions' ? 'active' }}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-presentation preview-icon"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>
+        <span class="nav-label">Réunions CITRAC</span>
+    </a>
+{% endif %}
 <div class="nav-section"><a href="{{ path('gmao_dossiers') }}" class="nav-item"><i data-lucide="wrench"></i><span class="nav-label">Mes demandes maintenance</span></a></div>
         {# ----------------------------- MESSAGERIE ----------------------------- #}
         <div class="nav-section">
@@ -879,9 +889,22 @@
                         <a href="{{path('app_admin_db_manager') }}" class="nav-subitem">
                             <span class="nav-label">Paramètres</span>
                         </a>
-                        <a href="{{ path('app_admin_reunions') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_admin_reunions' ? 'active' }}">
-                            <span class="nav-label">Réunions et présences</span>
-                        </a>
+                        <hr>
+                        <div class="nav-section">
+                            <a href="{{ path('campagnes_index') }}" class="nav-item">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chocolate-bar preview-icon"><path d="M12 2v10"/><path d="M17 12V4.4a.4.4 0 0 0-.4-.4A1.6 1.6 0 0 1 15 2.4a.4.4 0 0 0-.4-.4H9a2 2 0 0 0-2 2v8"/><path d="M5 14a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1 2 2 0 0 1-.9-.203l-1.2-.594a2 2 0 0 0-1.8 0l-1.2.594a2 2 0 0 1-1.8 0l-1.2-.594a2 2 0 0 0-1.8 0l-1.2.594a2 2 0 0 1-.9.198A1 1 0 0 1 5 16z"/><path d="M7 16.748V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3.252"/><path d="M7 7h10"/></svg>
+                                <span class="nav-label">Gestion Campagnes</span>
+                            </a>
+                            <a href="{{ path('nature_cacao_index') }}" class="nav-item">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chocolate-bar preview-icon"><path d="M12 2v10"/><path d="M17 12V4.4a.4.4 0 0 0-.4-.4A1.6 1.6 0 0 1 15 2.4a.4.4 0 0 0-.4-.4H9a2 2 0 0 0-2 2v8"/><path d="M5 14a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1 2 2 0 0 1-.9-.203l-1.2-.594a2 2 0 0 0-1.8 0l-1.2.594a2 2 0 0 1-1.8 0l-1.2-.594a2 2 0 0 0-1.8 0l-1.2.594a2 2 0 0 1-.9.198A1 1 0 0 1 5 16z"/><path d="M7 16.748V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3.252"/><path d="M7 7h10"/></svg>
+                                <span class="nav-label">Natures du cacao</span>
+                            </a>
+                            <a href="{{ path('admin_mise_a_jour_lws_v84') }}" class="nav-item">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-database-zap preview-icon"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 12 2.84"/><path d="M21 5v3"/><path d="m21 12-3 5h4l-3 5"/><path d="M3 12a9 3 0 0 0 11.59 2.87"/></svg>
+                                <span class="nav-label">Migrations Système</span>
+                            </a>
+                        </div>
+
                         <a href="{{ path('app_gestion_journal_mvt') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_gestion_journal_mvt' ? 'active' }}">
                             <span class="nav-label">Journal d'audit des mouvements</span>
                         </a>

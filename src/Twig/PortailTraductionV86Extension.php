@@ -8,6 +8,20 @@ final class PortailTraductionV86Extension extends AbstractExtension {
  public function getFilters(): array {return [new TwigFilter('rc',[$this,'traduire'])];}
  public function traduire(?string $texte): string {$r=$this->requests->getCurrentRequest();$texte=$texte??'';return ($r?->attributes->get('_portail_v86') && $r->getLocale()==='en')?(self::EN[$texte]??$texte):$texte;}
  private const EN=[
+  'Mise en forme'=>'Formatting',
+  'Gras'=>'Bold',
+  'Italique'=>'Italic',
+  'Souligné'=>'Underline',
+  'Titre'=>'Heading',
+  'Liste'=>'Bullet list',
+  'Numérotation'=>'Numbered list',
+  'Citation'=>'Quote',
+  'Code'=>'Code',
+  'Effacer la mise en forme'=>'Clear formatting',
+  'Aperçu'=>'Preview',
+  'Sélectionnez du texte puis utilisez les boutons. Mise en forme sécurisée, sans HTML.'=>'Select text, then use the buttons. Safe formatting, no HTML.',
+  'Sélectionnez plusieurs documents en une seule fois.'=>'Select multiple documents at once.',
+
   'Réclamations clients — CITRAC PROCESS'=>'Customer claims — CITRAC PROCESS',
   'CITRAC PROCESS — Portail tickets clients'=>'CITRAC PROCESS — Customer ticket portal',
   'Portail Client · Réclamations'=>'Customer portal · Claims',

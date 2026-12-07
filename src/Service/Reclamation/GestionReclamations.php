@@ -42,37 +42,38 @@ final class GestionReclamations
     }
     public function creer(Dossier $d,array $v,mixed $upload,?CompteClient $compte=null): Ticket {
         if($compte){if(!$compte->isActif()||(string)$d->getClient()?->getId()!==(string)$compte->getClient()->getId())throw new AccessDeniedException('Dossier indisponible.');}else $this->exigerInterne();
+        $format=($v['message_format']??'TEXTE')==='MARKDOWN'?'MARKDOWN':'TEXTE';
         $objet=$this->texte($v['objet']??'',200,'Objet');$texte=$this->texte($v['message']??'',10000,'Description');
         $categorie=$v['categorie']??'';$priorite=$compte?'NORMALE':($v['priorite']??'NORMALE');
         if(!is_string($categorie)||!isset(Ticket::CATEGORIES[$categorie])||!is_string($priorite)||!isset(Ticket::PRIORITES[$priorite]))throw new \InvalidArgumentException('Catégorie ou priorité invalide.');
-        return $this->transactionAvecFichier($upload,function($f)use($d,$objet,$texte,$categorie,$priorite,$compte){
+        return $this->transactionAvecFichier($upload,function($f)use($d,$objet,$texte,$categorie,$priorite,$compte,$format){
             $this->em->refresh($d,LockMode::PESSIMISTIC_READ);
             if($compte && (string)$d->getClient()?->getId()!==(string)$compte->getClient()->getId())throw new AccessDeniedException('Dossier indisponible.');
             $t=new Ticket($d,$objet,$categorie,$priorite,$compte);$this->em->persist($t);
-            $this->publier(new Message($t,$texte,$compte?$compte->getNom():'Équipe CITRAC',false,'CREATION',$f),$compte);
+            $this->publier(new Message($t,$texte,$compte?$compte->getNom():'Équipe CITRAC',false,'CREATION',$f,$format),$compte);
             return $t;
         });
     }
     public function repondre(Ticket $t,array $v,mixed $upload,?CompteClient $compte=null): void {
         if($compte)$this->exigerClient($t,$compte);else $this->exigerInterne();
-        $texte=$this->texte($v['message']??'',10000,'Message');$interne=$compte?false:(($v['interne']??'')==='1');
-        $this->transactionAvecFichier($upload,function($f)use($t,$texte,$interne,$compte){
+        $format=($v['message_format']??'TEXTE')==='MARKDOWN'?'MARKDOWN':'TEXTE';$texte=$this->texte($v['message']??'',10000,'Message');$interne=$compte?false:(($v['interne']??'')==='1');
+        $this->transactionAvecFichier($upload,function($f)use($t,$texte,$interne,$compte,$format){
             $this->em->refresh($t,LockMode::PESSIMISTIC_WRITE);if($compte)$this->exigerClient($t,$compte);
             if($t->getStatut()==='CLOTURE')throw new \InvalidArgumentException('Ticket clôturé : demander sa réouverture à CITRAC.');
-            $this->publier(new Message($t,$texte,$compte?$compte->getNom():($interne?($this->security->getUser()?->getUserIdentifier()??'Équipe CITRAC'):'Équipe CITRAC'),$interne,'MESSAGE',$f),$compte);
+            $this->publier(new Message($t,$texte,$compte?$compte->getNom():($interne?($this->security->getUser()?->getUserIdentifier()??'Équipe CITRAC'):'Équipe CITRAC'),$interne,'MESSAGE',$f,$format),$compte);
             if($compte && in_array($t->getStatut(),['ATTENTE_CLIENT','RESOLU'],true)){
                 $t->changerStatut('EN_COURS');$this->publier(new Message($t,'Ticket remis en cours après la réponse du client.','CITRAC PROCESS',false,'STATUT'),$compte);
             }else $t->toucher();
         });
     }
-    public function statut(Ticket $t,string $s,string $motif): void {
+    public function statut(Ticket $t,string $s,string $motif,string $format='TEXTE'): void {
         $this->exigerInterne();$motif=$this->texte($motif,2000,'Motif / réponse de traitement');
         $transitions=['OUVERT'=>['EN_COURS','ATTENTE_CLIENT','RESOLU'],'EN_COURS'=>['ATTENTE_CLIENT','RESOLU'],'ATTENTE_CLIENT'=>['EN_COURS','RESOLU'],'RESOLU'=>['EN_COURS','CLOTURE'],'CLOTURE'=>['EN_COURS']];
-        $this->transaction(function()use($t,$s,$motif,$transitions){
+        $this->transaction(function()use($t,$s,$motif,$transitions,$format){
             $this->em->refresh($t,LockMode::PESSIMISTIC_WRITE);$avant=$t->getStatut();
             if(!in_array($s,$transitions[$avant]??[],true))throw new \InvalidArgumentException('Transition de statut non autorisée.');
             if($avant==='CLOTURE'&&!$this->security->isGranted('ROLE_ADMIN')&&!$this->security->isGranted('ROLE_DG'))throw new AccessDeniedException('Réouverture réservée à l’administrateur et à la DG.');
-            $t->changerStatut($s);$this->publier(new Message($t,Ticket::STATUTS[$avant].' → '.Ticket::STATUTS[$s].' : '.$motif,'Équipe CITRAC',false,'STATUT'));
+            $t->changerStatut($s);$this->publier(new Message($t,Ticket::STATUTS[$avant].' → '.Ticket::STATUTS[$s].' : '.$motif,'Équipe CITRAC',false,'STATUT',null,$format));
         });
     }
     public function attribuer(Ticket $t,?User $user,string $priorite): void {
