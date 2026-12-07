@@ -1,14 +1,14 @@
 <?php
 namespace App\Service\Informatique;
 use App\Entity\Informatique\{Materiel,Affectation,Licence,Installation,Journal};
-use App\Entity\{Equipement,Services,User};
+use App\Entity\{Equipement,Services};
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\LockMode;
 use Symfony\Component\Uid\Uuid;
 
 final class GestionParc
 {
-    public function __construct(private EntityManagerInterface $em, private AccesParc $acces) {}
+    public function __construct(private EntityManagerInterface $em, private AccesParc $acces,private LocalisationParc $localisations) {}
     public static function texte(array $v,string $f,int $max,bool $requis=false): string {
         if(isset($v[$f])&&!is_scalar($v[$f]))throw new \DomainException('Champ invalide : '.$f.'.');
         $s=trim((string)($v[$f]??''));if(mb_strlen($s)>$max||($requis&&$s===''))throw new \DomainException($f.' : obligatoire ou trop long ('.$max.' caractères maximum).');return $s;
@@ -53,9 +53,11 @@ final class GestionParc
                 $m=(new Materiel())->setEquipement($eq);$this->em->persist($m);
             }
             // Pas de modification des stocks industriels ni des attributs d’un équipement lié préexistant.
-            $m->setDesignation($nom)->setModele(self::texte($v,'modele',100))->setNumeroInventaire($numero)->setCategorie($categorie)->setNumeroSerie($serie)->setLocalisation(self::texte($v,'localisation',255))->setSpecifications(self::texte($v,'specifications',10000))->setService($service)->setDateAchat($achat)->setFinGarantie($garantie)->setCoutAchat(self::entier(self::texte($v,'cout_achat',10,true),0,1000000000));
+            [$zone,$local]=$this->localisations->resoudre($v,false,$m->getZonePlan());
+            $m->setZonePlan($zone);
+            $m->setDesignation($nom)->setModele(self::texte($v,'modele',100))->setNumeroInventaire($numero)->setCategorie($categorie)->setNumeroSerie($serie)->setLocalisation($local)->setSpecifications(self::texte($v,'specifications',10000))->setService($service)->setDateAchat($achat)->setFinGarantie($garantie)->setCoutAchat(self::entier(self::texte($v,'cout_achat',10,true),0,1000000000));
             if($nouveau&&self::texte($v,'equipement_existant',36)==='')$m->getEquipement()->setModele(self::texte($v,'modele',100))->setNumeroSerie($serie);
-            $this->trace($m,$nouveau?'CREATION':'MODIFICATION',['numero'=>$numero,'designation'=>$m->getDesignation(),'modele'=>$m->getModele(),'cout_achat_fcfa'=>$m->getCoutAchat(),'date_achat'=>$achat?->format('Y-m-d'),'specifications'=>$m->getSpecifications(),'categorie'=>$categorie,'localisation'=>$m->getLocalisation(),'service'=>$service?->getLibelle(),'serie'=>$serie,'fin_garantie'=>$garantie?->format('Y-m-d')]);return $m;
+            $this->trace($m,$nouveau?'CREATION':'MODIFICATION',['numero'=>$numero,'designation'=>$m->getDesignation(),'modele'=>$m->getModele(),'cout_achat_fcfa'=>$m->getCoutAchat(),'date_achat'=>$achat?->format('Y-m-d'),'specifications'=>$m->getSpecifications(),'categorie'=>$categorie,'localisation'=>$m->getLocalisation(),'zone_plan'=>(string)$m->getZonePlan()?->getId(),'service'=>$service?->getLibelle(),'serie'=>$serie,'fin_garantie'=>$garantie?->format('Y-m-d')]);return $m;
         });
     }
     public function active(Materiel $m): ?Affectation { return $this->em->getRepository(Affectation::class)->findOneBy(['materiel'=>$m,'fin'=>null]); }
@@ -65,14 +67,15 @@ final class GestionParc
             $active=$this->active($m);
             if($action==='affecter'){
                 if($active||$m->getEtat()!=='DISPONIBLE')throw new \DomainException('Affectation impossible : matériel indisponible ou déjà affecté.');
-                $u=$this->reference(User::class,self::texte($v,'utilisateur',36,true));$service=$this->reference(Services::class,self::texte($v,'service',36),true);
-                $local=self::texte($v,'localisation',255,true);$motif=self::texte($v,'motif',2000,true);
-                $a=(new Affectation())->setMateriel($m)->setUtilisateur($u)->setBeneficiaire(mb_substr(trim($u->getNom().' '.$u->getPrenoms()).' — '.$u->getUserIdentifier(),0,255))->setService($service)->setServiceLibelle($service?->getLibelle()??'')->setLocalisation($local)->setMotif($motif)->setAuteur($this->acces->auteur());
-                $this->em->persist($a);$m->setEtat('AFFECTE')->setService($service)->setLocalisation($local);$this->trace($m,'AFFECTATION',['beneficiaire'=>$a->getBeneficiaire(),'motif'=>$motif,'localisation'=>$local,'service'=>$a->getServiceLibelle()]);return;
+                 $u=$this->reference(\App\Entity\Rh\Employe::class,self::texte($v,'employe',36,true));$this->em->refresh($u,LockMode::PESSIMISTIC_READ);
+                if($u->getStatut()!==\App\Entity\Rh\Employe::STATUT_ACTIF || ($u->getDateSortie() && $u->getDateSortie()<=new \DateTimeImmutable('today')))throw new \DomainException('Choisir un employé RH actif, non sorti.');$service=$this->reference(Services::class,self::texte($v,'service',36),true);
+                [$zone,$local]=$this->localisations->resoudre($v,true);$motif=self::texte($v,'motif',2000,true);
+                $a=(new Affectation())->setMateriel($m)->setEmploye($u)->setBeneficiaire(mb_substr($u->getNomComplet().($u->getMatricule()?' — '.$u->getMatricule():''),0,255))->setService($service)->setServiceLibelle($service?->getLibelle()??'')->setLocalisation($local)->setMotif($motif)->setAuteur($this->acces->auteur());
+                $this->em->persist($a);$m->setEtat('AFFECTE')->setService($service)->setZonePlan($zone)->setLocalisation($local);$this->trace($m,'AFFECTATION',['beneficiaire'=>$a->getBeneficiaire(),'employe_id'=>(string)$u->getId(),'motif'=>$motif,'localisation'=>$local,'zone_plan'=>(string)$zone?->getId(),'service'=>$a->getServiceLibelle()]);return;
             }
             if($action==='restituer'){
                 if(!$active)throw new \DomainException('Aucune affectation active à restituer.');
-                $motif=self::texte($v,'motif',2000,true);$active->setFin(new \DateTimeImmutable())->setRetour($motif);$m->setEtat('DISPONIBLE')->setLocalisation(self::texte($v,'localisation',255,true));$this->trace($m,'RESTITUTION',['beneficiaire'=>$active->getBeneficiaire(),'motif'=>$motif,'localisation'=>$m->getLocalisation()]);return;
+                [$zone,$local]=$this->localisations->resoudre($v,true);$motif=self::texte($v,'motif',2000,true);$active->setFin(new \DateTimeImmutable())->setRetour($motif);$m->setEtat('DISPONIBLE')->setZonePlan($zone)->setLocalisation($local);$this->trace($m,'RESTITUTION',['beneficiaire'=>$active->getBeneficiaire(),'motif'=>$motif,'localisation'=>$m->getLocalisation(),'zone_plan'=>(string)$zone?->getId()]);return;
             }
             if($action==='etat'){
                 $etat=self::texte($v,'etat',20,true);if(!in_array($etat,['DISPONIBLE','MAINTENANCE','REFORME'],true))throw new \DomainException('État invalide.');

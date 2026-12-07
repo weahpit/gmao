@@ -1,0 +1,118 @@
+{
+  "plan_id": "d668e88f-6033-51e0-8223-41d886a73e3d",
+  "code": "CITRAC_PARTIEL_01",
+  "titre": "CITRAC — plan partiel fourni",
+  "source": "Plan_CITRAC.xlsx",
+  "feuille": "Feuil1",
+  "zone_source": "H7:R19",
+  "sha256": "8525c9ad8a13f9a871d5415da6f032463988541e00625224926368f919fbbd2f",
+  "largeur_pixels_source": 768.97,
+  "hauteur_pixels_source": 269.0,
+  "zones": [
+    {
+      "id": "693a8ae3-0fdb-5eb0-ba30-d604bb47af4b",
+      "code": "CITRAC-H7",
+      "libelle": "Cuisine",
+      "cellules": "H7:H11",
+      "x": 0,
+      "y": 0,
+      "largeur": 871,
+      "hauteur": 3903
+    },
+    {
+      "id": "b4e7e66d-3500-5d87-a815-f705f85d10ff",
+      "code": "CITRAC-I7",
+      "libelle": "Shipping",
+      "cellules": "I7:J9",
+      "x": 871,
+      "y": 0,
+      "largeur": 1951,
+      "hauteur": 2305
+    },
+    {
+      "id": "67cc413a-5f11-525d-9638-e78bc321740f",
+      "code": "CITRAC-K7",
+      "libelle": "INFORMATIQUE",
+      "cellules": "K7:L9",
+      "x": 2822,
+      "y": 0,
+      "largeur": 1951,
+      "hauteur": 2305
+    },
+    {
+      "id": "a383a987-3dcc-5ea2-8e2b-99f6a5d5b20b",
+      "code": "CITRAC-O7",
+      "libelle": "BUREAU ACHATS FEVES",
+      "cellules": "O7:Q9",
+      "x": 6723,
+      "y": 0,
+      "largeur": 2210,
+      "hauteur": 2305
+    },
+    {
+      "id": "3dbe3650-22a5-537f-9888-112bca2c1a25",
+      "code": "CITRAC-H12",
+      "libelle": "Toilettes RC",
+      "cellules": "H12:H16",
+      "x": 0,
+      "y": 3903,
+      "largeur": 871,
+      "hauteur": 3829
+    },
+    {
+      "id": "ce5892da-640e-577c-abe4-ae6048eb1bff",
+      "code": "CITRAC-R14",
+      "libelle": "Assurance Qualite",
+      "cellules": "R14:R19",
+      "x": 8934,
+      "y": 5428,
+      "largeur": 1066,
+      "hauteur": 4572
+    },
+    {
+      "id": "74e37d24-ea77-5ff9-9516-84d731fcaf84",
+      "code": "CITRAC-H17",
+      "libelle": "Salle serveur",
+      "cellules": "H17:I19",
+      "x": 0,
+      "y": 7732,
+      "largeur": 1846,
+      "hauteur": 2268
+    },
+    {
+      "id": "e44c76bc-4540-5618-a355-06084a7a25a2",
+      "code": "CITRAC-J17",
+      "libelle": "salle electrique",
+      "cellules": "J17:K19",
+      "x": 1846,
+      "y": 7732,
+      "largeur": 1951,
+      "hauteur": 2268
+    },
+    {
+      "id": "33d444af-2834-58a0-ba11-e579a95cc34f",
+      "code": "CITRAC-L17",
+      "libelle": "Ascensseurr",
+      "cellules": "L17:L19",
+      "x": 3797,
+      "y": 7732,
+      "largeur": 975,
+      "hauteur": 2268
+    },
+    {
+      "id": "80d14dd2-3052-565a-80a4-d05109940ff6",
+      "code": "CITRAC-Q17",
+      "libelle": "RH",
+      "cellules": "Q17:Q19",
+      "x": 8049,
+      "y": 7732,
+      "largeur": 884,
+      "hauteur": 2268
+    }
+  ],
+  "espaces_non_nommes": [
+    "P17:P19",
+    "O17:O19",
+    "O11:O15"
+  ]
+}

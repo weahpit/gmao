@@ -1,0 +1,570 @@
+{
+  "plan_id": "3edf7b21-7029-5834-a5fe-7b12288e4b9a",
+  "code": "CITRAC_COMPLET_20261206",
+  "titre": "CITRAC — plan du 6 décembre 2026",
+  "source": "Plan_CITRAC.xlsx · Feuil1 · B6:AK53",
+  "sha256": "3174824cac605405ccb35cfd39b138117cb96d21ee66138ed7822ced42325e66",
+  "largeur_pixels_source": 2500.87,
+  "hauteur_pixels_source": 1007.0,
+  "zones": [
+    {
+      "id": "7bc53242-c241-54f5-8a25-5859e5b0e2b0",
+      "code": "CITRAC-2026-K8",
+      "libelle": "Cuisine",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "K8:K12",
+      "x": 2371,
+      "y": 298,
+      "largeur": 300,
+      "hauteur": 983
+    },
+    {
+      "id": "8add9a18-f915-58a3-8e71-9d4694305270",
+      "code": "CITRAC-2026-L8",
+      "libelle": "Shipping",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "L8:M10",
+      "x": 2671,
+      "y": 298,
+      "largeur": 600,
+      "hauteur": 576
+    },
+    {
+      "id": "544ce073-a86f-5dcc-904b-d471a38d1f03",
+      "code": "CITRAC-2026-N8",
+      "libelle": "INFORMATIQUE",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "N8:O10",
+      "x": 3271,
+      "y": 298,
+      "largeur": 600,
+      "hauteur": 576
+    },
+    {
+      "id": "3394f08b-8120-5000-8368-6010765cbf84",
+      "code": "CITRAC-2026-R8",
+      "libelle": "BUREAU ACHATS FEVES",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "R8:T10",
+      "x": 4374,
+      "y": 298,
+      "largeur": 980,
+      "hauteur": 576
+    },
+    {
+      "id": "ae663e8f-ad3a-55c2-b44b-d740307fe316",
+      "code": "CITRAC-2026-AB8",
+      "libelle": "Bureau Maintenance",
+      "secteur": "REZ DE CHAUSSEE - MAINTENANCE",
+      "cellules": "AB8:AD15",
+      "x": 7225,
+      "y": 298,
+      "largeur": 900,
+      "hauteur": 2006
+    },
+    {
+      "id": "d1340015-ccbe-5e23-97ea-a07c4793edd7",
+      "code": "CITRAC-2026-AE8",
+      "libelle": "Atelier Maintenance",
+      "secteur": "REZ DE CHAUSSEE - MAINTENANCE",
+      "cellules": "AE8:AI15",
+      "x": 8125,
+      "y": 298,
+      "largeur": 1276,
+      "hauteur": 2006
+    },
+    {
+      "id": "8346360f-00e5-5a49-8ce3-7dbec964f43e",
+      "code": "CITRAC-2026-B10",
+      "libelle": "Bureau A4",
+      "secteur": "1er Etage - Conditionnement",
+      "cellules": "B10:B11",
+      "x": 0,
+      "y": 665,
+      "largeur": 300,
+      "hauteur": 407
+    },
+    {
+      "id": "6d4c7775-e4de-5ab4-98d2-67cc83a849d1",
+      "code": "CITRAC-2026-D10",
+      "libelle": "bureau A1",
+      "secteur": "1er Etage - Conditionnement",
+      "cellules": "D10:D11",
+      "x": 388,
+      "y": 665,
+      "largeur": 300,
+      "hauteur": 407
+    },
+    {
+      "id": "55df65fb-567e-572b-b972-7111f55392d9",
+      "code": "CITRAC-2026-B12",
+      "libelle": "Labo A1",
+      "secteur": "1er Etage - Conditionnement",
+      "cellules": "B12:B13",
+      "x": 0,
+      "y": 1072,
+      "largeur": 300,
+      "hauteur": 616
+    },
+    {
+      "id": "999236b8-e56f-5221-8d44-95d16dd107ad",
+      "code": "CITRAC-2026-D12",
+      "libelle": "bureau A2",
+      "secteur": "1er Etage - Conditionnement",
+      "cellules": "D12:D13",
+      "x": 388,
+      "y": 1072,
+      "largeur": 300,
+      "hauteur": 616
+    },
+    {
+      "id": "b83f2cc6-d995-5b29-9bb2-72959438eed8",
+      "code": "CITRAC-2026-R12",
+      "libelle": "reception",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "R12:R16",
+      "x": 4374,
+      "y": 1072,
+      "largeur": 352,
+      "hauteur": 1440
+    },
+    {
+      "id": "072c3f94-e91b-596f-82d7-f1c5c6496e37",
+      "code": "CITRAC-2026-K13",
+      "libelle": "Toilettes RC",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "K13:K17",
+      "x": 2371,
+      "y": 1281,
+      "largeur": 300,
+      "hauteur": 1440
+    },
+    {
+      "id": "e74b3851-8ddb-52b5-a050-8e74853543fd",
+      "code": "CITRAC-2026-B14",
+      "libelle": "Labo A2",
+      "secteur": "1er Etage - Conditionnement",
+      "cellules": "B14:B15",
+      "x": 0,
+      "y": 1688,
+      "largeur": 300,
+      "hauteur": 616
+    },
+    {
+      "id": "2bbaabc5-47f9-5245-ab91-7fdc15a91c89",
+      "code": "CITRAC-2026-D14",
+      "libelle": "Bureau A3",
+      "secteur": "1er Etage - Conditionnement",
+      "cellules": "D14:D15",
+      "x": 388,
+      "y": 1688,
+      "largeur": 300,
+      "hauteur": 616
+    },
+    {
+      "id": "b9e89047-45d3-500a-bfd1-e6ecb2fd1626",
+      "code": "CITRAC-2026-G15",
+      "libelle": "Pont Bascule",
+      "secteur": "",
+      "cellules": "G15:G18",
+      "x": 1363,
+      "y": 1897,
+      "largeur": 300,
+      "hauteur": 993
+    },
+    {
+      "id": "2dbdd663-1458-5576-8041-0fed174f0b43",
+      "code": "CITRAC-2026-U15",
+      "libelle": "Assurance Qualite",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "U15:U20",
+      "x": 5354,
+      "y": 1897,
+      "largeur": 300,
+      "hauteur": 1410
+    },
+    {
+      "id": "8df9a39f-95b0-502d-bf14-f399c53d4614",
+      "code": "CITRAC-2026-K18",
+      "libelle": "Salle serveur",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "K18:L20",
+      "x": 2371,
+      "y": 2721,
+      "largeur": 600,
+      "hauteur": 586
+    },
+    {
+      "id": "438f219a-9f56-5c62-9b35-174a9839fad8",
+      "code": "CITRAC-2026-M18",
+      "libelle": "salle electrique",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "M18:N20",
+      "x": 2971,
+      "y": 2721,
+      "largeur": 600,
+      "hauteur": 586
+    },
+    {
+      "id": "dc35b001-9b84-5682-a493-d4aadef8a019",
+      "code": "CITRAC-2026-R18",
+      "libelle": "Caisse",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "R18:R20",
+      "x": 4374,
+      "y": 2721,
+      "largeur": 352,
+      "hauteur": 586
+    },
+    {
+      "id": "dac8a17b-0b25-5572-b13d-5dd0a9db858b",
+      "code": "CITRAC-2026-T18",
+      "libelle": "RH",
+      "secteur": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "cellules": "T18:T20",
+      "x": 5054,
+      "y": 2721,
+      "largeur": 300,
+      "hauteur": 586
+    },
+    {
+      "id": "0567452b-2e3f-58a8-bf44-7f6c4cfda617",
+      "code": "CITRAC-2026-Y19",
+      "libelle": "CHEF MAGASIN PDR",
+      "secteur": "1er Etage - MAINTENANCE",
+      "cellules": "Y19:AA23",
+      "x": 6325,
+      "y": 2890,
+      "largeur": 900,
+      "hauteur": 1033
+    },
+    {
+      "id": "8e5a185b-07d5-5065-9794-5be5eac24e18",
+      "code": "CITRAC-2026-AB19",
+      "libelle": "HSE & TECHNICIENS",
+      "secteur": "1er Etage - MAINTENANCE",
+      "cellules": "AB19:AD23",
+      "x": 7225,
+      "y": 2890,
+      "largeur": 900,
+      "hauteur": 1033
+    },
+    {
+      "id": "1c5643f2-4a9a-5f11-b2b2-d93659fc299e",
+      "code": "CITRAC-2026-AE19",
+      "libelle": "Chef Maintenance",
+      "secteur": "1er Etage - MAINTENANCE",
+      "cellules": "AE19:AH23",
+      "x": 8125,
+      "y": 2890,
+      "largeur": 1200,
+      "hauteur": 1033
+    },
+    {
+      "id": "559a8660-16bf-5b2b-bb8f-96ef269764ae",
+      "code": "CITRAC-2026-B20",
+      "libelle": "Bureau A4",
+      "secteur": "2e Etage - Conditionnement",
+      "cellules": "B20:B21",
+      "x": 0,
+      "y": 3098,
+      "largeur": 300,
+      "hauteur": 417
+    },
+    {
+      "id": "fc7ecafb-fc92-5742-be3b-80ad5511ed84",
+      "code": "CITRAC-2026-D20",
+      "libelle": "bureau A1",
+      "secteur": "2e Etage - Conditionnement",
+      "cellules": "D20:D21",
+      "x": 388,
+      "y": 3098,
+      "largeur": 300,
+      "hauteur": 417
+    },
+    {
+      "id": "0a8aa716-12bd-5dc8-9277-7ac616c2a62e",
+      "code": "CITRAC-2026-B22",
+      "libelle": "Labo A1",
+      "secteur": "2e Etage - Conditionnement",
+      "cellules": "B22:B23",
+      "x": 0,
+      "y": 3515,
+      "largeur": 300,
+      "hauteur": 407
+    },
+    {
+      "id": "1f21f458-3ada-50ca-aedc-aac352010b6b",
+      "code": "CITRAC-2026-D22",
+      "libelle": "bureau A2",
+      "secteur": "2e Etage - Conditionnement",
+      "cellules": "D22:D23",
+      "x": 388,
+      "y": 3515,
+      "largeur": 300,
+      "hauteur": 407
+    },
+    {
+      "id": "749b8d6d-7386-5c4c-8760-b50ddd76853c",
+      "code": "CITRAC-2026-B24",
+      "libelle": "Labo A2",
+      "secteur": "2e Etage - Conditionnement",
+      "cellules": "B24:B25",
+      "x": 0,
+      "y": 3923,
+      "largeur": 300,
+      "hauteur": 407
+    },
+    {
+      "id": "5c45c9a0-c008-5d7c-933e-f9445c985238",
+      "code": "CITRAC-2026-D24",
+      "libelle": "Bureau A3",
+      "secteur": "2e Etage - Conditionnement",
+      "cellules": "D24:D25",
+      "x": 388,
+      "y": 3923,
+      "largeur": 300,
+      "hauteur": 407
+    },
+    {
+      "id": "a6476436-2562-5039-afa5-d3efb1587043",
+      "code": "CITRAC-2026-G24",
+      "libelle": "Labo Microbi",
+      "secteur": "",
+      "cellules": "G24:G27",
+      "x": 1363,
+      "y": 3923,
+      "largeur": 300,
+      "hauteur": 814
+    },
+    {
+      "id": "e5c62d53-d589-572b-804e-e62bfb491aaa",
+      "code": "CITRAC-2026-K24",
+      "libelle": "PDG",
+      "secteur": "1ER ETAGE - ADMINISTRATION",
+      "cellules": "K24:K39",
+      "x": 2371,
+      "y": 3923,
+      "largeur": 300,
+      "hauteur": 3237
+    },
+    {
+      "id": "976b413b-f793-526d-961c-a5b7a75398be",
+      "code": "CITRAC-2026-L24",
+      "libelle": "Direction Générale",
+      "secteur": "1ER ETAGE - ADMINISTRATION",
+      "cellules": "L24:M26",
+      "x": 2671,
+      "y": 3923,
+      "largeur": 600,
+      "hauteur": 616
+    },
+    {
+      "id": "4357d708-bb2e-5c44-9ea6-3d22b2d7cee3",
+      "code": "CITRAC-2026-N24",
+      "libelle": "Direction Logistique",
+      "secteur": "1ER ETAGE - ADMINISTRATION",
+      "cellules": "N24:O26",
+      "x": 3271,
+      "y": 3923,
+      "largeur": 600,
+      "hauteur": 616
+    },
+    {
+      "id": "35455227-9498-5ced-8feb-87bcc30deaab",
+      "code": "CITRAC-2026-U30",
+      "libelle": "Chef Comptable",
+      "secteur": "1ER ETAGE - ADMINISTRATION",
+      "cellules": "U30:U34",
+      "x": 5354,
+      "y": 5144,
+      "largeur": 300,
+      "hauteur": 1003
+    },
+    {
+      "id": "6b2cc5e4-7720-5af1-be03-669f8f543d90",
+      "code": "CITRAC-2026-T35",
+      "libelle": "Comptabilité",
+      "secteur": "1ER ETAGE - ADMINISTRATION",
+      "cellules": "T35:U38",
+      "x": 5054,
+      "y": 6147,
+      "largeur": 600,
+      "hauteur": 804
+    },
+    {
+      "id": "4bbc7505-0523-564e-b163-f62544e0ba59",
+      "code": "CITRAC-2026-AG41",
+      "libelle": "Magasin Stockage Pdts Finis (1)",
+      "secteur": "",
+      "cellules": "AG41:AH53",
+      "x": 8724,
+      "y": 7368,
+      "largeur": 600,
+      "hauteur": 2632
+    },
+    {
+      "id": "518109fc-50d6-5422-a49b-3f8499ad245e",
+      "code": "CITRAC-2026-AJ41",
+      "libelle": "Magasin Stockage Pdts Finis (2)",
+      "secteur": "",
+      "cellules": "AJ41:AK53",
+      "x": 9400,
+      "y": 7368,
+      "largeur": 600,
+      "hauteur": 2632
+    },
+    {
+      "id": "24fde95a-b451-50e6-bd24-a2418590e46f",
+      "code": "CITRAC-2026-B42",
+      "libelle": "Magasin Fèves",
+      "secteur": "",
+      "cellules": "B42:F53",
+      "x": 0,
+      "y": 7577,
+      "largeur": 1363,
+      "hauteur": 2423
+    },
+    {
+      "id": "b66a9568-6c4c-5bee-8c5b-327e07cd750d",
+      "code": "CITRAC-2026-G42",
+      "libelle": "Engagement",
+      "secteur": "",
+      "cellules": "G42:I53",
+      "x": 1363,
+      "y": 7577,
+      "largeur": 708,
+      "hauteur": 2423
+    },
+    {
+      "id": "93f1f441-dba4-579f-8aec-29a6252504d7",
+      "code": "CITRAC-2026-K42",
+      "libelle": "Zone Roge",
+      "secteur": "",
+      "cellules": "K42:O53",
+      "x": 2371,
+      "y": 7577,
+      "largeur": 1499,
+      "hauteur": 2423
+    },
+    {
+      "id": "fc696905-10a1-5d2d-bf29-86501305c156",
+      "code": "CITRAC-2026-Q43",
+      "libelle": "Resp, Labo",
+      "secteur": "",
+      "cellules": "Q43:Q45",
+      "x": 4034,
+      "y": 7786,
+      "largeur": 340,
+      "hauteur": 606
+    },
+    {
+      "id": "7d3a9957-db6e-56fd-be69-b21dbb870156",
+      "code": "CITRAC-2026-P46",
+      "libelle": "Centre de contrôle Broyage",
+      "secteur": "",
+      "cellules": "P46:U53",
+      "x": 3870,
+      "y": 8391,
+      "largeur": 1783,
+      "hauteur": 1609
+    },
+    {
+      "id": "5f898fab-ab6d-5305-984b-dd718c33288c",
+      "code": "CITRAC-2026-W46",
+      "libelle": "Zone Presse",
+      "secteur": "",
+      "cellules": "W46:Z53",
+      "x": 5725,
+      "y": 8391,
+      "largeur": 1200,
+      "hauteur": 1609
+    },
+    {
+      "id": "0cb6f108-7f59-5732-96bd-a97ea4c5767e",
+      "code": "CITRAC-2026-AA46",
+      "libelle": "Moulage",
+      "secteur": "",
+      "cellules": "AA46:AB49",
+      "x": 6925,
+      "y": 8391,
+      "largeur": 600,
+      "hauteur": 804
+    },
+    {
+      "id": "5bbfc4ef-9288-5d49-a923-294630de362e",
+      "code": "CITRAC-2026-AC46",
+      "libelle": "Salle Critalisation 1",
+      "secteur": "",
+      "cellules": "AC46:AD49",
+      "x": 7525,
+      "y": 8391,
+      "largeur": 600,
+      "hauteur": 804
+    },
+    {
+      "id": "7005580f-e52e-548d-821a-2c436261ca9e",
+      "code": "CITRAC-2026-AE46",
+      "libelle": "Salle Critalisation 2",
+      "secteur": "",
+      "cellules": "AE46:AF49",
+      "x": 8125,
+      "y": 8391,
+      "largeur": 600,
+      "hauteur": 804
+    }
+  ],
+  "titres_de_sections": [
+    {
+      "libelle": "1er Etage - Conditionnement",
+      "x": 0,
+      "y": 0,
+      "largeur": 1171,
+      "hauteur": 209
+    },
+    {
+      "libelle": "REZ DE CHAUSSEE - ADMINISTRATION",
+      "x": 2371,
+      "y": 0,
+      "largeur": 3283,
+      "hauteur": 209
+    },
+    {
+      "libelle": "REZ DE CHAUSSEE - MAINTENANCE",
+      "x": 6325,
+      "y": 0,
+      "largeur": 3075,
+      "hauteur": 209
+    },
+    {
+      "libelle": "2e Etage - Conditionnement",
+      "x": 0,
+      "y": 2512,
+      "largeur": 1171,
+      "hauteur": 209
+    },
+    {
+      "libelle": "1er Etage - MAINTENANCE",
+      "x": 6325,
+      "y": 2512,
+      "largeur": 3075,
+      "hauteur": 209
+    },
+    {
+      "libelle": "1ER ETAGE - ADMINISTRATION",
+      "x": 2371,
+      "y": 3515,
+      "largeur": 3283,
+      "hauteur": 199
+    }
+  ],
+  "espaces_non_nommes": [
+    "R42:S45",
+    "Y8:AA15",
+    "O18:O20",
+    "R35:R38",
+    "S18:S20",
+    "R24:U26",
+    "S35:S38"
+  ]
+}

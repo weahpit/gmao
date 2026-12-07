@@ -29,11 +29,16 @@ class Affectation
     #[ORM\JoinColumn(name: 'materiel_id', referencedColumnName: 'id', nullable: false, onDelete: 'RESTRICT')]
     private \App\Entity\Informatique\Materiel $materiel;
     #[ORM\ManyToOne(targetEntity: \App\Entity\User::class)]
-    #[ORM\JoinColumn(name: 'utilisateur_id', referencedColumnName: 'id', nullable: false, onDelete: 'RESTRICT')]
-    private \App\Entity\User $utilisateur;
+    #[ORM\JoinColumn(name: 'utilisateur_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
+    private ?\App\Entity\User $utilisateur=null;
     #[ORM\ManyToOne(targetEntity: \App\Entity\Services::class)]
     #[ORM\JoinColumn(name: 'service_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
     private ?\App\Entity\Services $service = null;
+    #[ORM\ManyToOne(targetEntity:\App\Entity\Rh\Employe::class)]
+    #[ORM\JoinColumn(name:'employe_id',nullable:true,onDelete:'RESTRICT')]
+    private ?\App\Entity\Rh\Employe $employe=null;
+    public function getEmploye(): ?\App\Entity\Rh\Employe { return $this->employe; }
+    public function setEmploye(\App\Entity\Rh\Employe $e): self { $this->employe=$e;return $this; }
     public function __construct() { $this->id=Uuid::v7(); $this->debut=new \DateTimeImmutable(); }
     public function getId(): Uuid { return $this->id; }
     public function getBeneficiaire(): string { return $this->beneficiaire; }
@@ -54,8 +59,8 @@ class Affectation
     public function setAuteur(string $v): self { $this->auteur=$v; return $this; }
     public function getMateriel(): \App\Entity\Informatique\Materiel { return $this->materiel; }
     public function setMateriel(\App\Entity\Informatique\Materiel $v): self { $this->materiel=$v; return $this; }
-    public function getUtilisateur(): \App\Entity\User { return $this->utilisateur; }
-    public function setUtilisateur(\App\Entity\User $v): self { $this->utilisateur=$v; return $this; }
+    public function getUtilisateur(): ?\App\Entity\User { return $this->utilisateur; }
+    public function setUtilisateur(?\App\Entity\User $v): self { $this->utilisateur=$v; return $this; }
     public function getService(): ?\App\Entity\Services { return $this->service; }
     public function setService(?\App\Entity\Services $v): self { $this->service=$v; return $this; }
 }

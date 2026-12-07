@@ -41,6 +41,11 @@ class Materiel
     #[ORM\ManyToOne(targetEntity: \App\Entity\Services::class)]
     #[ORM\JoinColumn(name: 'service_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
     private ?\App\Entity\Services $service = null;
+    #[ORM\ManyToOne(targetEntity:ZonePlan::class)]
+    #[ORM\JoinColumn(name:'zone_plan_id',nullable:true,onDelete:'RESTRICT')]
+    private ?ZonePlan $zonePlan=null;
+    public function getZonePlan(): ?ZonePlan { return $this->zonePlan; }
+    public function setZonePlan(?ZonePlan $zone): self { $this->zonePlan=$zone;return $this; }
     public function __construct() { $this->id=Uuid::v7(); $this->createdAt=new \DateTimeImmutable(); $this->updatedAt=new \DateTimeImmutable(); }
     public function getId(): Uuid { return $this->id; }
     public const CATEGORIES=['ORDINATEUR'=>'Ordinateur fixe','PORTABLE'=>'Ordinateur portable','SERVEUR'=>'Serveur','IMPRIMANTE'=>'Imprimante','RESEAU'=>'Réseau / routeur / switch','ONDULEUR'=>'Onduleur','TELEPHONE'=>'Téléphone / tablette','PERIPHERIQUE'=>'Périphérique','AUTRE'=>'Autre'];

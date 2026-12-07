@@ -12,7 +12,7 @@
     </style>
 <link rel="stylesheet" href="{{ asset('css/citrac/evolutions-v5.css') }}"><div class="exp-wrap"><h1>{{ dossier ? 'Gestion de l’OT ' ~ dossier.numeroOt : 'Nouvel embarquement' }}</h1>
 <p>La campagne, le N° OT, le propriétaire, le produit et le client sont obligatoires pour un nouveau dossier. Complétez les autres rubriques progressivement.</p>
-{% include 'logistique/gestion/_nav.html.twig' %}{% if dossier %}<a class="exp-btn" href="{{ path('logistique_dossier_fiche',{id:dossier.id}) }}">Fiche en lecture seule · PDF · Excel</a>{% endif %}
+{% include 'logistique/gestion/_nav.html.twig' %}{% if dossier %}<a class="exp-btn" href="{{ path('logistique_dossier_fiche',{id:dossier.id}) }}">Fiche en lecture seule · PDF · Excel</a> <a class="exp-btn" href="{{ path('reclamations_liste',{dossier:dossier.id}) }}">Réclamations de ce dossier</a> <a class="exp-btn" href="{{ path('reclamations_nouveau',{dossier:dossier.id}) }}">+ Réclamation client</a>{% endif %}
 {% if dossier and dossier.isCloture %}<div class="alert alert-warning">Dossier clôturé : consultation uniquement. Rouvrez-le depuis la liste pour le modifier.</div>{% endif %}
 <form action="{{ dossier ? path('logistique_dossier_gestion', {id:dossier.id}) : path('enregistrement_embarquement') }}" method="post" enctype="multipart/form-data" id="export-form" data-turbo="false" data-dossier="{{ dossier ? dossier.id : '' }}" data-quick-url="{{ path('logistique_ajout_rapide') }}" data-cv-url="{{ path('logistique_cv_rapide') }}" data-documents-url="{{ path('logistique_documents_attendus') }}">
 <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">

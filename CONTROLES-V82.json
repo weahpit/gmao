@@ -1,0 +1,50 @@
+{
+  "version": "V82",
+  "source_workbook_unchanged_sha256": "8525c9ad8a13f9a871d5415da6f032463988541e00625224926368f919fbbd2f",
+  "source_named_zones_verified": 10,
+  "source_merged_rectangles_verified": true,
+  "unnamed_merged_areas_not_seeded": [
+    "P17:P19",
+    "O17:O19",
+    "O11:O15"
+  ],
+  "php_syntax_files_checked": 509,
+  "postgresql_sql_statements_parsed": 234,
+  "twig_js": {
+    "twig_js_renders": 13,
+    "zones_count": 10,
+    "original_labels": [
+      "Cuisine",
+      "Shipping",
+      "INFORMATIQUE",
+      "BUREAU ACHATS FEVES",
+      "Toilettes RC",
+      "Assurance Qualite",
+      "Salle serveur",
+      "salle electrique",
+      "Ascensseurr",
+      "RH"
+    ],
+    "html_escaping": true,
+    "retired_and_reader_move_forms_hidden": true,
+    "symfony_runtime_tested": false
+  },
+  "chromium_fixture_pages": 10,
+  "visual_review": true,
+  "merged_border_followup_review": true,
+  "static_checks": [
+    "no material seeded or automatically moved",
+    "manual free-text locations retained",
+    "physical move preserves state and beneficiary",
+    "zone references checked server-side",
+    "CSRF and write roles enforced",
+    "retired material move refused",
+    "transaction rollback and immutable journal reuse",
+    "cumulative LWS routes preserved"
+  ],
+  "php_unit_tests_supplied": 7,
+  "php_unit_tests_executed": false,
+  "symfony_http_security_tests_executed": false,
+  "postgresql_migration_executed": false,
+  "production_deployed": false
+}

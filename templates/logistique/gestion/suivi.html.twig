@@ -6,7 +6,7 @@
 <div class="exp-wrap suivi-v77" data-ajax-region>
 <h1>Suivi documentaire — OT {{ dossier.numeroOt }}</h1>{% include 'logistique/gestion/_nav.html.twig' %}
 <p>{{ dossier.produit ? dossier.produit.libelle : 'Produit non renseigné' }} / {{ dossier.client ? dossier.client.nomClient : 'Client non renseigné' }} — {{ dossier.tonnage|number_format(3, ',', ' ') }} kg — {{ dossier.nbTc }} TC</p>
-<a class="exp-btn" href="{{ path('logistique_dossier_gestion',{id:dossier.id}) }}">Consulter le dossier et les formules</a>
+<a class="exp-btn" href="{{ path('logistique_dossier_gestion',{id:dossier.id}) }}">Consulter le dossier et les formules</a> <a class="exp-btn" href="{{ path('reclamations_liste',{dossier:dossier.id}) }}">Réclamations clients</a>
 {% if dossier.isCloture %}<div class="suivi-warning" role="status">Dossier clôturé : le suivi est en lecture seule. Seul l’administrateur peut réouvrir le dossier. Les fichiers restent consultables.</div>{% endif %}
 {% for type,messages in app.flashes %}{% for message in messages %}<p role="status" class="alert alert-{{ type }}">{{ message }}</p>{% endfor %}{% endfor %}
 {% if avancement is defined %}<section class="exp-card"><h2>Avancement du dossier</h2><p><strong>{{ avancement.pourcentage }} %</strong> — {{ avancement.realise }} / {{ avancement.total }} étapes et documents réalisés.</p><progress max="100" value="{{ avancement.pourcentage }}" aria-label="Avancement du dossier"></progress><p class="exp-note">Un document est réalisé lorsqu’il est transmis. Retirer une exigence du dossier la retire du total et, si elle était transmise, du réalisé. L’avancement peut donc augmenter ou diminuer.</p></section>{% endif %}
