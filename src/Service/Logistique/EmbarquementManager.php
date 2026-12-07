@@ -51,7 +51,7 @@ class EmbarquementManager
     public function normaliserFiltres(array $bruts): array
     {
         $filtres = [
-            'campagne'=>$this->campagnes->filtre($bruts['campagne']??null),
+            'campagne'=>$this->campagnes->filtre(($bruts['campagne']??'')===''?'toutes':$bruts['campagne']),
             'sous_campagne'=>in_array($bruts['sous_campagne']??'',['PRINCIPALE','INTERMEDIAIRE'],true)?$bruts['sous_campagne']:'',
             'tri'    => in_array(($bruts['tri'] ?? ''), ['historique_desc','historique_asc'], true) ? $bruts['tri'] : 'historique_desc',
             'q'      => trim((string) ($bruts['q'] ?? '')),

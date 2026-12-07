@@ -52,8 +52,21 @@ final class GestionPlansController extends AbstractController {
  private function formulaireLocal(PlanLocalisation $plan,?ZonePlan $zone,Request $r): Response {
   $id=$zone?(string)$zone->getId():'nouveau_'.$plan->getId();
   $v=$zone?['code'=>$zone->getCode(),'libelle'=>$zone->getLibelle(),'secteur'=>$zone->getSecteur(),'x'=>$zone->getX()/100,'y'=>$zone->getY()/100,'largeur'=>$zone->getLargeur()/100,'hauteur'=>$zone->getHauteur()/100]:['x'=>0,'y'=>0,'largeur'=>10,'hauteur'=>10];
-  if($r->isMethod('POST')){$this->csrf($r,'it_zone_'.$id);$v=$r->request->all();try{$z=$this->gestionPlans->zone($plan,$zone,$v);$this->addFlash('success','Local enregistré ; localisations liées actualisées si nécessaire.');return $this->redirectToRoute('parc_it_plans_locaux',['id'=>$plan->getId()],303);}catch(\Throwable $e){$this->echec($e);if(!$this->em->isOpen())return new Response('Écriture non validée : rechargez la page.',503);$plan=$this->objet(PlanLocalisation::class,(string)$plan->getId());$zone=$zone?$this->objet(ZonePlan::class,(string)$zone->getId()):null;}}
+  if($r->isMethod('POST')){$this->csrf($r,'it_zone_'.$id);$v=$r->request->all();try{$z=$this->gestionPlans->zone($plan,$zone,$v);$this->addFlash('success','Local enregistré ; localisations liées actualisées si nécessaire.');return $this->redirectToRoute('parc_it_plans_local_position',['id'=>$z->getId()],303);}catch(\Throwable $e){$this->echec($e);if(!$this->em->isOpen())return new Response('Écriture non validée : rechargez la page.',503);$plan=$this->objet(PlanLocalisation::class,(string)$plan->getId());$zone=$zone?$this->objet(ZonePlan::class,(string)$zone->getId()):null;}}
   return $this->render('informatique/plans/local_form.html.twig',compact('plan','zone','id','v')+['gestion'=>true]);
+ }
+ #[Route('/local/{id}/position',name:'local_position',methods:['GET','POST'])]
+ public function positionLocal(string $id,Request $r): Response {
+  $this->acces($r->isMethod('POST'));if(!$this->disponible())return $this->absent();$zone=$this->objet(ZonePlan::class,$id);$plan=$zone->getPlan();
+  if($r->isMethod('POST')){
+   $this->csrf($r,'it_position_'.$id);
+   try{$this->gestionPlans->deplacerRectangle($zone,$r->request->all());$this->addFlash('success','Position du local enregistrée. Les matériels et affectations restent inchangés.');}
+   catch(\Throwable $e){$this->echec($e);}
+   return $this->redirectToRoute('parc_it_plans_local_position',['id'=>$id],303);
+  }
+  $zones=$this->em->getRepository(ZonePlan::class)->findBy(['plan'=>$plan],['y'=>'ASC','x'=>'ASC']);
+  $rectangleAttendu=implode(',',[$zone->getX(),$zone->getY(),$zone->getLargeur(),$zone->getHauteur()]);
+  $response=$this->render('informatique/plans/position.html.twig',compact('zone','plan','zones','id','rectangleAttendu')+['gestion'=>true,'positionPlanActif'=>true]);$response->headers->set('Cache-Control','private, no-store');return $response;
  }
  #[Route('/{id}/supprimer',name:'supprimer',methods:['GET','POST'])]
  public function supprimer(string $id,Request $r): Response { return $this->suppression($r,PlanLocalisation::class,$id); }

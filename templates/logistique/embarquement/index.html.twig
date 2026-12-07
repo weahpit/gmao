@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ dossier ? 'Gestion du dossier' : 'Nouvel embarquement' }}{% endblock %}
 {% block body %}
+
 <link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}?v=80">
 <link rel="stylesheet" href="{{ asset('css/citrac/embarquement-v61.css') }}?v=61">
 <link rel="stylesheet" href="{{ asset('css/citrac/embarquement-sections.css') }}">
@@ -10,7 +11,7 @@
             color: #fdf000;
         }
     </style>
-<link rel="stylesheet" href="{{ asset('css/citrac/evolutions-v5.css') }}"><div class="exp-wrap"><h1>{{ dossier ? 'Gestion de l’OT ' ~ dossier.numeroOt : 'Nouvel embarquement' }}</h1>
+<link rel="stylesheet" href="{{ asset('css/citrac/evolutions-v5.css') }}"><link rel="stylesheet" href="{{ asset('css/citrac/documents-lisibilite-v85.css') }}"><div class="exp-wrap"><h1>{{ dossier ? 'Gestion de l’OT ' ~ dossier.numeroOt : 'Nouvel embarquement' }}</h1>
 <p>La campagne, le N° OT, le propriétaire, le produit et le client sont obligatoires pour un nouveau dossier. Complétez les autres rubriques progressivement.</p>
 {% include 'logistique/gestion/_nav.html.twig' %}{% if dossier %}<a class="exp-btn" href="{{ path('logistique_dossier_fiche',{id:dossier.id}) }}">Fiche en lecture seule · PDF · Excel</a> <a class="exp-btn" href="{{ path('reclamations_liste',{dossier:dossier.id}) }}">Réclamations de ce dossier</a> <a class="exp-btn" href="{{ path('reclamations_nouveau',{dossier:dossier.id}) }}">+ Réclamation client</a>{% endif %}
 {% if dossier and dossier.isCloture %}<div class="alert alert-warning">Dossier clôturé : consultation uniquement. Rouvrez-le depuis la liste pour le modifier.</div>{% endif %}

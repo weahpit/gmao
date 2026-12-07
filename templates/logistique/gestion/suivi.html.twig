@@ -3,6 +3,7 @@
 {% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/evolutions-v5.css') }}"><link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}"><link rel="stylesheet" href="{{ asset('css/citrac/suivi-documentaire-v77.css') }}">{% endblock %}
 {% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/suivi-documentaire-v77.js') }}" defer></script><script src="{{ asset('js/citrac/ajax-v5.js') }}?v=77" defer></script>{% endblock %}
 {% block body %}
+<link rel="stylesheet" href="{{ asset('css/citrac/documents-lisibilite-v85.css') }}">
 <div class="exp-wrap suivi-v77" data-ajax-region>
 <h1>Suivi documentaire — OT {{ dossier.numeroOt }}</h1>{% include 'logistique/gestion/_nav.html.twig' %}
 <p>{{ dossier.produit ? dossier.produit.libelle : 'Produit non renseigné' }} / {{ dossier.client ? dossier.client.nomClient : 'Client non renseigné' }} — {{ dossier.tonnage|number_format(3, ',', ' ') }} kg — {{ dossier.nbTc }} TC</p>

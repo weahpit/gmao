@@ -65,6 +65,19 @@ final class GestionPlans {
    $this->journal($new?'CREATION_LOCAL':'MODIFICATION_LOCAL',$code,['zone_id'=>(string)$zone->getId(),'plan_id'=>(string)$plan->getId(),'avant'=>$ancien,'apres'=>$zone->getLocalisationComplete(),'rectangle'=>implode(',',[$x,$y,$w,$h])]);return $zone;
   });
  }
+ public function deplacerRectangle(ZonePlan $zone,array $v): void {
+  $x=self::position($v,'x');$y=self::position($v,'y');$attendu=GestionParc::texte($v,'rectangle_attendu',100,true);
+  $this->transaction(function()use($zone,$x,$y,$attendu){
+   $plan=$zone->getPlan();$this->em->refresh($plan,LockMode::PESSIMISTIC_WRITE);if($plan->isArchive())throw new \DomainException('Réactivez le plan avant de positionner ses locaux.');
+   $this->em->refresh($zone,LockMode::PESSIMISTIC_WRITE);if((string)$zone->getPlan()->getId()!==(string)$plan->getId())throw new \DomainException('Le plan du local a changé : rechargez la page.');
+   $avant=implode(',',[$zone->getX(),$zone->getY(),$zone->getLargeur(),$zone->getHauteur()]);
+   if($attendu!==$avant)throw new \DomainException('La position ou la taille a été modifiée dans une autre session : rechargez la page avant de recommencer.');
+   if($x+$zone->getLargeur()>10000 || $y+$zone->getHauteur()>10000)throw new \DomainException('Le local dépasse les limites du plan.');
+   if($x===$zone->getX() && $y===$zone->getY())throw new \DomainException('Position inchangée : déplacez le local avant d’enregistrer.');
+   $zone->setX($x)->setY($y);
+   $this->journal('POSITION_LOCAL',$zone->getCode(),['zone_id'=>(string)$zone->getId(),'plan_id'=>(string)$plan->getId(),'local'=>$zone->getLocalisationComplete(),'avant'=>$avant,'apres'=>implode(',',[$x,$y,$zone->getLargeur(),$zone->getHauteur()]),'motif'=>'Placement graphique du rectangle, sans déplacement des matériels']);
+  });
+ }
  public function supprimerZone(ZonePlan $zone): void {
   $this->transaction(function()use($zone){$this->em->refresh($zone,LockMode::PESSIMISTIC_WRITE);
    if($this->em->getRepository(Materiel::class)->count(['zonePlan'=>$zone])>0)throw new \DomainException('Ce local est utilisé par des matériels : déplacez-les avant suppression.');

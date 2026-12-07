@@ -51,7 +51,7 @@
     <input type="hidden" name="_token" value="{{ csrf_token('campagne_selection') }}">
     <div><label for="campagne-active" class="form-label">Campagne de vos nouveaux dossiers</label><select id="campagne-active" class="form-select" name="campagne_id" required><option value="">Sélectionner</option>{% for c in campagnes %}<option value="{{ c.id }}" {{ campagneSelectionnee == (c.id ~ '') ? 'selected' : '' }}>{{ c.nom }}{{ c.enCours ? ' — En cours' : '' }}</option>{% endfor %}</select></div>
     <button class="dc-btn dc-btn-primary" type="submit">Utiliser cette campagne</button></form>
-    <small>Choix personnel, conservé pendant votre session. La campagne en cours globale reste définie uniquement par l’administrateur. Les listes s’ouvrent par défaut sur cette campagne globale.</small>
+    <small>Choix personnel, conservé pendant votre session. La campagne en cours globale reste définie uniquement par l’administrateur. La liste des dossiers s’ouvre par défaut sur « Toutes les campagnes ». Ce filtre de consultation ne change pas la campagne de vos nouveaux dossiers.</small>
     {% if not campagneCourante %}<p role="alert">Aucune campagne en cours : l’administrateur doit en définir une. Utilisez « Toutes les campagnes » ou « Non affectée » pour consulter l’historique.</p>{% endif %}
     </div></section>
     {# ---------------- Compteurs ---------------- #}
