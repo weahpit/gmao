@@ -8,7 +8,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class GestionParc
 {
-    public function __construct(private EntityManagerInterface $em, private AccesParc $acces,private LocalisationParc $localisations) {}
+    public function __construct(private EntityManagerInterface $em, private AccesParc $acces,private LocalisationParc $localisations,private PhotosMateriel $photos) {}
     public static function texte(array $v,string $f,int $max,bool $requis=false): string {
         if(isset($v[$f])&&!is_scalar($v[$f]))throw new \DomainException('Champ invalide : '.$f.'.');
         $s=trim((string)($v[$f]??''));if(mb_strlen($s)>$max||($requis&&$s===''))throw new \DomainException($f.' : obligatoire ou trop long ('.$max.' caractères maximum).');return $s;
@@ -26,9 +26,11 @@ final class GestionParc
     private function trace(Materiel $m,string $action,array $donnees=[]): void {
         $m->setUpdatedAt(new \DateTimeImmutable());$this->em->persist((new Journal())->setMateriel($m)->setAction($action)->setDonnees($donnees)->setAuteur($this->acces->auteur()));
     }
-    public function sauvegarder(?Materiel $m,array $v): Materiel {
+    public function sauvegarder(?Materiel $m,array $v,mixed $photo=null): Materiel {
         $this->acces->exiger($this->acces->gestion());
-        return $this->transaction(function()use($m,$v){
+        if($photo!==null && self::texte($v,'retirer_photo',1)==='1')throw new \DomainException('Choisissez entre remplacer et retirer la photo.');
+        $nouvelle=$this->photos->enregistrer($photo);$ancienne=null;
+        try{$result=$this->transaction(function()use($m,$v,$nouvelle,&$ancienne){
             $nouveau=$m===null;
             if($m)$this->em->refresh($m,LockMode::PESSIMISTIC_WRITE);
             $numero=mb_strtoupper(self::texte($v,'numero_inventaire',20,true));
@@ -52,13 +54,27 @@ final class GestionParc
                 }
                 $m=(new Materiel())->setEquipement($eq);$this->em->persist($m);
             }
+            $ancienne=$m->getPhotoFichier();if($nouvelle)$m->setPhotoFichier($nouvelle);elseif(self::texte($v,'retirer_photo',1)==='1')$m->setPhotoFichier(null);
             // Pas de modification des stocks industriels ni des attributs d’un équipement lié préexistant.
             [$zone,$local]=$this->localisations->resoudre($v,false,$m->getZonePlan());
             $m->setZonePlan($zone);
             $m->setDesignation($nom)->setModele(self::texte($v,'modele',100))->setNumeroInventaire($numero)->setCategorie($categorie)->setNumeroSerie($serie)->setLocalisation($local)->setSpecifications(self::texte($v,'specifications',10000))->setService($service)->setDateAchat($achat)->setFinGarantie($garantie)->setCoutAchat(self::entier(self::texte($v,'cout_achat',10,true),0,1000000000));
             if($nouveau&&self::texte($v,'equipement_existant',36)==='')$m->getEquipement()->setModele(self::texte($v,'modele',100))->setNumeroSerie($serie);
-            $this->trace($m,$nouveau?'CREATION':'MODIFICATION',['numero'=>$numero,'designation'=>$m->getDesignation(),'modele'=>$m->getModele(),'cout_achat_fcfa'=>$m->getCoutAchat(),'date_achat'=>$achat?->format('Y-m-d'),'specifications'=>$m->getSpecifications(),'categorie'=>$categorie,'localisation'=>$m->getLocalisation(),'zone_plan'=>(string)$m->getZonePlan()?->getId(),'service'=>$service?->getLibelle(),'serie'=>$serie,'fin_garantie'=>$garantie?->format('Y-m-d')]);return $m;
-        });
+            $this->trace($m,$nouveau?'CREATION':'MODIFICATION',['photo_avant'=>$ancienne??'','photo_apres'=>$m->getPhotoFichier()??'','numero'=>$numero,'designation'=>$m->getDesignation(),'modele'=>$m->getModele(),'cout_achat_fcfa'=>$m->getCoutAchat(),'date_achat'=>$achat?->format('Y-m-d'),'specifications'=>$m->getSpecifications(),'categorie'=>$categorie,'localisation'=>$m->getLocalisation(),'zone_plan'=>(string)$m->getZonePlan()?->getId(),'service'=>$service?->getLibelle(),'serie'=>$serie,'fin_garantie'=>$garantie?->format('Y-m-d')]);return $m;
+        });}catch(\Throwable $e){if($nouvelle)$this->photos->supprimer($nouvelle);throw $e;}
+        if($ancienne && $ancienne!==$result->getPhotoFichier())$this->photos->supprimer($ancienne);return $result;
+    }
+    public function mettreAJourPhoto(Materiel $m,array $v,mixed $photo=null): void {
+        $this->acces->exiger($this->acces->gestion());$retirer=self::texte($v,'retirer_photo',1)==='1';
+        if($photo===null && !$retirer)throw new \DomainException('Sélectionnez une photo ou demandez son retrait.');
+        if($photo!==null && $retirer)throw new \DomainException('Choisissez entre remplacer et retirer la photo.');
+        $nouvelle=$this->photos->enregistrer($photo);$ancienne=null;
+        try{$this->transaction(function()use($m,$nouvelle,$retirer,&$ancienne){
+            $this->em->refresh($m,LockMode::PESSIMISTIC_WRITE);if($m->getEtat()==='REFORME')throw new \DomainException('Matériel réformé : photo et fiche verrouillées.');
+            $ancienne=$m->getPhotoFichier();if($retirer && !$ancienne)throw new \DomainException('Ce matériel ne possède pas de photo à retirer.');
+            $m->setPhotoFichier($retirer?null:$nouvelle);$this->trace($m,'PHOTO',['avant'=>$ancienne??'','apres'=>$m->getPhotoFichier()??'','operation'=>$retirer?'retrait':'ajout ou remplacement']);
+        });}catch(\Throwable $e){if($nouvelle)$this->photos->supprimer($nouvelle);throw $e;}
+        if($ancienne && $ancienne!==$m->getPhotoFichier())$this->photos->supprimer($ancienne);
     }
     public function active(Materiel $m): ?Affectation { return $this->em->getRepository(Affectation::class)->findOneBy(['materiel'=>$m,'fin'=>null]); }
     public function action(Materiel $m,string $action,array $v): void {

@@ -36,6 +36,7 @@ final class MiseAJourLwsV76Controller extends AbstractController
         'DoctrineMigrations\\Version20261205120000' => 'V81 — réclamations clients et portail CITRAC PROCESS',
         'DoctrineMigrations\\Version20261205140000' => 'V82 — plan CITRAC et localisation du parc informatique',
         'DoctrineMigrations\\Version20261206120000' => 'V83 — employés bénéficiaires et gestion des plans CITRAC',
+        'DoctrineMigrations\\Version20261207120000' => 'V84 — photos du parc et lisibilité du portail client',
     ];
 
     public function __construct(
@@ -45,6 +46,7 @@ final class MiseAJourLwsV76Controller extends AbstractController
     ) {
     }
 
+    #[Route('/administration/mise-a-jour-lws-v84', name: 'admin_mise_a_jour_lws_v84', methods: ['GET', 'POST'])]
     #[Route('/administration/mise-a-jour-lws-v83', name: 'admin_mise_a_jour_lws_v83', methods: ['GET', 'POST'])]
     #[Route('/administration/mise-a-jour-lws-v82', name: 'admin_mise_a_jour_lws_v82', methods: ['GET', 'POST'])]
     #[Route('/administration/mise-a-jour-lws-v81', name: 'admin_mise_a_jour_lws_v81', methods: ['GET', 'POST'])]
@@ -53,7 +55,7 @@ final class MiseAJourLwsV76Controller extends AbstractController
     #[Route('/administration/mise-a-jour-lws-v76', name: 'admin_mise_a_jour_lws_v76', methods: ['GET', 'POST'])]
     public function index(Request $request): Response
     {
-        $this->versionAdresse = match ($request->attributes->get('_route')) { 'admin_mise_a_jour_lws_v83'=>'V83', 'admin_mise_a_jour_lws_v82'=>'V82', 'admin_mise_a_jour_lws_v81'=>'V81', 'admin_mise_a_jour_lws_v80'=>'V80','admin_mise_a_jour_lws_v79'=>'V79',default=>'V76' };
+        $this->versionAdresse = match ($request->attributes->get('_route')) { 'admin_mise_a_jour_lws_v84'=>'V84', 'admin_mise_a_jour_lws_v83'=>'V83', 'admin_mise_a_jour_lws_v82'=>'V82', 'admin_mise_a_jour_lws_v81'=>'V81', 'admin_mise_a_jour_lws_v80'=>'V80','admin_mise_a_jour_lws_v79'=>'V79',default=>'V76' };
         $confirmationAttendue = 'MIGRER '.$this->versionAdresse;
         $connection = $this->migrations->getConnection();
         if (!($connection->getDatabasePlatform() instanceof PostgreSQLPlatform)) {

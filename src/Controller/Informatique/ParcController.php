@@ -29,7 +29,7 @@ final class ParcController extends AbstractController
             if ($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$table]) === null) $this->tablesAbsentes[] = $table;
         }
         if($this->tablesAbsentes===[] && $this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name='it_materiel' AND column_name='zone_plan_id'")===false)$this->tablesAbsentes[]='maintenance.it_materiel.zone_plan_id';
-        foreach([['it_affectation','employe_id'],['it_plan_localisation','archive'],['it_plan_localisation','fond_fichier'],['it_zone_plan','secteur']] as [$table,$col])if($this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name=? AND column_name=?",[$table,$col])===false)$this->tablesAbsentes[]='maintenance.'.$table.'.'.$col;
+        foreach([['it_materiel','photo_fichier'],['it_affectation','employe_id'],['it_plan_localisation','archive'],['it_plan_localisation','fond_fichier'],['it_zone_plan','secteur']] as [$table,$col])if($this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name=? AND column_name=?",[$table,$col])===false)$this->tablesAbsentes[]='maintenance.'.$table.'.'.$col;
         return $this->tablesAbsentes === [];
     }
     private function absent(): Response {
@@ -82,9 +82,20 @@ final class ParcController extends AbstractController
     }
     private function formulaire(?Materiel $m,Request $r): Response {
         $this->lecture();$this->acces->exiger($this->acces->gestion());if(!$this->present())return $this->absent();$id=$m?(string)$m->getId():'nouveau';$v=$m?['numero_inventaire'=>$m->getNumeroInventaire(),'nom'=>$m->getDesignation(),'modele'=>$m->getModele(),'categorie'=>$m->getCategorie(),'numero_serie'=>$m->getNumeroSerie(),'localisation'=>$m->getLocalisation(),'zone_plan'=>(string)$m->getZonePlan()?->getId(),'service'=>(string)$m->getService()?->getId(),'date_achat'=>$m->getDateAchat()?->format('Y-m-d'),'fin_garantie'=>$m->getFinGarantie()?->format('Y-m-d'),'cout_achat'=>$m->getCoutAchat(),'specifications'=>$m->getSpecifications()]:['cout_achat'=>0];
-        if($r->isMethod('POST')){$this->csrf($r,'it_form_'.$id);$v=$r->request->all();try{$m=$this->gestion->sauvegarder($m,$v);return $this->redirectToRoute('parc_it_detail',['id'=>(string)$m->getId()]);}catch(\Throwable $e){$this->erreur($e);if(!$this->em->isOpen())return new Response('Écriture non validée. Rechargez la page et consultez le journal.',503);if($id!=='nouveau')$m=$this->objet(Materiel::class,$id);}}
+        if($r->isMethod('POST')){$this->csrf($r,'it_form_'.$id);$v=$r->request->all();try{$m=$this->gestion->sauvegarder($m,$v,$r->files->get('photo'));$this->addFlash('success','Fiche matériel enregistrée ; photo conservée ou mise à jour.');return $this->redirectToRoute('parc_it_detail',['id'=>(string)$m->getId()],303);}catch(\Throwable $e){$this->erreur($e);if(!$this->em->isOpen())return new Response('Écriture non validée. Rechargez la page et consultez le journal.',503);if($id!=='nouveau')$m=$this->objet(Materiel::class,$id);}}
         $equipements=$m?[]:$this->em->getRepository(Equipement::class)->createQueryBuilder('e')->where('NOT EXISTS (SELECT it.id FROM App\\Entity\\Informatique\\Materiel it WHERE it.equipement=e)')->orderBy('e.nom','ASC')->getQuery()->getResult();
         return $this->render('informatique/form.html.twig',['m'=>$m,'v'=>$v,'id'=>$id,'categories'=>Materiel::CATEGORIES,'services'=>$this->em->getRepository(Services::class)->findBy([],['libelle'=>'ASC']),'equipements'=>$equipements,'zonesPlan'=>$this->localisations->zones(),'gestion'=>true]);
+    }
+    #[Route('/materiel/{id}/photo',name:'photo',methods:['GET'])]
+    public function photo(string $id,\App\Service\Informatique\PhotosMateriel $photos): Response {
+        $this->lecture();if(!$this->present())return $this->absent();$m=$this->objet(Materiel::class,$id);$f=$photos->chemin($m->getPhotoFichier());if(!$f)throw $this->createNotFoundException('Photo non disponible.');
+        $response=$this->file($f,basename($f),'inline');$response->headers->set('Cache-Control','private, no-store');$response->headers->set('X-Content-Type-Options','nosniff');return $response;
+    }
+    #[Route('/materiel/{id}/photo',name:'photo_modifier',methods:['POST'])]
+    public function modifierPhoto(string $id,Request $r): Response {
+        $this->lecture();$this->acces->exiger($this->acces->gestion());if(!$this->present())return $this->absent();$this->csrf($r,'it_photo_'.$id);$m=$this->objet(Materiel::class,$id);
+        try{$this->gestion->mettreAJourPhoto($m,$r->request->all(),$r->files->get('photo'));$this->addFlash('success','Photo mise à jour ; bénéficiaire, état et localisation conservés.');}
+        catch(\Throwable $e){$this->erreur($e);}return $this->redirectToRoute('parc_it_detail',['id'=>$id],303);
     }
     #[Route('/materiel/{id}',name:'detail',methods:['GET'])]
     public function detail(string $id,Request $r): Response {

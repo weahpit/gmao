@@ -16,7 +16,7 @@ final class PlanParcController extends AbstractController {
     }
     private function installe(): bool {
         foreach(['maintenance.it_plan_localisation','maintenance.it_zone_plan','maintenance.it_materiel','maintenance.it_journal','maintenance.it_journal_plan'] as $t)if($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$t])===null)return false;
-        foreach([['it_plan_localisation','archive'],['it_plan_localisation','fond_fichier'],['it_zone_plan','secteur']] as [$table,$col])if($this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name=? AND column_name=?",[$table,$col])===false)return false;
+        foreach([['it_materiel','photo_fichier'],['it_plan_localisation','archive'],['it_plan_localisation','fond_fichier'],['it_zone_plan','secteur']] as [$table,$col])if($this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name=? AND column_name=?",[$table,$col])===false)return false;
         return $this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name='it_materiel' AND column_name='zone_plan_id'")!==false;
     }
     private function absent(): Response { return $this->render('informatique/plan_installation.html.twig',['gestion'=>$this->acces->gestion()],new Response('',503)); }

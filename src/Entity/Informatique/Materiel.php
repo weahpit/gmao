@@ -44,6 +44,9 @@ class Materiel
     #[ORM\ManyToOne(targetEntity:ZonePlan::class)]
     #[ORM\JoinColumn(name:'zone_plan_id',nullable:true,onDelete:'RESTRICT')]
     private ?ZonePlan $zonePlan=null;
+    #[ORM\Column(name:'photo_fichier',length:255,nullable:true)] private ?string $photoFichier=null;
+    public function getPhotoFichier(): ?string { return $this->photoFichier; }
+    public function setPhotoFichier(?string $v): self { $this->photoFichier=$v;return $this; }
     public function getZonePlan(): ?ZonePlan { return $this->zonePlan; }
     public function setZonePlan(?ZonePlan $zone): self { $this->zonePlan=$zone;return $this; }
     public function __construct() { $this->id=Uuid::v7(); $this->createdAt=new \DateTimeImmutable(); $this->updatedAt=new \DateTimeImmutable(); }
