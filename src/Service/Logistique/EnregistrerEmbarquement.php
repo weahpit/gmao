@@ -89,6 +89,8 @@ final class EnregistrerEmbarquement
             if (!$creation && !$suivi && (!$dossier->getTcs()->isEmpty() || ($dossier->getTonnage() ?? 0) > 0)) throw new \InvalidArgumentException('Dossier historique sans detail des lots charges : rapprochez les donnees avant toute edition des quantites.');
             if ($suivi) $this->em->refresh($suivi, LockMode::PESSIMISTIC_WRITE);
             $suivi ??= (new SuiviEmbarquement())->setDossier($dossier);
+            if(isset($donnees['_rapports_avant']) && $donnees['_rapports_avant']!==$suivi->getRapportsFichiers())throw new \InvalidArgumentException('Rapports modifiés par une autre session : rechargez.');
+            if(isset($donnees['_photos_avant']) && $donnees['_photos_avant']!==$suivi->getPhotosEmpotage())throw new \InvalidArgumentException('Photos modifiées par une autre session : rechargez.');
             $anciensSacs = []; $ancienneReservation = []; $demandes = []; $lots = []; $numeros = [];
             // Les reservations de ce dossier sont restituees avant recalcul.
             // Un lot peut etre reparti entre plusieurs conteneurs.
@@ -209,7 +211,8 @@ final class EnregistrerEmbarquement
                 ->setRapportEmpotage(mb_substr((string) ($donnees['rapport_empotage'] ?? ''), 0, 20000))
                 ->setContratAfricao(mb_substr((string) ($donnees['contrat_africao'] ?? ''), 0, 100))
                 ->setPortDestination(mb_substr((string) ($donnees['port_destination'] ?? ''), 0, 150))->setTypeMontant($type)->setMontant($montant);
-            if (isset($donnees['_photos_empotage'])) $suivi->setPhotosEmpotage($donnees['_photos_empotage']);
+            if(isset($donnees['_rapports_fichiers']))$suivi->setRapportsFichiers($donnees['_rapports_fichiers']);
+            if (isset($donnees['_photos_empotage'])) { $historiques=$creation?0:$this->em->getRepository(\App\Entity\Logistique\PhotosDocs::class)->count(['code_dossier'=>$dossier]); if(count($donnees['_photos_empotage'])+$historiques>200)throw new \InvalidArgumentException('200 photos maximum par dossier, historiques comprises.');$suivi->setPhotosEmpotage($donnees['_photos_empotage']); }
             if (isset($donnees['_rapport_fichier'])) $suivi->setFichierRapport($donnees['_rapport_fichier'])->setNomRapport($donnees['_rapport_nom']);
             $this->em->persist($dossier); $this->em->persist($suivi);
             $this->em->flush();

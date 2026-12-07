@@ -49,9 +49,24 @@ class Materiel
     public function setPhotoFichier(?string $v): self { $this->photoFichier=$v;return $this; }
     public function getZonePlan(): ?ZonePlan { return $this->zonePlan; }
     public function setZonePlan(?ZonePlan $zone): self { $this->zonePlan=$zone;return $this; }
+    #[ORM\Column(name:'cpu',length:255,options:['default'=>''])] private string $cpu='';
+    public function getCpu(): string { return $this->cpu; }
+    public function setCpu(string $v): self { $this->cpu=$v;return $this; }
+    #[ORM\Column(name:'ram',length:255,options:['default'=>''])] private string $ram='';
+    public function getRam(): string { return $this->ram; }
+    public function setRam(string $v): self { $this->ram=$v;return $this; }
+    #[ORM\Column(name:'os',length:255,options:['default'=>''])] private string $os='';
+    public function getOs(): string { return $this->os; }
+    public function setOs(string $v): self { $this->os=$v;return $this; }
+    #[ORM\Column(name:'domaine',length:255,options:['default'=>''])] private string $domaine='';
+    public function getDomaine(): string { return $this->domaine; }
+    public function setDomaine(string $v): self { $this->domaine=$v;return $this; }
+    #[ORM\Column(name:'disque_dur',length:255,options:['default'=>''])] private string $disqueDur='';
+    public function getDisqueDur(): string { return $this->disqueDur; }
+    public function setDisqueDur(string $v): self { $this->disqueDur=$v;return $this; }
     public function __construct() { $this->id=Uuid::v7(); $this->createdAt=new \DateTimeImmutable(); $this->updatedAt=new \DateTimeImmutable(); }
     public function getId(): Uuid { return $this->id; }
-    public const CATEGORIES=['ORDINATEUR'=>'Ordinateur fixe','PORTABLE'=>'Ordinateur portable','SERVEUR'=>'Serveur','IMPRIMANTE'=>'Imprimante','RESEAU'=>'Réseau / routeur / switch','ONDULEUR'=>'Onduleur','TELEPHONE'=>'Téléphone / tablette','PERIPHERIQUE'=>'Périphérique','AUTRE'=>'Autre'];
+    public const CATEGORIES=['ORDINATEUR'=>'Ordinateur fixe','PORTABLE'=>'Ordinateur portable','SERVEUR'=>'Serveur','IMPRIMANTE'=>'Imprimante','RESEAU'=>'Réseau / routeur / switch','ONDULEUR'=>'Onduleur','TABLETTE'=>'Tablette','TELEPHONE'=>'Téléphone / tablette (historique)','PERIPHERIQUE'=>'Périphérique','AUTRE'=>'Autre'];
     public const ETATS=['DISPONIBLE'=>'Disponible','AFFECTE'=>'Affecté','MAINTENANCE'=>'En maintenance','REFORME'=>'Réformé'];
     public function getDesignation(): string { return $this->designation; }
     public function setDesignation(string $v): self { $this->designation=$v; return $this; }

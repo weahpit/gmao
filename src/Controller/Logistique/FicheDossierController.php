@@ -76,7 +76,7 @@ final class FicheDossierController extends AbstractController
             $add(['INDICATEURS','Delai documentaire (jours)',$i['jours'],$i['depasse']?'DELAI DEPASSE':'',$i['incoherent']?'DATES INCOHERENTES':'']);
             $s=$data['suivi'];
             if($s) {
-                $add(['SUIVI','Rapport / observations',$s->getRapportEmpotage()]);$add(['SUIVI','Rapport joint',$s->getNomRapport()]);
+                $add(['SUIVI','Rapport / observations',$s->getRapportEmpotage()]);foreach($s->getRapportsFichiers() as $rapport)$add(['SUIVI','Rapport joint',$rapport['nom']]);
                 $add(['SUIVI','Contrat AFRICAO',$s->getContratAfricao()]);$add(['SUIVI','Port destination',$s->getPortDestination()]);
                 $add(['SUIVI','Montant',$s->getTypeMontant(),$s->getMontant()]);
                 foreach($s->getCertificats() as $key=>$value) $add(['CERTIFICAT',$key,is_scalar($value)?($data['statuts'][$value]??$value):$value]);

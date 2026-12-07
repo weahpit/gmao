@@ -51,7 +51,7 @@ final class GestionPlans {
   return $result;
  }
  public function zone(PlanLocalisation $plan,?ZonePlan $zone,array $v): ZonePlan {
-  $code=mb_strtoupper(GestionParc::texte($v,'code',80,true));$libelle=GestionParc::texte($v,'libelle',255,true);$secteur=GestionParc::texte($v,'secteur',255);
+  $code=mb_strtoupper(GestionParc::texte($v,'code',80,true));$libelle=GestionParc::texte($v,'libelle',255,true);$secteur=GestionParc::texte($v,'nouveau_secteur',255) ?: GestionParc::texte($v,'secteur',255);
   $x=self::position($v,'x');$y=self::position($v,'y');$w=self::position($v,'largeur',true);$h=self::position($v,'hauteur',true);
   if($x+$w>10000 || $y+$h>10000)throw new \DomainException('Le local dépasse les limites du plan.');
   return $this->transaction(function()use($plan,$zone,$code,$libelle,$secteur,$x,$y,$w,$h){

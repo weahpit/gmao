@@ -1,0 +1,4 @@
+## Exemple à fusionner avec la configuration existante, sans identifiants.
+framework:
+  mailer:
+    dsn: '%env(MAILER_DSN)%'

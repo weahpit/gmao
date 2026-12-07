@@ -17,8 +17,11 @@ class Message
     #[ORM\Column(name:'nom_fichier',length:255,nullable:true)] private ?string $nomFichier=null;
     public function __construct(Ticket $ticket,string $contenu,string $auteur,bool $interne=false,string $nature='MESSAGE',?array $fichier=null) {
         $this->id=Uuid::v4();$this->ticket=$ticket;$this->contenu=$contenu;$this->auteur=mb_substr($auteur,0,150);$this->interne=$interne;$this->nature=$nature;$this->creeLe=new \DateTimeImmutable();
-        if($fichier){$this->fichier=$fichier['fichier'];$this->nomFichier=$fichier['nom'];}
+        if($fichier)$this->setPiecesJointes(isset($fichier['fichier'])?[$fichier]:$fichier);
     }
+    #[ORM\Column(name:'pieces_jointes',type:'json',options:['default'=>'[]'])] private array $piecesJointes=[];
+    public function getPiecesJointes(): array { return $this->piecesJointes ?: ($this->fichier ? [['fichier'=>$this->fichier,'nom'=>$this->nomFichier ?? $this->fichier]] : []); }
+    public function setPiecesJointes(array $v): void { $this->piecesJointes=array_values($v);$this->fichier=$v[0]['fichier']??null;$this->nomFichier=$v[0]['nom']??null; }
     public function getId(): Uuid { return $this->id; }
     public function getTicket(): Ticket { return $this->ticket; }
     public function getContenu(): string { return $this->contenu; }

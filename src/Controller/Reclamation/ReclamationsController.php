@@ -18,7 +18,7 @@ final class ReclamationsController extends AbstractController
     public function __construct(private EntityManagerInterface $em,private GestionReclamations $gestion,private StockageDocumentsExport $stockage,private \Psr\Log\LoggerInterface $logger) {}
     private function element(string $classe,string $id): object { if(!Uuid::isValid($id))throw $this->createNotFoundException();return $this->em->find($classe,Uuid::fromString($id))??throw $this->createNotFoundException(); }
     private function installation(): ?Response { $this->gestion->exigerInterne();if($this->gestion->installe())return null;return $this->render('reclamations/installation.html.twig',[],new Response('',503)); }
-    private function upload(Request $r): mixed { $f=$r->files->get('fichier');if($r->request->getString('fichier_attendu','0')==='1' && (!$f instanceof \Symfony\Component\HttpFoundation\File\UploadedFile || $f->getError()===UPLOAD_ERR_NO_FILE))throw new \InvalidArgumentException('Pièce jointe sélectionnée mais absente : vérifier les limites PHP/LWS puis sélectionner à nouveau le fichier.');return $f; }
+    private function upload(Request $r): mixed { return $r->files->get('fichiers',$r->files->get('fichier')); }
     private function csrf(Request $r,string $id): void { if(!$this->isCsrfTokenValid($id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.'); }
     private function erreur(\Throwable $e): string { if($e instanceof \InvalidArgumentException)return $e->getMessage();$ref=bin2hex(random_bytes(6));$this->logger->error('Réclamation : '.$ref,['exception'=>$e]);return 'Opération non validée. Référence technique : '.$ref.'.'; }
     #[Route('',name:'liste',methods:['GET'])]
@@ -34,9 +34,9 @@ final class ReclamationsController extends AbstractController
         return $this->render('reclamations/nouveau.html.twig',['portail'=>false,'compte'=>null,'dossiers'=>$dossiers,'v'=>$v,'erreur'=>$erreur,'categories'=>Ticket::CATEGORIES,'priorites'=>Ticket::PRIORITES]);
     }
     #[Route('/fichier/{id}',name:'fichier',methods:['GET'],priority:10)]
-    public function fichier(string $id): BinaryFileResponse {
-        $this->gestion->exigerInterne();$m=$this->element(Message::class,$id);$p=$this->stockage->chemin($m->getFichier());if(!$p)throw $this->createNotFoundException();
-        $s=$this->file($p,$m->getNomFichier()??basename($p),'attachment');$s->headers->set('Cache-Control','private, no-store');$s->headers->set('X-Content-Type-Options','nosniff');return $s;
+    public function fichier(string $id,Request $r): BinaryFileResponse {
+        $this->gestion->exigerInterne();$m=$this->element(Message::class,$id);$piece=$m->getPiecesJointes()[$r->query->getInt('index',0)]??null;$p=$this->stockage->chemin($piece['fichier']??null);if(!$p)throw $this->createNotFoundException();
+        $s=$this->file($p,$piece['nom']??basename($p),'attachment');$s->headers->set('Cache-Control','private, no-store');$s->headers->set('X-Content-Type-Options','nosniff');return $s;
     }
     #[Route('/{id}',name:'detail',methods:['GET','POST'])]
     public function detail(Request $r,string $id): Response {

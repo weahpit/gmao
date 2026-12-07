@@ -47,7 +47,7 @@ final class FicheDossierPdf
         if ($suivi) {
             $tableaux[] = $this->tableau('Planning, rapport et observations', ['Rubrique','Valeur'], [
                 ['Rapport / observations', $this->texte($suivi->getRapportEmpotage())],
-                ['Rapport joint', $this->texte($suivi->getNomRapport())],
+                ['Rapports joints', $this->texte(implode("\n",array_column($suivi->getRapportsFichiers(),'nom')))],
                 ['Contrat AFRICAO', $this->texte($suivi->getContratAfricao())],
                 ['Port de destination', $this->texte($suivi->getPortDestination())],
                 ['Montant', $this->texte($suivi->getMontant()).' '.$this->texte($suivi->getTypeMontant())],

@@ -159,18 +159,25 @@ final class OperationsLogistiquesController extends AbstractController
                 $this->jeton($request); // maintien de la protection pour un POST classique
             }
             $donnees=$request->request->all();
-            unset($donnees['_instructions_fichier'],$donnees['_instructions_nom']);
+            unset($donnees['_instructions_fichier'],$donnees['_instructions_nom'],$donnees['_rapports_fichiers'],$donnees['_rapports_avant'],$donnees['_photos_avant'],$donnees['_rapport_fichier'],$donnees['_rapport_nom']);
             if(!$dossier && empty($donnees['campagne_id'])) $donnees['campagne_id']=$this->campagnes->selection($request->getSession(),$this->getUser()?->getUserIdentifier());
-            $nouveauFichier=null; $nouvellesInstructions=null; $enregistrementValide=false; $photosAjoutees=[]; $photosRetirees=[];
+            $nouveauFichier=null; $nouvellesInstructions=null; $enregistrementValide=false; $photosAjoutees=[]; $photosRetirees=[]; $rapportsAjoutes=[]; $rapportsRetires=[];
             try {
+                $nombreFichiers=0;$compter=function($v)use(&$compter,&$nombreFichiers){if(is_array($v))foreach($v as $f)$compter($f);elseif($v instanceof UploadedFile && $v->getError()!==UPLOAD_ERR_NO_FILE)++$nombreFichiers;};$compter($request->files->all());if($nombreFichiers>20)throw new \InvalidArgumentException('20 fichiers maximum par envoi, photos, rapports et instructions réunis.');
                 $tc=json_decode((string) $request->request->get('conteneurs_json','[]'), true, 32, JSON_THROW_ON_ERROR);
                 $affectations=$request->request->all('formules');
                 if (!is_array($tc)) throw new \InvalidArgumentException('Conteneurs invalides.');
-                $f=$request->files->get('rapport_fichier');
-                if ($f instanceof UploadedFile && $f->getError() !== UPLOAD_ERR_NO_FILE) {
-                    $nouveauFichier=$this->stockage->enregistrer($f);
-                    $donnees['_rapport_fichier']=$nouveauFichier['fichier']; $donnees['_rapport_nom']=$nouveauFichier['nom'];
-                }
+                $rapportsAvant=$suivi?->getRapportsFichiers() ?? [];$rapportsConserves=[];
+                $retraits=$request->request->all('retirer_rapports');
+                foreach($rapportsAvant as $rapport){if(in_array($rapport['fichier'],$retraits,true))$rapportsRetires[]=$rapport;else $rapportsConserves[]=$rapport;}
+                $uploads=$request->files->get('rapport_fichier',[]);$uploads=is_array($uploads)?$uploads:[$uploads];
+                foreach($uploads as $f)if(!$f instanceof UploadedFile)throw new \InvalidArgumentException('Rapport invalide.');
+                $uploads=array_values(array_filter($uploads,static fn($f)=>$f->getError()!==UPLOAD_ERR_NO_FILE));
+                if(count($uploads)>20)throw new \InvalidArgumentException('20 rapports maximum par envoi.');
+                if(count($uploads)+count($rapportsConserves)>50)throw new \InvalidArgumentException('50 rapports maximum par dossier.');
+                foreach($uploads as $f)$rapportsAjoutes[]=$this->stockage->enregistrer($f);
+                $donnees['_rapports_avant']=$rapportsAvant;
+                $donnees['_rapports_fichiers']=array_merge($rapportsConserves,$rapportsAjoutes);
                 $instructions=$request->files->get('instructions');
                 if ($request->request->getString('instructions_attendu','0') === '1' && (!$instructions instanceof UploadedFile || $instructions->getError() === UPLOAD_ERR_NO_FILE)) throw new \InvalidArgumentException('Instructions sélectionnées mais absentes de l’envoi : vérifier les limites PHP/LWS puis sélectionner de nouveau le fichier.');
                 if ($instructions !== null && !$instructions instanceof UploadedFile) throw new \InvalidArgumentException('Instructions : un seul fichier est autorisé.');
@@ -179,17 +186,19 @@ final class OperationsLogistiquesController extends AbstractController
                     $donnees['_instructions_fichier']=$nouvellesInstructions['fichier'];$donnees['_instructions_nom']=$nouvellesInstructions['nom'];
                 }
                 $anciennesInstructions=$dossier?->getInstructionsFichier();
-                $existantes=$suivi?->getPhotosEmpotage() ?? [];
+                $existantes=$suivi?->getPhotosEmpotage() ?? []; $donnees['_photos_avant']=$existantes;
                 $retirer=$request->request->all('retirer_photos');
                 $conservees=[];
                 foreach ($existantes as $photo) { if (in_array($photo['fichier'],$retirer,true)) $photosRetirees[]=$photo; else $conservees[]=$photo; }
+                $photosHistoriques=$dossier?$this->em->getRepository(\App\Entity\Logistique\PhotosDocs::class)->count(['code_dossier'=>$dossier]):0;
+                \App\Service\Logistique\PhotosEmpotage::verifierLimites(count($request->files->all('photos_empotage')),count($conservees)+$photosHistoriques);
                 $photosAjoutees=$this->photos->ajouter($request->files->all('photos_empotage'),$conservees);
                 $donnees['_photos_empotage']=array_merge($conservees,$photosAjoutees);
                 $ancien=$suivi?->getFichierRapport();
                 $enregistre=$this->enregistrement->enregistrer($donnees, $tc, $affectations, (string) $this->getUser()->getUserIdentifier(), $dossier);
                 $enregistrementValide=true;
                 if ($nouvellesInstructions && $anciennesInstructions) $this->stockage->supprimer($anciennesInstructions);
-                if ($nouveauFichier && $ancien) $this->stockage->supprimer($ancien);
+                foreach($rapportsRetires as $rapport)$this->stockage->supprimer($rapport['fichier']);
                 foreach ($photosRetirees as $photo) $this->photos->supprimer($photo['fichier']);
                 if ($request->isXmlHttpRequest()) return $this->json(['message'=>'Dossier enregistré.','redirection'=>$this->generateUrl('logistique_suivi_documents',['id'=>$enregistre->getId()])]);
                 $this->addFlash('success', 'Dossier enregistre : conteneurs, consommation des CV/formules et suivi documentaire.');
@@ -198,8 +207,10 @@ final class OperationsLogistiquesController extends AbstractController
                 // Ne jamais effacer les fichiers validés si une erreur survient après commit.
                 if ($enregistrementValide) { $this->logger->error('Dossier validé, erreur après enregistrement',['exception'=>$e]);throw $e; }
                 if ($nouvellesInstructions) $this->stockage->supprimer($nouvellesInstructions['fichier']);
-                unset($donnees['_instructions_fichier'],$donnees['_instructions_nom']);
+                unset($donnees['_instructions_fichier'],$donnees['_instructions_nom'],$donnees['_rapports_fichiers'],$donnees['_rapports_avant'],$donnees['_photos_avant'],$donnees['_rapport_fichier'],$donnees['_rapport_nom']);
                 if ($nouveauFichier) $this->stockage->supprimer($nouveauFichier['fichier']);
+                foreach($rapportsAjoutes as $rapport)$this->stockage->supprimer($rapport['fichier']);
+                unset($donnees['_rapports_fichiers'],$donnees['_rapports_avant'],$donnees['_photos_avant']);
                 foreach ($photosAjoutees as $photo) $this->photos->supprimer($photo['fichier']);
                 unset($donnees['_photos_empotage']);
                 // La transaction a deja ete annulee : on redirige pour repartir d'un EM propre.
@@ -415,10 +426,10 @@ final class OperationsLogistiquesController extends AbstractController
     }
 
     #[Route('/logistique/fichier/rapport/{id}', name: 'logistique_fichier_rapport', methods: ['GET'])]
-    public function rapport(string $id): BinaryFileResponse
+    public function rapport(string $id,Request $request): BinaryFileResponse
     {
-        $this->autoriser(); $d=$this->trouver(Dossier::class,$id); $s=$this->em->getRepository(SuiviEmbarquement::class)->findOneBy(['dossier'=>$d]); $p=$this->stockage->chemin($s?->getFichierRapport());
+        $this->autoriser(); $d=$this->trouver(Dossier::class,$id); $s=$this->em->getRepository(SuiviEmbarquement::class)->findOneBy(['dossier'=>$d]); $rapport=($s?->getRapportsFichiers() ?? [])[$request->query->getInt('index',0)] ?? null; $p=$this->stockage->chemin($rapport['fichier']??null);
         if (!$p) throw $this->createNotFoundException('Rapport indisponible.');
-        return $this->file($p,$s->getNomRapport() ?? basename($p));
+        $response=$this->file($p,$rapport['nom'] ?? basename($p),'attachment');$response->headers->set('Cache-Control','private, no-store');$response->headers->set('X-Content-Type-Options','nosniff');return $response;
     }
 }

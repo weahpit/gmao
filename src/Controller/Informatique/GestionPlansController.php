@@ -53,7 +53,8 @@ final class GestionPlansController extends AbstractController {
   $id=$zone?(string)$zone->getId():'nouveau_'.$plan->getId();
   $v=$zone?['code'=>$zone->getCode(),'libelle'=>$zone->getLibelle(),'secteur'=>$zone->getSecteur(),'x'=>$zone->getX()/100,'y'=>$zone->getY()/100,'largeur'=>$zone->getLargeur()/100,'hauteur'=>$zone->getHauteur()/100]:['x'=>0,'y'=>0,'largeur'=>10,'hauteur'=>10];
   if($r->isMethod('POST')){$this->csrf($r,'it_zone_'.$id);$v=$r->request->all();try{$z=$this->gestionPlans->zone($plan,$zone,$v);$this->addFlash('success','Local enregistré ; localisations liées actualisées si nécessaire.');return $this->redirectToRoute('parc_it_plans_local_position',['id'=>$z->getId()],303);}catch(\Throwable $e){$this->echec($e);if(!$this->em->isOpen())return new Response('Écriture non validée : rechargez la page.',503);$plan=$this->objet(PlanLocalisation::class,(string)$plan->getId());$zone=$zone?$this->objet(ZonePlan::class,(string)$zone->getId()):null;}}
-  return $this->render('informatique/plans/local_form.html.twig',compact('plan','zone','id','v')+['gestion'=>true]);
+  $secteurs=$this->em->getConnection()->fetchFirstColumn("SELECT DISTINCT secteur FROM maintenance.it_zone_plan WHERE secteur IS NOT NULL AND secteur<>'' ORDER BY secteur"); if(!empty($v['secteur'])&&!in_array($v['secteur'],$secteurs,true))$secteurs[]=$v['secteur'];
+  return $this->render('informatique/plans/local_form.html.twig',compact('plan','zone','id','v','secteurs')+['gestion'=>true]);
  }
  #[Route('/local/{id}/position',name:'local_position',methods:['GET','POST'])]
  public function positionLocal(string $id,Request $r): Response {

@@ -414,52 +414,25 @@ final class ServicesLogistique extends  AbstractController
     }
 
 
-    #[Route('api/addPhotosByDossier/{code_dossier}', name: 'app_api_add_photos_by_dossier')]
-    public function addPhotosByDossier(string $code_dossier, ManagerRegistry $registry, Request $request): Response
-    {
-        $reponse[] = array();
-        $ot = $registry->getRepository(Dossier::class)->find($code_dossier);
-        if ($ot){
-
-            $files = $request->files->get("fichiers");
-            //dd($files);
-
-            foreach ($files as $file) {
-
-                $filename = uniqid() . '.' . $file->guessExtension();
-
-
-
-                $photo = new PhotosDocs();
-                $originalName = $file->getClientOriginalName();
-                $fichier = pathinfo($originalName, PATHINFO_FILENAME);
-                $fichier = preg_replace('/[^a-zA-Z0-9_-]/', '_', $fichier);
-                $extension = $file->guessExtension();
-
-                $file->move(
-                    $this->getParameter('dossier_photos_directory'),
-                    $filename
-                );
-                $this->optimiseurDocuments->optimiser(rtrim((string) $this->getParameter('dossier_photos_directory'), '/\\') . '/' . $filename);
-
-
-
-
-                $photo->setFilename($filename);
-                $photo->setFichier($fichier);
-                $photo->setCodeDossier($ot);
-                $photo->setExtension($extension);
-
-                $registry->getManager()->persist($photo);
-                $registry->getManager()->flush();
-
-
-            }
-            $reponse[] = array('code' => 'SUCCESS', 'status' => "success");
-        } else {
-            $reponse[] = array('code'=>'ERROR', 'status' => "error");
-        }
-        return new JsonResponse(json_encode($reponse));
+    #[Route('api/addPhotosByDossier/{code_dossier}', name: 'app_api_add_photos_by_dossier', methods:['POST'])]
+    public function addPhotosByDossier(string $code_dossier,ManagerRegistry $registry,Request $request,\App\Service\Logistique\PhotosEmpotage $photos): Response {
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');$autorise=false;
+        foreach(['ROLE_ADMIN','ROLE_DG','ROLE_SHIPPING','ROLE_AGENT_SHIPPING','AGENT_SHIPPING','ROLE_LOGISTIQUE','ROLE_LOGISTIQU','ROLE_DL'] as $role)if($this->isGranted($role))$autorise=true;
+        if(!$autorise || !$this->isCsrfTokenValid('operations_logistiques',$request->request->getString('_token')))throw $this->createAccessDeniedException('Accès ou formulaire invalide. Utilisez la gestion du dossier.');
+        if(!\Symfony\Component\Uid\Uuid::isValid($code_dossier))throw $this->createNotFoundException();
+        $em=$registry->getManager();$db=$em->getConnection();$nouvelles=[];$valide=false;$db->beginTransaction();
+        try {
+            $d=$em->find(Dossier::class,\Symfony\Component\Uid\Uuid::fromString($code_dossier));if(!$d)throw new \InvalidArgumentException('Dossier introuvable.');
+            $em->refresh($d,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);if($d->isCloture())throw new \InvalidArgumentException('Dossier clôturé.');
+            $suivi=$em->getRepository(\App\Entity\Logistique\SuiviEmbarquement::class)->findOneBy(['dossier'=>$d]);
+            if(!$suivi)throw new \InvalidArgumentException('Initialiser le suivi dans la gestion du dossier avant cet envoi.');
+            $em->refresh($suivi,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            $files=$request->files->get('fichiers',[]);if(!is_array($files))$files=[$files];
+            $existantes=$suivi->getPhotosEmpotage();$historiques=$em->getRepository(PhotosDocs::class)->count(['code_dossier'=>$d]);
+            $photos::verifierLimites(count($files),count($existantes)+$historiques);$nouvelles=$photos->ajouter($files,$existantes);
+            $suivi->setPhotosEmpotage(array_merge($existantes,$nouvelles));$d->setUpdatedAt(new \DateTimeImmutable())->setUpdatedBy($this->getUser()->getUserIdentifier());$em->flush();$db->commit();$valide=true;
+            return new JsonResponse(['code'=>'SUCCESS','status'=>'success']);
+        }catch(\Throwable $e){if(!$valide){if($db->isTransactionActive())$db->rollBack();foreach($nouvelles as $f)$photos->supprimer($f['fichier']);$em->clear();}return new JsonResponse(['code'=>'ERROR','status'=>'Envoi non validé : vérifier le dossier, les limites et les fichiers.'],422);}
     }
 
     #[Route('api/getSingleDossier/{id_dossier}', name: 'app_api_get_single_dossier')]

@@ -81,7 +81,10 @@ class SuiviEmbarquement
     public function setMontant(?string $valeur): static { $this->montant = $valeur; return $this; }
 
     #[ORM\Column(type: 'json', options: ['default' => '[]'])] private array $photosEmpotage = [];
+    #[ORM\Column(name:'rapports_fichiers',type:'json',options:['default'=>'[]'])] private array $rapportsFichiers=[];
+    public function getRapportsFichiers(): array { return $this->rapportsFichiers ?: ($this->fichierRapport ? [['fichier'=>$this->fichierRapport,'nom'=>$this->nomRapport ?? $this->fichierRapport]] : []); }
+    public function setRapportsFichiers(array $v): static { if(count($v)>50)throw new \InvalidArgumentException('50 rapports maximum par dossier.');$this->rapportsFichiers=array_values($v);$this->fichierRapport=$v[0]['fichier']??null;$this->nomRapport=$v[0]['nom']??null;return $this; }
     public function getPhotosEmpotage(): array { return $this->photosEmpotage; }
-    public function setPhotosEmpotage(array $v): static { $this->photosEmpotage = $v; return $this; }
+    public function setPhotosEmpotage(array $v): static { if(count($v)>200)throw new \InvalidArgumentException('200 photos maximum par dossier.');$this->photosEmpotage = array_values($v); return $this; }
 
 }

@@ -137,7 +137,7 @@
                 </ol>
             </article>
             <article class="ot-card">
-                <h3>Rapport d’empotage</h3>
+                <h3>Rapports d’empotage</h3>{% if suivi %}<ul>{% for rapport in suivi.rapportsFichiers %}<li><a href="{{ path('logistique_fichier_rapport',{id:dossier.id,index:loop.index0}) }}">{{ rapport.nom }}</a></li>{% endfor %}</ul>{% endif %}
                 {% if suivi and suivi.rapportEmpotage %}
                     <p class="ot-observations">{{ suivi.rapportEmpotage }}</p>
                 {% else %}

@@ -14,10 +14,11 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 final class GestionReclamations
 {
     public const ROLES=['ROLE_ADMIN','ROLE_DG','ROLE_QUALITE','ROLE_RESPONSABLE_QUALITE','ROLE_DL','ROLE_LOGISTIQUE','ROLE_LOGISTIQU','ROLE_SHIPPING','ROLE_AGENT_SHIPPING','AGENT_SHIPPING'];
-    public function __construct(private EntityManagerInterface $em,private Security $security,private StockageDocumentsExport $stockage,private LoggerInterface $logger) {}
+    public function __construct(private EntityManagerInterface $em,private Security $security,private StockageDocumentsExport $stockage,private LoggerInterface $logger,private NotificationsMessages $notifications) {}
+    private function publier(Message $message,?CompteClient $compte=null): void { $this->em->persist($message);$this->notifications->programmer($message,$compte?->getEmail() ?? $this->security->getUser()?->getUserIdentifier()); }
     public function peutGerer(): bool { foreach(self::ROLES as $r)if($this->security->isGranted($r))return true;return false; }
     public function exigerInterne(): void { if(!$this->security->isGranted('IS_AUTHENTICATED_FULLY')||!$this->peutGerer())throw new AccessDeniedException('Accès réservé aux réclamations clients.'); }
-    public function installe(): bool { foreach(['public.reclamation_compte_client','public.reclamation_ticket','public.reclamation_message'] as $t)if($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$t])===null)return false;return true; }
+    public function installe(): bool { foreach(['public.reclamation_compte_client','public.reclamation_ticket','public.reclamation_message','public.reclamation_mail_v86'] as $t)if($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$t])===null)return false;return true; }
     public function exigerClient(Ticket $ticket,CompteClient $compte): void {
         if(!$compte->isActif() || (string)$ticket->getClient()->getId()!==(string)$compte->getClient()->getId())throw new AccessDeniedException('Ticket indisponible.');
     }
@@ -25,14 +26,13 @@ final class GestionReclamations
         if(!is_string($v))throw new \InvalidArgumentException($label.' invalide.');$v=trim($v);
         if($v===''||mb_strlen($v)>$max||str_contains($v,chr(0)))throw new \InvalidArgumentException($label.' obligatoire, '.$max.' caractères maximum.');return $v;
     }
-    private function fichier(mixed $f): ?array {
-        if($f===null)return null;if(!$f instanceof UploadedFile)throw new \InvalidArgumentException('Une seule pièce jointe par message.');
-        if($f->getError()===UPLOAD_ERR_NO_FILE)return null;return $this->stockage->enregistrer($f);
-    }
     private function transactionAvecFichier(mixed $upload,callable $travail): mixed {
-        $f=$this->fichier($upload);
-        try { return $this->transaction(fn()=>$travail($f)); }
-        catch(\Throwable $e){ if($f)$this->stockage->supprimer($f['fichier']);throw $e; }
+        $uploads=$upload===null?[]:(is_array($upload)?$upload:[$upload]);$fichiers=[];
+        if(count($uploads)>20)throw new \InvalidArgumentException('20 pièces jointes maximum par message.');
+        try {
+            foreach($uploads as $f){if(!$f instanceof UploadedFile)throw new \InvalidArgumentException('Pièce jointe invalide.');if($f->getError()!==UPLOAD_ERR_NO_FILE)$fichiers[]=$this->stockage->enregistrer($f);}
+            return $this->transaction(fn()=>$travail($fichiers));
+        }catch(\Throwable $e){foreach($fichiers as $f)$this->stockage->supprimer($f['fichier']);throw $e;}
     }
     // Les refus métier après verrouillage ne ferment pas l'EntityManager.
     private function transaction(callable $travail): mixed {
@@ -49,7 +49,7 @@ final class GestionReclamations
             $this->em->refresh($d,LockMode::PESSIMISTIC_READ);
             if($compte && (string)$d->getClient()?->getId()!==(string)$compte->getClient()->getId())throw new AccessDeniedException('Dossier indisponible.');
             $t=new Ticket($d,$objet,$categorie,$priorite,$compte);$this->em->persist($t);
-            $this->em->persist(new Message($t,$texte,$compte?$compte->getNom():'Équipe CITRAC',false,'CREATION',$f));
+            $this->publier(new Message($t,$texte,$compte?$compte->getNom():'Équipe CITRAC',false,'CREATION',$f),$compte);
             return $t;
         });
     }
@@ -59,9 +59,9 @@ final class GestionReclamations
         $this->transactionAvecFichier($upload,function($f)use($t,$texte,$interne,$compte){
             $this->em->refresh($t,LockMode::PESSIMISTIC_WRITE);if($compte)$this->exigerClient($t,$compte);
             if($t->getStatut()==='CLOTURE')throw new \InvalidArgumentException('Ticket clôturé : demander sa réouverture à CITRAC.');
-            $this->em->persist(new Message($t,$texte,$compte?$compte->getNom():($interne?($this->security->getUser()?->getUserIdentifier()??'Équipe CITRAC'):'Équipe CITRAC'),$interne,'MESSAGE',$f));
+            $this->publier(new Message($t,$texte,$compte?$compte->getNom():($interne?($this->security->getUser()?->getUserIdentifier()??'Équipe CITRAC'):'Équipe CITRAC'),$interne,'MESSAGE',$f),$compte);
             if($compte && in_array($t->getStatut(),['ATTENTE_CLIENT','RESOLU'],true)){
-                $t->changerStatut('EN_COURS');$this->em->persist(new Message($t,'Ticket remis en cours après la réponse du client.','CITRAC PROCESS',false,'STATUT'));
+                $t->changerStatut('EN_COURS');$this->publier(new Message($t,'Ticket remis en cours après la réponse du client.','CITRAC PROCESS',false,'STATUT'),$compte);
             }else $t->toucher();
         });
     }
@@ -72,13 +72,13 @@ final class GestionReclamations
             $this->em->refresh($t,LockMode::PESSIMISTIC_WRITE);$avant=$t->getStatut();
             if(!in_array($s,$transitions[$avant]??[],true))throw new \InvalidArgumentException('Transition de statut non autorisée.');
             if($avant==='CLOTURE'&&!$this->security->isGranted('ROLE_ADMIN')&&!$this->security->isGranted('ROLE_DG'))throw new AccessDeniedException('Réouverture réservée à l’administrateur et à la DG.');
-            $t->changerStatut($s);$this->em->persist(new Message($t,Ticket::STATUTS[$avant].' → '.Ticket::STATUTS[$s].' : '.$motif,'Équipe CITRAC',false,'STATUT'));
+            $t->changerStatut($s);$this->publier(new Message($t,Ticket::STATUTS[$avant].' → '.Ticket::STATUTS[$s].' : '.$motif,'Équipe CITRAC',false,'STATUT'));
         });
     }
     public function attribuer(Ticket $t,?User $user,string $priorite): void {
         $this->exigerInterne();if(!isset(Ticket::PRIORITES[$priorite]))throw new \InvalidArgumentException('Priorité invalide.');
         if($user && (!$user->isActive()||$user->isBloque()||!array_intersect(self::ROLES,$user->getRoles())))throw new \InvalidArgumentException('Choisir un collaborateur actif habilité aux réclamations.');
-        $this->transaction(function()use($t,$user,$priorite){$this->em->refresh($t,LockMode::PESSIMISTIC_WRITE);$t->attribuer($user,$priorite);$this->em->persist(new Message($t,'Affectation : '.($user?->getUserIdentifier()??'non attribué').' ; priorité : '.Ticket::PRIORITES[$priorite],$this->security->getUser()?->getUserIdentifier()??'CITRAC',true,'AFFECTATION'));});
+        $this->transaction(function()use($t,$user,$priorite){$this->em->refresh($t,LockMode::PESSIMISTIC_WRITE);$t->attribuer($user,$priorite);$this->publier(new Message($t,'Affectation : '.($user?->getUserIdentifier()??'non attribué').' ; priorité : '.Ticket::PRIORITES[$priorite],$this->security->getUser()?->getUserIdentifier()??'CITRAC',true,'AFFECTATION'));});
     }
     public function liste(array $f,?CompteClient $compte=null): array {
         if(!$compte)$this->exigerInterne();

@@ -14,7 +14,7 @@ final class PortailController extends AbstractController
 {
     public function __construct(private EntityManagerInterface $em,private GestionReclamations $gestion,private SessionPortail $session,private StockageDocumentsExport $stockage,private \Psr\Log\LoggerInterface $logger) {}
     private function element(string $classe,string $id): object { if(!Uuid::isValid($id))throw $this->createNotFoundException();return $this->em->find($classe,Uuid::fromString($id))??throw $this->createNotFoundException(); }
-    private function upload(Request $r): mixed { $f=$r->files->get('fichier');if($r->request->getString('fichier_attendu','0')==='1' && (!$f instanceof \Symfony\Component\HttpFoundation\File\UploadedFile || $f->getError()===UPLOAD_ERR_NO_FILE))throw new \InvalidArgumentException('Pièce jointe sélectionnée mais absente : vérifier les limites PHP/LWS puis sélectionner à nouveau le fichier.');return $f; }
+    private function upload(Request $r): mixed { return $r->files->get('fichiers',$r->files->get('fichier')); }
     private function csrf(Request $r,string $id): void { if(!$this->isCsrfTokenValid($id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.'); }
     private function disponible(): ?Response { if($this->gestion->installe())return null;return $this->render('reclamations/indisponible.html.twig',[],new Response('',503)); }
     private function prive(Response $r): Response { $r->headers->set('Cache-Control','private, no-store');$r->headers->set('X-Robots-Tag','noindex, nofollow');$r->headers->set('Referrer-Policy','same-origin');return $r; }
@@ -48,7 +48,7 @@ final class PortailController extends AbstractController
     public function fichier(Request $r,string $id): Response {
         if($s=$this->disponible())return $s;$c=$this->session->compte($r);if(!$c)return $this->redirectToRoute('portail_tickets_connexion');$m=$this->element(Message::class,$id);
         if($m->isInterne() || (string)$m->getTicket()->getClient()->getId()!==(string)$c->getClient()->getId())throw $this->createNotFoundException();
-        $p=$this->stockage->chemin($m->getFichier());if(!$p)throw $this->createNotFoundException();$s=$this->file($p,$m->getNomFichier()??basename($p),'attachment');$s->headers->set('X-Content-Type-Options','nosniff');return $this->prive($s);
+        $piece=$m->getPiecesJointes()[$r->query->getInt('index',0)]??null;$p=$this->stockage->chemin($piece['fichier']??null);if(!$p)throw $this->createNotFoundException();$s=$this->file($p,$piece['nom']??basename($p),'attachment');$s->headers->set('X-Content-Type-Options','nosniff');return $this->prive($s);
     }
     #[Route('/mot-de-passe',name:'password',methods:['GET','POST'],priority:20)]
     public function password(Request $r): Response {

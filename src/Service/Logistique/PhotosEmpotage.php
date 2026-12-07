@@ -11,11 +11,15 @@ final class PhotosEmpotage
     public function supprimer(string $nom): void { if ($p=$this->chemin($nom)) unlink($p); }
     public function ajouter(array $fichiers, array $existantes): array {
         $fichiers=array_values(array_filter($fichiers,static fn($f)=>$f instanceof UploadedFile && $f->getError()!==UPLOAD_ERR_NO_FILE));
-        if (count($fichiers)+count($existantes)>25) throw new \InvalidArgumentException('25 photos maximum par dossier, photos existantes comprises.');
+        self::verifierLimites(count($fichiers),count($existantes));
         $nouvelles=[];
         try { foreach ($fichiers as $f) $nouvelles[]=$this->convertir($f); }
         catch (\Throwable $e) { foreach ($nouvelles as $p) $this->supprimer($p['fichier']); throw $e; }
         return $nouvelles;
+    }
+    public static function verifierLimites(int $envoi,int $existantes): void {
+        if($envoi<0 || $existantes<0 || $envoi>20)throw new \InvalidArgumentException('20 photos maximum par envoi.');
+        if($envoi+$existantes>200)throw new \InvalidArgumentException('200 photos maximum par dossier, photos existantes comprises.');
     }
     private function convertir(UploadedFile $f): array {
         if (!$f->isValid()) throw new \InvalidArgumentException('Photo non reçue : '.$f->getErrorMessage());

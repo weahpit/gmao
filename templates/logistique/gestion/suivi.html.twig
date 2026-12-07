@@ -5,7 +5,7 @@
 {% block body %}
 <link rel="stylesheet" href="{{ asset('css/citrac/documents-lisibilite-v85.css') }}">
 <div class="exp-wrap suivi-v77" data-ajax-region>
-<h1>Suivi documentaire — OT {{ dossier.numeroOt }}</h1>{% include 'logistique/gestion/_nav.html.twig' %}
+{% if is_granted('ROLE_ADMIN') %}<a class="exp-btn" style="background: #fea3a3;color: #c53030;border: 1px solid #c53030;" href="{{ path('logistique_ot_supprimer',{id:dossier.id}) }}">Supprimer cet OT</a>{% endif %}<h1>Suivi documentaire — OT {{ dossier.numeroOt }}</h1>{% include 'logistique/gestion/_nav.html.twig' %}
 <p>{{ dossier.produit ? dossier.produit.libelle : 'Produit non renseigné' }} / {{ dossier.client ? dossier.client.nomClient : 'Client non renseigné' }} — {{ dossier.tonnage|number_format(3, ',', ' ') }} kg — {{ dossier.nbTc }} TC</p>
 <a class="exp-btn" href="{{ path('logistique_dossier_gestion',{id:dossier.id}) }}">Consulter le dossier et les formules</a> <a class="exp-btn" href="{{ path('reclamations_liste',{dossier:dossier.id}) }}">Réclamations clients</a>
 {% if dossier.isCloture %}<div class="suivi-warning" role="status">Dossier clôturé : le suivi est en lecture seule. Seul l’administrateur peut réouvrir le dossier. Les fichiers restent consultables.</div>{% endif %}
@@ -13,7 +13,7 @@
 {% if avancement is defined %}<section class="exp-card"><h2>Avancement du dossier</h2><p><strong>{{ avancement.pourcentage }} %</strong> — {{ avancement.realise }} / {{ avancement.total }} étapes et documents réalisés.</p><progress max="100" value="{{ avancement.pourcentage }}" aria-label="Avancement du dossier"></progress><p class="exp-note">Un document est réalisé lorsqu’il est transmis. Retirer une exigence du dossier la retire du total et, si elle était transmise, du réalisé. L’avancement peut donc augmenter ou diminuer.</p></section>{% endif %}
 {% if dossier.instructionsFichier %}<section class="exp-card"><h2>Instructions</h2><a class="exp-btn" href="{{ path('logistique_fichier_instructions',{id:dossier.id}) }}">Télécharger {{ dossier.instructionsNom|default('les instructions') }}</a></section>{% endif %}
 <section class="exp-card"><h2>Rapport d’empotage</h2>
-{% if suivi %}<p class="suivi-observations">{{ suivi.rapportEmpotage|default('Aucune observation renseignée.') }}</p>{% if suivi.fichierRapport %}<a class="exp-btn" href="{{ path('logistique_fichier_rapport',{id:dossier.id}) }}">Télécharger {{ suivi.nomRapport }}</a>{% endif %}{% else %}<p>Aucun rapport enregistré dans le suivi de ce dossier.</p>{% endif %}</section>
+{% if suivi %}<p class="suivi-observations">{{ suivi.rapportEmpotage|default('Aucune observation renseignée.') }}</p>{% for rapport in suivi.rapportsFichiers %}<a class="exp-btn" href="{{ path('logistique_fichier_rapport',{id:dossier.id,index:loop.index0}) }}">Télécharger {{ rapport.nom }}</a>{% endfor %}{% else %}<p>Aucun rapport enregistré dans le suivi de ce dossier.</p>{% endif %}</section>
 <section class="exp-card"><h2>Chargement, approbation et transmission en masse</h2>
 {% set charges = 0 %}{% set approuves = 0 %}{% set transmis = 0 %}{% for doc in documents %}{% if doc.filename %}{% set charges = charges + 1 %}{% endif %}{% if doc.statut == 'APPROUVE' %}{% set approuves = approuves + 1 %}{% endif %}{% if doc.transmisLe %}{% set transmis = transmis + 1 %}{% endif %}{% endfor %}
 <div class="exp-totals"><span>{{ documents|length }} exigés</span><span>{{ charges }} chargés</span><span>{{ approuves }} approuvés</span><span>{{ transmis }} transmis</span><span>{{ documents|length - transmis }} restant à transmettre</span></div>
