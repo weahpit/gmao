@@ -9,7 +9,7 @@
 {% if pagination_page > 1 %}<a class="table-pagination__bouton" rel="prev" href="{{ path(pagination_route, pagination_params|merge({page: pagination_page - 1})) }}">Précédent</a>{% else %}<span class="table-pagination__bouton is-disabled" aria-disabled="true">Précédent</span>{% endif %}
 {% set pagination_last = 0 %}
 {% for p in 1..pagination_pages %}
-{% if pagination_pages <= 10 or p <= 5 or p > pagination_pages - 3 or (p >= pagination_page - 1 and p <= pagination_page + 1) %}
+{% if pagination_pages <= 9 or p <= 3 or p > pagination_pages - 3 or (p >= pagination_page - 1 and p <= pagination_page + 1) %}
 {% if p > pagination_last + 1 %}<span class="table-pagination__points" aria-hidden="true">…</span>{% endif %}
 {% if p == pagination_page %}<span class="table-pagination__bouton is-active" aria-current="page">{{ p }}</span>{% else %}<a class="table-pagination__bouton" aria-label="Page {{ p }}" href="{{ path(pagination_route, pagination_params|merge({page:p})) }}">{{ p }}</a>{% endif %}
 {% set pagination_last = p %}

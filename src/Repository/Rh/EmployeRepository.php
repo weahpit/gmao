@@ -28,8 +28,8 @@ class EmployeRepository extends ServiceEntityRepository
             ->addOrderBy('e.prenoms', 'ASC');
 
         if ($terme !== null && trim($terme) !== '') {
-            $terme = trim($terme);
-            $qb->andWhere('e.nom LIKE :terme OR e.prenoms LIKE :terme OR e.matricule LIKE :terme OR e.email LIKE :terme OR e.telephone LIKE :terme')
+            $terme = mb_strtolower(trim($terme), 'UTF-8');
+            $qb->andWhere('LOWER(e.nom) LIKE :terme OR LOWER(e.prenoms) LIKE :terme OR LOWER(e.matricule) LIKE :terme OR LOWER(e.email) LIKE :terme OR LOWER(e.telephone) LIKE :terme')
                 ->setParameter('terme', '%' . $terme . '%');
         }
 

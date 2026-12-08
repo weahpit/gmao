@@ -1,6 +1,6 @@
 <?php
 namespace App\Controller\Informatique;
-use App\Entity\Informatique\{PlanLocalisation,ZonePlan,Materiel};
+use App\Entity\Informatique\{PlanLocalisation,ZonePlan,Materiel,Affectation};
 use App\Service\Informatique\{AccesParc,LocalisationParc};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,13 +41,24 @@ final class PlanParcController extends AbstractController {
         $q=mb_substr(trim($r->query->getString('q')),0,100);
         $counts=$this->em->getRepository(Materiel::class)->createQueryBuilder('m')->select('IDENTITY(m.zonePlan) AS zone_id,COUNT(m.id) AS nombre')->join('m.zonePlan','z')->where('z.plan=:plan')->setParameter('plan',$plan)->groupBy('m.zonePlan')->getQuery()->getArrayResult();
         $effectifs=[];$surPlan=0;foreach($counts as $c){$effectifs[(string)$c['zone_id']]=(int)$c['nombre'];$surPlan+=(int)$c['nombre'];}
+        // Une requête pour les bénéficiaires actifs de tous les locaux, sans N+1.
+        $lignesBeneficiaires=$this->em->getRepository(Affectation::class)->createQueryBuilder('a')
+            ->select('IDENTITY(m.zonePlan) AS zone_id,a.beneficiaire AS nom')
+            ->join('a.materiel','m')->join('m.zonePlan','z')
+            ->where('z.plan=:plan')->andWhere('a.fin IS NULL')
+            ->setParameter('plan',$plan)->orderBy('a.beneficiaire','ASC')->getQuery()->getArrayResult();
+        $beneficiaires=[];
+        foreach($lignesBeneficiaires as $b){
+            $nom=trim((string)$b['nom']);$cle=(string)$b['zone_id'];
+            if($nom!=='' && !in_array($nom,$beneficiaires[$cle]??[],true))$beneficiaires[$cle][]=$nom;
+        }
         $sansZone=(int)$this->em->getRepository(Materiel::class)->count(['zonePlan'=>null]);
         $qb=$this->em->getRepository(Materiel::class)->createQueryBuilder('m')->leftJoin('m.zonePlan','z')->addSelect('z')->leftJoin('m.service','s')->addSelect('s');
         if($horsPlan)$qb->andWhere('m.zonePlan IS NULL');elseif($selection)$qb->andWhere('m.zonePlan=:zone')->setParameter('zone',$selection);else $qb->andWhere('z.plan=:plan')->setParameter('plan',$plan);
         if($q!=='')$qb->andWhere('LOWER(m.designation) LIKE :q OR LOWER(m.numeroInventaire) LIKE :q OR LOWER(m.numeroSerie) LIKE :q')->setParameter('q','%'.mb_strtolower($q).'%');
         $total=(int)(clone $qb)->select('COUNT(m.id)')->getQuery()->getSingleScalarResult();$pages=max(1,(int)ceil($total/25));$page=min($pages,max(1,$r->query->getInt('page',1)));
         $materiels=$qb->orderBy('m.designation','ASC')->addOrderBy('m.id','ASC')->setMaxResults(25)->setFirstResult(($page-1)*25)->getQuery()->getResult();
-        $response=$this->render('informatique/plan.html.twig',compact('plans','plan','zones','selection','horsPlan','q','effectifs','surPlan','sansZone','total','pages','page','materiels')+['gestion'=>$this->acces->gestion(),'etats'=>Materiel::ETATS]);
+        $response=$this->render('informatique/plan.html.twig',compact('plans','plan','zones','selection','horsPlan','q','effectifs','beneficiaires','surPlan','sansZone','total','pages','page','materiels')+['gestion'=>$this->acces->gestion(),'etats'=>Materiel::ETATS]);
         $response->headers->set('Cache-Control','private, no-store');return $response;
     }
     #[Route('/materiel/{id}/localiser',name:'localiser',methods:['POST'])]

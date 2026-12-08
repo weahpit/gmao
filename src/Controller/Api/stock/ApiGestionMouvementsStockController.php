@@ -34,7 +34,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final class ApiGestionMouvementsStockController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em) {}
+    public function __construct(private EntityManagerInterface $em, private \App\Service\Stock\CalculInventairePdr $calculInventaire) {}
 
     /**
      * Ajoute une entree au journal d'audit (append-only).
@@ -66,7 +66,7 @@ final class ApiGestionMouvementsStockController extends AbstractController
             'article'        => $m->getCodeEquipementType() ? $m->getCodeEquipementType()->getNomEquipement() : null,
             'code_article'   => $m->getCodeEquipementType() ? $m->getCodeEquipementType()->getCode() : null,
             'type'           => $m->getTypeMvt() === '1' ? 'Entree' : 'Sortie',
-            'quantite'       => (float) ($m->getValue() ?? 0),
+            'quantite'       => $this->calculInventaire->quantite($m),
             'numero_bon'     => $m->getNumeroBon(),
             'observation'    => $m->getObservation(),
             'date_operation' => $m->getDateOperation() ? $m->getDateOperation()->format('Y-m-d') : null,
@@ -89,7 +89,7 @@ final class ApiGestionMouvementsStockController extends AbstractController
     /** Effet d'un mouvement piece sur le stock : +value si entree, -value si sortie. */
     private function effetPiece(MouvementEquipement $m): float
     {
-        $value = (float) ($m->getValue() ?? 0);
+        $value = $this->calculInventaire->quantite($m);
         return $m->getTypeMvt() === '1' ? $value : -$value;
     }
 
@@ -116,7 +116,7 @@ final class ApiGestionMouvementsStockController extends AbstractController
                     'type_libelle'=> $m->getTypeMvt() === '1' ? 'Entree' : 'Sortie',
                     'article'     => $eq ? $eq->getNomEquipement() : '(article supprime)',
                     'code_article'=> $eq ? $eq->getCode() : '',
-                    'value'       => (float) ($m->getValue() ?? 0),
+                    'value'       => $this->calculInventaire->quantite($m),
                     'numero_bon'  => $m->getNumeroBon(),
                     'service'     => $m->getCodeService() ? $m->getCodeService()->getLibelle() : '',
                     'emplacement' => $m->getEmplacement() ? $m->getEmplacement()->getLibelle() : '',
@@ -154,7 +154,7 @@ final class ApiGestionMouvementsStockController extends AbstractController
             }
 
             $avant = $this->photoPiece($m);
-            $ancienneValeur = (float) ($m->getValue() ?? 0);
+            $ancienneValeur = $this->calculInventaire->quantite($m);
             $nouvelleValeur = $request->request->get('value');
             $nouvelleValeur = ($nouvelleValeur === null || $nouvelleValeur === '')
                 ? $ancienneValeur : (float) $nouvelleValeur;
@@ -175,6 +175,7 @@ final class ApiGestionMouvementsStockController extends AbstractController
                 $this->em->persist($eq);
             }
             $m->setValue($nouvelleValeur);
+            $m->setQte($nouvelleValeur); // même quantité physique pour inventaire et administration
 
             if ($request->request->has('numero_bon')) {
                 $m->setNumeroBon(trim((string) $request->request->get('numero_bon')) ?: null);

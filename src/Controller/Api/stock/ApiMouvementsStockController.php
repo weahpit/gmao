@@ -89,6 +89,8 @@ final class ApiMouvementsStockController extends AbstractController
                                     $mvt->setTypeMvt($type_mvt);
                                     $mvt->setCreatedAt(new \DateTimeImmutable());
                                     $mvt->setValue($nb_eq);
+                                    // Quantité physique explicite : value peut porter un montant.
+                                    $mvt->setQte((float) $nb_eq);
                                     $mvt->setCodeEquipementType($eq);
 
                                     $mvt->setNumeroBon($numero_bon);
@@ -122,6 +124,7 @@ final class ApiMouvementsStockController extends AbstractController
                                         $mvt->setTypeMvt($type_mvt);
                                         $mvt->setCreatedAt(new \DateTimeImmutable());
                                         $mvt->setValue($nb_eq);
+                                        $mvt->setQte((float) $nb_eq);
                                         $mvt->setCodeEquipementType($eq);
 
                                         $mvt->setNumeroBon($numero_bon);
@@ -206,6 +209,7 @@ final class ApiMouvementsStockController extends AbstractController
                                     $mvt->setTypeMvt($type_mvt);
                                     $mvt->setCreatedAt(new \DateTimeImmutable());
                                     $mvt->setValue(1);
+                                    $mvt->setQte(1.0);
                                     $mvt->setCodeEquipementType($eq);
 
                                     $mvt->setNumeroBon($numero_bon);
@@ -240,6 +244,8 @@ final class ApiMouvementsStockController extends AbstractController
                                         $mvt->setTypeMvt($type_mvt);
                                         $mvt->setCreatedAt(new \DateTimeImmutable());
                                         $mvt->setValue(1);
+                                        $mvt->setQte(1.0);
+                                    $mvt->setQte(1.0);
                                         $mvt->setCodeEquipementType($eq);$mvt->setNumeroBon($numero_bon);
                                         $mvt->setNumeroBon($numero_bon);
                                         if ($date_entree) { $mvt->setDateOperation(new  \DateTime($date_entree));} else {$mvt->setDateOperation(new  \DateTime());}

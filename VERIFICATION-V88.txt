@@ -1,0 +1,52 @@
+MISE À JOUR V88.1 : voir LISEZ-MOI-V88.1.md pour les 12 vérifications du correctif de chargement. Les essais ci-dessous concernent la version initiale V88.
+
+CITRAC GMAO — V88 — RAPPORT DE VÉRIFICATION
+Date : 2026-12-08
+Base : archive CitracGmao2.zip (V85 actualisée), 741 fichiers d'origine conservés.
+
+FICHIERS
+- 12 fichiers modifiés, 8 fichiers ajoutés, 1 notice. Aucune migration de base.
+
+VÉRIFICATIONS RÉALISÉES DANS CET ENVIRONNEMENT (sans PHP ni PostgreSQL)
+- Syntaxe PHP : 8 fichiers analysés avec un analyseur JavaScript (php-parser). Ce n'est PAS une exécution PHP.
+- Twig : 28 cas de pagination rendus (1, 2, 9, 10, 14, 50, 1000 pages), filtres conservés.
+- Navigateur (Chromium headless), données simulées : 24 contrôles réussis.
+  - Inventaire : 350 articles, 25 par page
+  - Pagination 1 2 3 … 12 13 14
+  - Lignes jaunes et rouges effectives
+  - Écart avec stock enregistré signalé
+  - Dernière page accessible
+  - Filtre inventaire sans casse
+  - Recherche référence
+  - Filtre stock faible
+  - Détails, filtre période et formulaire PDF
+  - Inventaire mobile : pas de débordement de page
+  - Indicateur affiché puis masqué
+  - Écritures simultanées : reste visible jusqu’à la dernière
+  - fetch POST : libération après réponse
+  - XHR POST : libération loadend
+  - Formulaire invalide : aucun blocage
+  - Soumission AJAX annulée : pas de blocage natif
+  - Plan : vert avec matériel, bleu sans matériel
+  - Noms des locaux au lieu de numéros
+  - Popup détaillé, bénéficiaires et échappement HTML
+  - Popup clavier, fermeture Échap et local vide
+  - Plan mobile : défilement du canvas sans débordement de page
+  - Pagination mouvements compactée, y compris nav hors conteneur tableau
+  - Pagination mouvements mise à jour après changement de page
+  - Aucune erreur JavaScript navigateur
+- JavaScript : aucune erreur de page pendant les essais.
+- Rendu visuel : captures ordinateur et mobile de l'inventaire, du plan et du chargement.
+
+TESTS PHP FOURNIS MAIS NON EXÉCUTÉS ICI
+- tests/Service/Stock/CalculInventairePdrTest.php : 12 méthodes PHPUnit.
+- tests/Unit/CalculInventairePdrParityTest.php : 19 assertions sans PHPUnit.
+  Commande : php tests/Unit/CalculInventairePdrParityTest.php
+
+NON VÉRIFIÉ (à faire sur votre installation)
+- Exécution PHP réelle, PHPUnit, requêtes PostgreSQL et volume de production.
+- Rôles PDR réels, impression PDF, écrans Embarquement/Production/Employés réels.
+- Rendu de la pagination des pages Entrées/Sorties : le script qui construit ces tableaux n'était pas dans l'archive.
+
+LIMITES DE L'ARCHIVE FOURNIE
+- Elle ne contient ni public/ complet, ni vendor/, ni migrations, ni configuration. Les 5 fichiers CSS/JS V88 doivent être copiés tels quels.
