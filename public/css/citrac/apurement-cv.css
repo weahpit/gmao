@@ -1,0 +1,31 @@
+.apurement{padding-bottom:40px}
+.apurement-entete{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.apurement-entete h1{margin:2px 0 4px}
+.apurement-surtitre{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7a6a5c}
+.apurement-actions{display:flex;gap:8px;flex-wrap:wrap}
+.apurement-filtre{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:12px 14px;background:#fff;border:1px solid #e5ded6;border-radius:10px;margin:12px 0}
+.apurement-filtre label{display:block;font-size:12px;font-weight:700;color:#5a371e;margin-bottom:4px}
+.apurement-filtre select{min-width:min(340px,100%);padding:8px 10px;border:1px solid #d8cec4;border-radius:8px;background:#fff}
+.apurement-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.apurement-kpis>div{background:#fff;border:1px solid #e5ded6;border-left:4px solid #b98a5a;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.apurement-kpis span{font-size:12px;color:#6b5c50}
+.apurement-kpis strong{font-size:22px;font-weight:700;color:#3d2b1c;font-variant-numeric:tabular-nums}
+.apurement-kpis small{font-size:11px;color:#8a7a6c}
+.apurement-kpis .apurement-solde{border-left-color:#2e7d32;background:#f6faf5}
+.apurement-lecture{background:#fbf8f4;border:1px solid #efe6dc;border-radius:8px;padding:10px 12px}
+.apurement-table{width:100%;border-collapse:collapse;background:#fff}
+.apurement-table thead th{position:sticky;top:0;z-index:1;background:#5a371e;color:#fff;font-size:12px;letter-spacing:.02em;padding:10px 8px;text-align:left;vertical-align:middle}
+.apurement-table td,.apurement-table th{padding:8px 8px;border-bottom:1px solid #efe9e2;font-size:13px;vertical-align:top}
+.apurement-table tbody tr:hover td{background:#fcf9f5}
+.apurement-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.apurement-groupe{background:#faf6f1;border-right:1px solid #e8ded4}
+.apurement-groupe strong{display:block;font-size:13px;color:#4a2f19}
+.apurement-groupe small{display:block;font-size:11px;color:#7a6a5c;margin-top:2px;white-space:nowrap}
+.apurement-solde-ligne{color:#3d2b1c}
+.apurement-bilan{font-weight:700;color:#2b1c10}
+.apurement-total th{background:#f1e8de;font-size:12px;text-align:left}
+.apurement-total td{background:#f1e8de;font-weight:700}
+.apurement-vide{padding:22px;text-align:center;background:#fff;border:1px dashed #d8cec4;border-radius:10px}
+.apurement .exp-error{color:#b3261e;font-weight:700}
+@media print{.apurement-actions,.apurement-filtre,.exp-nav,nav,header.site-header,footer{display:none!important}.apurement-table thead th{background:#5a371e!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.apurement-groupe,.apurement-total th,.apurement-total td{background:#f5efe7!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.apurement-kpis>div{break-inside:avoid}}
+@media (max-width:720px){.apurement-kpis{grid-template-columns:1fr 1fr}.apurement-table td,.apurement-table th{font-size:12px;padding:6px}}

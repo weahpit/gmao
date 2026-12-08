@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+{% block title %}État des formules et apurement des CV{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}">
+<link rel="stylesheet" href="{{ asset('css/citrac/apurement-cv.css') }}">
+<div class="exp-wrap apurement">
+<header class="apurement-entete">
+  <div><p class="apurement-surtitre">CITRAC — Opérations logistiques</p><h1>État des formules et apurement des CV</h1>
+  <p class="exp-note">Édité le {{ editeLe|date('d/m/Y H:i') }} — volumes en kg.</p></div>
+  <div class="apurement-actions">
+    <a class="exp-btn" href="{{ path('logistique_apurement_cv', {deblocage: filtre}) }}" data-no-ajax>Actualiser</a>
+    <a class="exp-btn" href="{{ path('logistique_apurement_cv_export', {format:'pdf', deblocage: filtre}) }}" data-no-ajax>Télécharger le PDF</a>
+    <a class="exp-btn exp-btn-primary" href="{{ path('logistique_apurement_cv_export', {format:'xlsx', deblocage: filtre}) }}" data-no-ajax>Télécharger l’Excel</a>
+  </div>
+</header>
+{% include 'logistique/gestion/_nav.html.twig' %}
+<form method="get" class="apurement-filtre"><label for="deblocage">CV de déblocage</label>
+<select id="deblocage" name="deblocage"><option value="">Tous les CV de déblocage ({{ options|length }})</option>{% for o in options %}<option value="{{ o.id }}" {{ o.id == filtre ? 'selected' : '' }}>{{ o.numero }}</option>{% endfor %}</select>
+<button class="exp-btn">Filtrer</button></form>
+{% set t = {volume:0, consomme:0, restant:0, octroye:0, aOctroyer:0} %}
+{% for g in groupes %}{% set t = {volume: t.volume + g.volume, consomme: t.consomme + g.consomme, restant: t.restant + g.restant, octroye: t.octroye + g.octroye, aOctroyer: t.aOctroyer + g.aOctroyer} %}{% endfor %}
+<section class="apurement-kpis">
+  <div><span>Volume accordé</span><strong>{{ (t.volume/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
+  <div><span>Consommé (formules + OT anciens)</span><strong>{{ (t.consomme/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
+  <div class="apurement-solde"><span>Solde d’apurement</span><strong>{{ (t.restant/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
+  <div><span>Reste à octroyer aux exécutions</span><strong>{{ (t.aOctroyer/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
+</section>
+<p class="exp-note apurement-lecture">{{ note }}</p>
+{% for a in alertes %}<div class="alert alert-warning" role="alert">{{ a }}</div>{% endfor %}
+{% if groupes %}
+<div class="exp-scroll"><table class="exp-table apurement-table">
+<thead><tr><th>N° CV DEBLOCAGE</th><th>N° CV EXECUTION</th><th>N° FORMULE</th><th class="apurement-num">Tonnage Formule (kg)</th><th class="apurement-num">Consommation CV Exécution</th><th>N° OT</th><th class="apurement-num">Solde CV DEBLOCAGE</th></tr></thead>
+<tbody>
+{% for g in groupes %}
+  {% set lignes = 0 %}{% for e in g.executions %}{% set lignes = lignes + e.lignes|length %}{% endfor %}
+  {% set premiere = true %}
+  {% for e in g.executions %}
+    {% for l in e.lignes %}
+    <tr>
+      {% if premiere %}<td class="apurement-groupe" rowspan="{{ lignes }}"><strong>{{ g.numero }}</strong><small>{{ (g.volume/1000)|number_format(3, ',', ' ') }} kg accordés</small><small>Consommé {{ (g.consomme/1000)|number_format(3, ',', ' ') }} kg</small><small>Solde {{ (g.restant/1000)|number_format(3, ',', ' ') }} kg</small></td>{% endif %}
+      {% if loop.first %}<td rowspan="{{ e.lignes|length }}" class="apurement-groupe"><strong>{{ e.numero }}</strong><small>{{ (e.volume/1000)|number_format(3, ',', ' ') }} kg octroyés</small><small>Solde {{ (e.restant/1000)|number_format(3, ',', ' ') }} kg</small></td>{% endif %}
+      <td>{{ l.formule }}</td>
+      <td class="apurement-num">{{ (l.kg/1000)|number_format(3, ',', ' ') }}</td>
+      <td class="apurement-num apurement-solde-ligne {{ l.resteExe < 0 ? 'exp-error' : '' }}">{{ (l.resteExe/1000)|number_format(3, ',', ' ') }}</td>
+      <td>{{ l.ot }}</td>
+      <td class="apurement-num apurement-bilan {{ l.resteDeb < 0 ? 'exp-error' : '' }}">{{ (l.resteDeb/1000)|number_format(3, ',', ' ') }}</td>
+    </tr>
+    {% set premiere = false %}
+    {% endfor %}
+  {% endfor %}
+  {% if g.executions is empty %}<tr><td>{{ g.numero }}<small>{{ (g.volume/1000)|number_format(3, ',', ' ') }} kg accordés</small></td><td>Aucune exécution</td><td>—</td><td class="apurement-num">0,000</td><td>—</td><td>—</td><td class="apurement-num">{{ (g.volume/1000)|number_format(3, ',', ' ') }}</td></tr>{% endif %}
+  <tr class="apurement-total"><th colspan="3">Total CV {{ g.numero }}</th><td class="apurement-num">{{ (g.consomme/1000)|number_format(3, ',', ' ') }}</td><td></td><th>Solde d’apurement</th><td class="apurement-num">{{ (g.restant/1000)|number_format(3, ',', ' ') }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p class="apurement-vide">Aucun CV de déblocage enregistré.</p>{% endif %}
+<p class="exp-note">Consommation CV Exécution : solde restant du contrat après chaque ligne (et non une consommation ligne à ligne), afin de rester superposable au modèle Excel validé. Le solde du CV de déblocage suit le cumul réel des formules et des OT anciens rattachés. Ordre d’affichage : numéro d’exécution puis numéro de formule.</p>
+</div>
+{% endblock %}
