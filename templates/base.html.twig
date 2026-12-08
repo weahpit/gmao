@@ -39,8 +39,8 @@
     <link rel="icon" href="{{ asset('icons/favicon.png') }}">
     {#    Choices.js#}
     {#<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/base.min.css"/>#}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css"/>
-    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <link rel="stylesheet" href="{{ asset('vendor/choices/choices.min.css') }}"/>
+    <script src="{{ asset('vendor/choices/choices.min.js') }}"></script>
 
     <script src="{{ asset('js/lucide-sprite.js') }}"></script>
     <script src="{{ asset('js/app.js') }}"></script>
@@ -705,6 +705,7 @@
             **************************************************************************************************#}
 
         {% if 'ROLE_DG' in app.user.roles or  'ROLE_ADMIN' in app.user.roles %}
+        {% if is_granted('ROLE_DG') and not is_granted('ROLE_ADMIN') %}<a href="{{ path('admin_notifications_email') }}" class="nav-item"><span class="nav-label">Notifications par e-mail</span></a>{% endif %}
 
             <div class="nav-section">
                 {#<span class="nav-section-title">Espace de Validations</span>#}
@@ -876,6 +877,7 @@
                         <i data-lucide="chevron-down" class="nav-chevron"></i>
                     </button>
                     <div class="nav-submenu">
+                        <a href="{{ path('admin_notifications_email') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'admin_notifications_email' ? 'active' }}"><span class="nav-label">Notifications par e-mail</span></a>
                         <a href="{{ path('app_users') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_users' ? 'active' }}">
                             <span class="nav-label">Utilisateurs</span>
                         </a>

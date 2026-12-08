@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+{% block title %}Programmation des notifications e-mail{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="{{ asset('vendor/choices/choices.min.css') }}">
+<link rel="stylesheet" href="{{ asset('css/citrac/notifications-email.css') }}">
+<script src="{{ asset('vendor/choices/choices.min.js') }}" defer></script>
+<script src="{{ asset('js/citrac/notifications-email.js') }}" defer></script>
+<div class="nt-wrap">
+<header class="nt-entete">
+  <div><p class="nt-surtitre">Administration</p><h1>Programmation des notifications par e-mail</h1>
+  <p class="nt-intro">Choisissez, rubrique par rubrique, les utilisateurs destinataires et activez la notification. Les e-mails sont préparés dans la même opération que l’événement métier, puis envoyés par la file d’attente : aucune attente SMTP dans vos écrans.</p></div>
+  <div class="nt-file">
+    <span>File d’envoi</span>
+    <strong>{{ statistiques.attente|default(0) }}</strong><small>en attente</small>
+    <em>{{ statistiques.echecs|default(0) }} en échec · {{ statistiques.envoyes|default(0) }} envoyés</em>
+  </div>
+</header>
+{% if not disponible %}<div class="alert alert-danger" role="alert">Programmation indisponible : appliquez la migrations V90 et V91 puis rechargez la page.</div>{% endif %}
+{% for type, messages in app.flashes %}{% for message in messages %}<div class="alert alert-{{ type }}" role="alert">{{ message }}</div>{% endfor %}{% endfor %}
+
+<form method="post" action="{{ path('admin_notifications_email') }}" class="nt-form">
+<input type="hidden" name="_token" value="{{ csrf_token('notifications_email') }}">
+{% if not disponible %}<fieldset disabled>{% endif %}
+{% set courants = {} %}
+{% for r in regles %}{% set courants = courants|merge({(r.code): r}) %}{% endfor %}
+
+{% for module, codes in {
+  'Demandes d’achats': ['DA_CREATION','DA_RECEPTION','DA_VALIDATION'],
+  'Stocks PDR': ['PDR_ALERTE','PDR_RUPTURE','BS_CREATION','BS_VALIDATION','BS_CLOTURE'],
+  'Stocks déchets et refonte': ['DEC_CREATION','DEC_VALIDATION','DEC_CLOTURE','DEC_INITIALISATION','DEC_RAPPORT_STOCK'],
+  'Embarquements': ['EMB_100','EMB_RAPPORT_HEBDO'],
+  'Réunions': ['REU_INVITATION','REU_COMPTE_RENDU']
+} %}
+<section class="nt-section">
+  <h2>{{ module }}</h2>
+  <div class="nt-scroll"><table class="nt-table">
+  <thead><tr><th>Rubrique</th><th>Déclenchement</th><th>Destinataires (utilisateurs)</th><th class="nt-centre">Actif</th><th></th></tr></thead>
+  <tbody>
+  {% for code in codes %}{% set r = courants[code] %}{% if r %}{% set saisi = saisie[code]|default(null) %}
+    <tr>
+      <td class="nt-rubrique"><strong>{{ r.libelle }}</strong><small>{{ r.module }}</small><details class="nt-modele"><summary>Voir le modèle e-mail</summary><p><b>Objet :</b> {{ modeles[code].sujet }}</p><pre>{{ modeles[code].contenu }}</pre><small>Les variables sont remplacées par les données de l’opération. Modèles standard de cette version.</small></details></td>
+      <td class="nt-declenchement">{{ r.declenchement }}
+        {% if code == 'DA_RECEPTION' %}
+        {% set moment = saisi ? saisi.moment|default('ENREGISTREMENT') : r.moment %}
+        <label class="nt-moment">Moment
+          <select name="regles[{{ code }}][moment]">
+            <option value="ENREGISTREMENT" {{ moment == 'ENREGISTREMENT' ? 'selected' : '' }}>Après enregistrement</option>
+            <option value="VALIDATION_DG" {{ moment == 'VALIDATION_DG' ? 'selected' : '' }}>Après validation DG</option>
+          </select></label>
+        {% endif %}
+      </td>
+      <td>
+        {% set choisis = saisi ? saisi.destinataires|default([]) : r.destinataires %}
+        {% set actif = saisi ? (saisi.actif|default('') == '1') : r.actif %}
+        <input type="hidden" name="regles[{{ code }}][present]" value="1">
+        <select multiple class="nt-select" name="regles[{{ code }}][destinataires][]" aria-label="Destinataires de {{ r.libelle }}">
+          {% for u in utilisateurs %}
+          <option value="{{ u.id }}" {{ u.id in choisis ? 'selected' : '' }} {{ (not u.actif or not u.valide) ? 'disabled' : '' }}>{{ u.nom }}{% if u.email %} — {{ u.email }}{% endif %}{% if not u.actif %} (inactif){% elseif not u.valide %} (e-mail invalide){% endif %}</option>
+          {% endfor %}
+        </select>
+        <small class="nt-aide">Recherchez un nom ou un e-mail, puis ajoutez les utilisateurs. Retirez un destinataire avec la croix de sa pastille. Les comptes inactifs ou sans e-mail valide sont exclus.</small>
+      </td>
+      <td class="nt-centre">
+        <label class="nt-switch"><input type="checkbox" name="regles[{{ code }}][actif]" value="1" {{ actif ? 'checked' : '' }}><span>Activer</span></label>
+      </td>
+      <td class="nt-test"><button type="submit" class="nt-btn-lien" name="action" value="tester:{{ code }}" formnovalidate>Tester</button><small class="nt-aide">Configuration déjà enregistrée</small></td>
+    </tr>
+  {% endif %}{% endfor %}
+  </tbody></table></div>
+</section>
+{% endfor %}
+
+<div class="nt-pied">
+  <button class="nt-btn" name="action" value="enregistrer">Enregistrer la programmation</button>
+  <p>Un test ne contrôle pas l’envoi immédiat : il place un message dans la file. L’envoi est assuré par la commande <code>php bin/console app:notifications:envoyer</code>, à planifier sur le serveur (cron) ou à lancer manuellement. Une ligne de test n’est envoyée que si la rubrique reste active et si le destinataire est encore actif.</p>
+</div>
+{% if not disponible %}</fieldset>{% endif %}
+</form>
+</div>
+{% endblock %}

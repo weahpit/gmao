@@ -1,0 +1,3 @@
+V91 : syntaxe PHP analysée (sans exécution), 17 rubriques et 17 modèles, 4 scénarios Twig, sélection/retrait Choices et débordement ordinateur/mobile vérifiés sur données de démonstration.
+Fichiers cumulatifs V90 conservés.
+PHP/Symfony/PostgreSQL/SMTP et génération PDF de production NON exécutés ; recette serveur nécessaire.

@@ -1,0 +1,74 @@
+.nt-wrap{max-width:1500px;margin:0 auto;padding:18px 22px 60px;color:#2f2a25}
+.nt-entete{display:flex;gap:20px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+.nt-entete h1{margin:4px 0 8px;font-size:26px;color:#3a2415}
+.nt-surtitre{margin:0;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8a7260}
+.nt-intro{max-width:760px;margin:0;color:#5d5349;line-height:1.55;font-size:14px}
+.nt-file{background:#fbf6f0;border:1px solid #e8dccd;border-radius:12px;padding:12px 16px;min-width:190px;display:flex;flex-direction:column;gap:2px}
+.nt-file span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8a7260}
+.nt-file strong{font-size:26px;color:#5a371e;font-variant-numeric:tabular-nums}
+.nt-file small{font-size:11px;color:#7a6a5c}
+.nt-file em{font-style:normal;font-size:11px;color:#8a7260;margin-top:4px}
+.nt-section{background:#fff;border:1px solid #eae1d6;border-radius:14px;padding:14px 16px 18px;margin-bottom:18px}
+.nt-section h2{margin:2px 0 12px;font-size:15px;text-transform:uppercase;letter-spacing:.07em;color:#5a371e}
+.nt-scroll{overflow:auto}
+.nt-table{width:100%;border-collapse:collapse;min-width:900px}
+.nt-table thead th{background:#f4ece2;color:#4a2f19;font-size:11px;text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:9px 10px;border-bottom:2px solid #5a371e}
+.nt-table td{padding:10px;border-bottom:1px solid #f0e9e1;vertical-align:top;font-size:13px}
+.nt-table tbody tr:hover td{background:#fdfaf6}
+.nt-rubrique strong{display:block;color:#33261b;font-size:13.5px}
+.nt-rubrique small{display:block;color:#8a7a6c;font-size:11px;margin-top:2px}
+.nt-declenchement{color:#5d5349;line-height:1.45}
+.nt-moment{display:block;margin-top:7px;font-size:11px;color:#8a7260}
+.nt-moment select{margin-top:3px;padding:5px 7px;border:1px solid #d9cabb;border-radius:7px;background:#fff;font-size:12px;color:#3f3125}
+.nt-select{width:100%;min-width:280px;max-width:420px;padding:4px;border:1px solid #d9cabb;border-radius:8px;background:#fff;font-size:12.5px;color:#3f3125}
+.nt-select option{padding:3px 4px}
+.nt-select option:disabled{color:#a89a8c}
+.nt-aide{display:block;color:#8a7a6c;font-size:11px;line-height:1.4;margin-top:5px}
+.nt-centre{text-align:center}
+.nt-switch{display:inline-flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#6b5c50}
+.nt-switch input{width:18px;height:18px;accent-color:#5a371e}
+.nt-test{white-space:nowrap}
+.nt-btn-lien{background:none;border:0;color:#8a5a2b;text-decoration:underline;font-size:12px;cursor:pointer;padding:2px}
+.nt-btn-lien:hover{color:#5a371e}
+.nt-pied{position:sticky;bottom:0;background:#faf7f3;border-top:1px solid #e6dccf;box-shadow:0 -8px 18px rgba(90,55,30,.08);padding:12px 0;display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:3}
+.nt-btn{background:#5a371e;color:#fff;border:0;border-radius:9px;padding:12px 20px;font-size:14px;font-weight:600;cursor:pointer}
+.nt-btn:hover{background:#71462a}
+.nt-pied p{margin:0;max-width:820px;font-size:12px;color:#6b5c50;line-height:1.5}
+.nt-pied code{background:#f1e8de;padding:1px 5px;border-radius:4px;font-size:11.5px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+fieldset:disabled{opacity:.6}
+@media (max-width:820px){
+ .nt-wrap{padding:14px}.nt-file{width:100%}.nt-entete h1{font-size:21px}
+ .nt-scroll{overflow:visible}.nt-table{min-width:0}
+ .nt-table thead{display:none}
+ .nt-table,.nt-table tbody,.nt-table tr,.nt-table td{display:block;width:100%}
+ .nt-table tr{border:1px solid #eadfd3;border-radius:12px;padding:10px 12px;margin-bottom:12px;background:#fffdfa}
+ .nt-table td{border:0;padding:6px 0}
+ .nt-rubrique{padding-bottom:2px!important}
+ .nt-declenchement{border-top:1px dashed #eee2d5;margin-top:4px;padding-top:8px!important}
+ .nt-select{min-width:0;max-width:none;width:100%;font-size:13px}
+ .nt-centre{text-align:left}
+ .nt-switch{flex-direction:row;align-items:center;gap:8px;font-size:12px}
+ .nt-test{padding-top:0!important}
+ .nt-pied{position:static;box-shadow:none}.nt-btn{width:100%}
+}
+
+/* V91 : cartes lisibles et listes déroulantes non coupées. */
+.nt-scroll{overflow:visible}.nt-table{table-layout:fixed;min-width:0}
+.nt-table th:nth-child(1){width:26%}.nt-table th:nth-child(2){width:22%}.nt-table th:nth-child(3){width:36%}.nt-table th:nth-child(4){width:7%}.nt-table th:nth-child(5){width:9%}
+.nt-table td{font-size:14px;overflow-wrap:anywhere;line-height:1.5}.nt-rubrique strong{font-size:15px}
+.nt-section h2{font-size:17px}.nt-aide{font-size:12px;color:#625649}
+.nt-modele{margin-top:12px;font-size:13px}.nt-modele summary{cursor:pointer;color:#65401e;font-weight:600}
+.nt-modele pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.6;background:#f8f4ee;padding:12px;border-radius:8px;color:#302a24}
+.nt-modele p{margin:10px 0}.nt-table .choices{margin:0;min-width:0}.nt-table .choices__inner{min-height:48px;background:#fff;border:1px solid #cabaa9;border-radius:8px;padding:7px;font-size:14px}
+.nt-table .choices__list--multiple .choices__item{background:#5a371e;border-color:#5a371e;color:white;white-space:normal;overflow-wrap:anywhere}
+.nt-table .choices__list--dropdown{z-index:20}.nt-table .choices__input{background:white;max-width:100%}.nt-table .choices__list--dropdown .choices__item{white-space:normal;overflow-wrap:anywhere;padding:10px;font-size:14px}
+.nt-pied{position:static;box-shadow:none}.nt-section{scroll-margin-top:20px}
+@media(max-width:1150px){.nt-table thead{display:none}.nt-table,.nt-table tbody,.nt-table tr{display:block;width:100%}.nt-table tr{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #eadfd3;border-radius:10px;margin:14px 0;padding:16px}.nt-table td{display:block;border:0;padding:0;width:auto}.nt-table td:nth-child(3){grid-column:1 / -1}.nt-centre{text-align:left}.nt-switch{flex-direction:row}.nt-test{white-space:normal}}
+@media(max-width:600px){.nt-table tr{display:block}.nt-table td{padding:8px 0}.nt-wrap{padding:12px}.nt-section{padding:12px}.nt-table td:nth-child(3){width:100%}}
+/* V91.1 : aucune colonne ne pousse la page horizontalement. */
+.nt-table td,.nt-table th{min-width:0}
+.nt-table td.nt-test,.nt-table td.nt-test small{white-space:normal;overflow-wrap:anywhere}
+.nt-table .choices,.nt-table .choices__inner{min-width:0;max-width:100%}
+.nt-table th:nth-child(1){width:24%}.nt-table th:nth-child(2){width:20%}.nt-table th:nth-child(3){width:38%}.nt-table th:nth-child(4){width:7%}.nt-table th:nth-child(5){width:11%}
+.nt-scroll{max-width:100%}
