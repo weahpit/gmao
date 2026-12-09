@@ -1,0 +1,37 @@
+{
+  "version": "V94",
+  "base": "archive actualisée CitracGmao.zip",
+  "modified": [
+    "src/Controller/Admin/UsersController.php",
+    "src/Controller/Logistique/Lots.php",
+    "src/Repository/Production/LotRepository.php",
+    "templates/admin/users/index.html.twig",
+    "templates/base.html.twig",
+    "templates/logistique/lots/index.html.twig",
+    "templates/rh/employes/fiche.html.twig",
+    "templates/rh/employes/form.html.twig",
+    "templates/rh/employes/index.html.twig"
+  ],
+  "added": [
+    "LISEZ-MOI-V94.md",
+    "public/css/citrac/interface-v94.css",
+    "public/js/citrac/interface-v94.js",
+    "public/vendor/choices/LICENSE.txt",
+    "public/vendor/choices/choices.min.css",
+    "public/vendor/choices/choices.min.js",
+    "src/Twig/PhotosPersonnesExtension.php"
+  ],
+  "excluded_sensitive_configuration": [
+    ".env.test",
+    ".env.dev",
+    ".env",
+    ".env.local.php"
+  ],
+  "php_runtime_tested": false,
+  "checks": {
+    "browser_fixtures": "passed",
+    "js_syntax": "passed",
+    "template_block_balance": "passed",
+    "php_symfony_database_smtp": "not available"
+  }
+}

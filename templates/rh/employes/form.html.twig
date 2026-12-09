@@ -22,16 +22,13 @@
 
         <div class="row g-3 align-items-center mb-3">
             <div class="col-auto">
-                {% if employe.photo %}
-                    <img src="{{ asset('data/rh/' ~ employe.photo) }}" alt="Photo de l'employe"
-                         style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #e9ded5;">
-                {% else %}
-                    <div style="width:88px;height:88px;border-radius:50%;background:#faf6f2;border:2px dashed #e9ded5;display:flex;align-items:center;justify-content:center;color:#7a4c33;font-size:.72rem;text-align:center;line-height:1.1;">Sans<br>photo</div>
-                {% endif %}
+                {% set photoEmploye = citrac_photo_employe(employe) %}
+<img data-photo-preview="employee" {% if photoEmploye %}src="{{ asset(photoEmploye) }}"{% else %}hidden{% endif %} alt="Photo de l’employé chargé" class="citrac-photo-preview">
+<span data-photo-empty="employee" {{ photoEmploye ? 'hidden' : '' }}>Sans photo</span>
             </div>
             <div class="col">
                 <label class="form-label small mb-1" for="photo">Photo de l'employe (facultative)</label>
-                <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
+                <input type="file" id="photo" name="photo" data-preview-target="employee" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
                 <div class="form-text">JPG, PNG ou WEBP, 4 Mo maximum. Laisser vide pour conserver la photo actuelle.</div>
             </div>
         </div>
@@ -129,9 +126,9 @@
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label small mb-1" for="utilisateur">Compte utilisateur lie</label>
-                <select id="utilisateur" name="utilisateur" class="form-select form-select-sm">
+                <div class="d-flex align-items-center gap-2 mb-2"><img data-photo-preview="employee-user" hidden alt="Photo du compte utilisateur lié" class="citrac-photo-preview"><small data-photo-empty="employee-user">Aucune photo du compte lié</small></div><select data-linked-photo="employee-user" data-employee-own-photo="{{ employe.photo ? '1' : '0' }}" id="utilisateur" name="utilisateur" class="form-select form-select-sm">
                     <option value="">Aucun compte</option>
-                    {% for u in utilisateurs %}<option value="{{ u.id }}" {{ u.id == donnees.utilisateur ? 'selected' : '' }}>{{ u.nom }} {{ u.prenoms }} ({{ u.email }})</option>{% endfor %}
+                    {% for u in utilisateurs %}<option data-user-photo="{{ citrac_photo_utilisateur(u) ? asset(citrac_photo_utilisateur(u)) : '' }}" value="{{ u.id }}" {{ u.id == donnees.utilisateur ? 'selected' : '' }}>{{ u.nom }} {{ u.prenoms }} ({{ u.email }})</option>{% endfor %}
                 </select>
             </div>
             <div class="col-12 col-md-4">

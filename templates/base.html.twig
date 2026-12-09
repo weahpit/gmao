@@ -370,6 +370,8 @@
     <link rel="stylesheet" href="{{ asset('css/citrac/logistique-v71.css') }}?v=79">
 <link rel="stylesheet" href="{{ asset('css/citrac/timeline-traitement.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/dechargements-v76.css') }}">
+<link rel="stylesheet" href="{{ asset('css/citrac/interface-v94.css') }}">
+<script src="{{ asset('js/citrac/interface-v94.js') }}" defer></script>
 </head>
 <body class="h-full">
 <!-- Toast Container -->
@@ -866,70 +868,29 @@
 
 
         {% if is_granted('ROLE_ADMIN') %}
-            <div class="nav-section">
-                {#<span class="nav-section-title">Administration</span>#}
-
-                <!-- Groupe Administration avec sous-menu -->
-                <div class="nav-group">
-                    <button type="button" class="nav-item has-submenu">
-                        <i data-lucide="shield"></i>
-                        <span class="nav-label">Administration</span>
-                        <i data-lucide="chevron-down" class="nav-chevron"></i>
-                    </button>
-                    <div class="nav-submenu">
-                        <a href="{{ path('admin_notifications_email') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'admin_notifications_email' ? 'active' }}"><span class="nav-label">Notifications par e-mail</span></a>
-                        <a href="{{ path('app_users') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_users' ? 'active' }}">
-                            <span class="nav-label">Utilisateurs</span>
-                        </a>
-                        <a href="{{ path('app_groupe') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_groupe' ? 'active' }}">
-                            <span class="nav-label">Groupes</span>
-                        </a>
-                        <a href="{{ path('app_menu') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_menu' ? 'active' }}">
-                            <span class="nav-label">Menus</span>
-                        </a>
-                        {#<a href="#" class="nav-subitem">
-                                <span class="nav-label">Rapports</span>
-                            </a>#}
-                        <a href="{{ path('app_references') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_references' ? 'active' }}">
-                            <span class="nav-label">Références</span>
-                        </a>
-                        <a href="{{path('app_admin_db_manager') }}" class="nav-subitem">
-                            <span class="nav-label">Paramètres</span>
-                        </a>
-                        <hr>
-                        <div class="nav-section">
-                            <a href="{{ path('campagnes_index') }}" class="nav-item">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chocolate-bar preview-icon"><path d="M12 2v10"/><path d="M17 12V4.4a.4.4 0 0 0-.4-.4A1.6 1.6 0 0 1 15 2.4a.4.4 0 0 0-.4-.4H9a2 2 0 0 0-2 2v8"/><path d="M5 14a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1 2 2 0 0 1-.9-.203l-1.2-.594a2 2 0 0 0-1.8 0l-1.2.594a2 2 0 0 1-1.8 0l-1.2-.594a2 2 0 0 0-1.8 0l-1.2.594a2 2 0 0 1-.9.198A1 1 0 0 1 5 16z"/><path d="M7 16.748V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3.252"/><path d="M7 7h10"/></svg>
-                                <span class="nav-label">Gestion Campagnes</span>
-                            </a>
-                            <a href="{{ path('nature_cacao_index') }}" class="nav-item">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chocolate-bar preview-icon"><path d="M12 2v10"/><path d="M17 12V4.4a.4.4 0 0 0-.4-.4A1.6 1.6 0 0 1 15 2.4a.4.4 0 0 0-.4-.4H9a2 2 0 0 0-2 2v8"/><path d="M5 14a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1 2 2 0 0 1-.9-.203l-1.2-.594a2 2 0 0 0-1.8 0l-1.2.594a2 2 0 0 1-1.8 0l-1.2-.594a2 2 0 0 0-1.8 0l-1.2.594a2 2 0 0 1-.9.198A1 1 0 0 1 5 16z"/><path d="M7 16.748V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3.252"/><path d="M7 7h10"/></svg>
-                                <span class="nav-label">Natures du cacao</span>
-                            </a>
-                            <a href="{{ path('admin_mise_a_jour_lws_v84') }}" class="nav-item">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-database-zap preview-icon"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 12 2.84"/><path d="M21 5v3"/><path d="m21 12-3 5h4l-3 5"/><path d="M3 12a9 3 0 0 0 11.59 2.87"/></svg>
-                                <span class="nav-label">Migrations Système</span>
-                            </a>
-                        </div>
-
-                        <a href="{{ path('app_gestion_journal_mvt') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_gestion_journal_mvt' ? 'active' }}">
-                            <span class="nav-label">Journal d'audit des mouvements</span>
-                        </a>
-                        <hr>
-                        <span class="nav-section-title">Corrections</span>
-                        <a href="{{ path('app_gestion_mvt_pieces') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_gestion_mvt_pieces' ? 'active' }}">
-                            <span class="nav-label">Mouvements PDR</span>
-                        </a>
-
-
-                        <a href="{{ path('app_gestion_mvt_cacao') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_gestion_mvt_cacao' ? 'active' }}">
-                            <span class="nav-label">Mouvements Stocks déchets</span>
-                        </a>
-
-                    </div>
-                </div>
-            </div>
-        {% endif %}
+<div class="nav-section"><div class="nav-group">
+<button type="button" class="nav-item has-submenu"><i data-lucide="shield"></i><span class="nav-label">Administration</span><i data-lucide="chevron-down" class="nav-chevron"></i></button>
+<div class="nav-submenu">
+<a href="{{ path('admin_notifications_email') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'admin_notifications_email' ? 'active' }}"><span class="nav-label">Notifications par e-mail</span></a>
+<details class="nav-admin-subgroup" data-admin-subgroup><summary class="nav-subitem"><span class="nav-label">Settings</span><span class="admin-chevron" aria-hidden="true">▾</span></summary><div class="nav-admin-links">
+<a href="{{ path('app_users') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_users' ? 'active' }}"><span class="nav-label">Utilisateurs</span></a>
+<a href="{{ path('app_groupe') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_groupe' ? 'active' }}"><span class="nav-label">Groupes</span></a>
+<a href="{{ path('app_menu') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_menu' ? 'active' }}"><span class="nav-label">Menus</span></a>
+<a href="{{ path('app_admin_db_manager') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_admin_db_manager' ? 'active' }}"><span class="nav-label">Paramètres</span></a>
+<a href="{{ path('admin_mise_a_jour_lws_v84') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'admin_mise_a_jour_lws_v84' ? 'active' }}"><span class="nav-label">Migrations Système</span></a>
+<a href="{{ path('app_gestion_journal_mvt') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_gestion_journal_mvt' ? 'active' }}"><span class="nav-label">Journal d’audit des mouvements</span></a>
+</div></details>
+<details class="nav-admin-subgroup" data-admin-subgroup><summary class="nav-subitem"><span class="nav-label">Données</span><span class="admin-chevron" aria-hidden="true">▾</span></summary><div class="nav-admin-links">
+<a href="{{ path('app_references') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_references' ? 'active' }}"><span class="nav-label">Références</span></a>
+<a href="{{ path('campagnes_index') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'campagnes_index' ? 'active' }}"><span class="nav-label">Gestion Campagnes</span></a>
+<a href="{{ path('nature_cacao_index') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'nature_cacao_index' ? 'active' }}"><span class="nav-label">Natures de cacao</span></a>
+</div></details>
+<details class="nav-admin-subgroup" data-admin-subgroup><summary class="nav-subitem"><span class="nav-label">Corrections</span><span class="admin-chevron" aria-hidden="true">▾</span></summary><div class="nav-admin-links">
+<a href="{{ path('app_gestion_mvt_pieces') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_gestion_mvt_pieces' ? 'active' }}"><span class="nav-label">Corrections PDR</span></a>
+<a href="{{ path('app_gestion_mvt_cacao') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_gestion_mvt_cacao' ? 'active' }}"><span class="nav-label">Corrections Stocks</span></a>
+</div></details>
+</div></div></div>
+{% endif %}
     </nav>
     <div class="sidebar-footer">
         <a href="{{ path('app_profile') }}" class="user-avatar" title="Mon profil" style="text-decoration:none;color:inherit;overflow:hidden;">
@@ -948,6 +909,8 @@
     </div>
 </aside>
 
+<div class="modal fade" id="citracPhotoModal" tabindex="-1" aria-labelledby="citracPhotoTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+<div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-6" id="citracPhotoTitle">Photo</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer la photo"></button></div><div class="modal-body text-center"><img id="citracPhotoLarge" alt="Photo sélectionnée" class="citrac-photo-large"></div></div></div></div>
 <!-- Main Wrapper -->
 <div id="main-wrapper" class="main-wrapper">
     <!-- Top Banner -->

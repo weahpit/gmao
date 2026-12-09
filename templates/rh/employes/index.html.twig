@@ -59,8 +59,9 @@
                     <td>{{ employe.matricule }}</td>
                     <td>
                         <span class="d-inline-flex align-items-center gap-2">
-                            {% if employe.photo %}
-                                <img src="{{ asset('data/rh/' ~ employe.photo) }}" alt=""
+                            {% set photoEmploye = citrac_photo_employe(employe) %}
+{% if photoEmploye %}
+                                <img data-photo-src="{{ asset(photoEmploye) }}" data-photo-name="{{ employe.nomComplet }}" data-bs-toggle="modal" data-bs-target="#citracPhotoModal" class="citrac-photo-click" tabindex="0" role="button" aria-label="Voir la photo de {{ employe.nomComplet }}" src="{{ asset(photoEmploye) }}" alt=""
                                      style="width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid #e9ded5;">
                             {% endif %}
                             <a href="{{ path('rh_employes_fiche', {id: employe.id}) }}" class="text-decoration-none">{{ employe.nomComplet }}</a>

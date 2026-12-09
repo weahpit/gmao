@@ -29,13 +29,13 @@ class LotRepository extends ServiceEntityRepository
      *
      * @return Lot[]
      */
-    public function rechercher(array $filtres, int $limite = 25, int $decalage = 0): array
+    public function rechercher(array $filtres, ?int $limite = 25, int $decalage = 0): array
     {
         return $this->qbFiltre($filtres)
             ->leftJoin('l.campagne','cp')->addSelect('p', 'pr', 'm', 'cp')
             ->orderBy('l.numero_lot', 'DESC')
             ->setFirstResult(max(0, $decalage))
-            ->setMaxResults(max(1, $limite))
+            ->setMaxResults($limite === null ? null : max(1, $limite))
             ->getQuery()
             ->getResult();
     }

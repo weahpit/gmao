@@ -278,7 +278,8 @@ class Lots extends AbstractController
     {
         $brut = $filtresBruts ?? $parametres;
 
-        $page = max(1, (int) ($brut['page'] ?? 1));
+        $tous = ($brut['affichage'] ?? '') === 'tous';
+        $page = $tous ? 1 : max(1, (int) ($brut['page'] ?? 1));
         $situation = (string) ($brut['situation'] ?? 'tous');
         if (!in_array($situation, self::SITUATIONS, true)) {
             $situation = 'tous';
@@ -295,12 +296,12 @@ class Lots extends AbstractController
         ];
 
         $total = $this->lots->compterFiltres($filtres);
-        $pages = max(1, (int) ceil($total / self::PAR_PAGE));
+        $pages = $tous ? 1 : max(1, (int) ceil($total / self::PAR_PAGE));
         if ($page > $pages) {
             $page = $pages;
         }
 
-        $resultats = $this->lots->rechercher($filtres, self::PAR_PAGE, ($page - 1) * self::PAR_PAGE);
+        $resultats = $this->lots->rechercher($filtres, $tous ? null : self::PAR_PAGE, $tous ? 0 : ($page - 1) * self::PAR_PAGE);
 
         if (null === $lot && isset($brut['lot'])) {
             $lot = $this->lotDepuis((string) $brut['lot']);
@@ -308,6 +309,7 @@ class Lots extends AbstractController
 
         // Filtres a conserver dans les liens (modifier, pagination).
         $lienFiltres = array_filter([
+            'affichage'=>$tous ? 'tous' : 'page',
             'campagne'=>$filtres['campagne'], 'sous_campagne'=>$filtres['sous_campagne'],
             'q' => $filtres['q'],
             'proprietaire' => $filtres['proprietaire'] ? (string) $filtres['proprietaire']->getId() : null,
@@ -340,6 +342,7 @@ class Lots extends AbstractController
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
+            'tous' => $tous,
             'parPage' => self::PAR_PAGE,
             'filtres' => $filtres,
             'lienFiltres' => $lienFiltres,
@@ -427,6 +430,7 @@ class Lots extends AbstractController
     private function retour(array $donnees): array
     {
         $retour = [
+            'affichage'=>($donnees['filtre_affichage']??'')==='tous' ? 'tous' : 'page',
             'campagne'=>$this->campagnes->filtre($donnees['filtre_campagne']??null), 'sous_campagne'=>$donnees['filtre_sous_campagne']??'',
             'q' => trim((string) ($donnees['filtre_q'] ?? '')),
             'situation' => (string) ($donnees['filtre_situation'] ?? 'tous'),
@@ -455,6 +459,7 @@ class Lots extends AbstractController
     private function filtresDepuis(array $donnees): array
     {
         return [
+            'affichage'=>($donnees['filtre_affichage']??'')==='tous' ? 'tous' : 'page',
             'campagne'=>$donnees['filtre_campagne']??null, 'sous_campagne'=>$donnees['filtre_sous_campagne']??'',
             'q' => (string) ($donnees['filtre_q'] ?? ''),
             'proprietaire' => $donnees['filtre_proprietaire'] ?? null,

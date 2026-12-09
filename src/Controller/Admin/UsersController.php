@@ -110,6 +110,6 @@ final class UsersController extends AbstractController
             $this->addFlash('success','Mot de passe modifié. Aucun mot de passe n’est envoyé par e-mail.');
         } catch(\InvalidArgumentException $e){$this->addFlash('danger',$e->getMessage());}
         catch(\Throwable){$this->logger->error('Échec modification mot de passe V92.');$this->addFlash('danger','Modification impossible. Aucun changement confirmé.');}
-        return $this->redirectToRoute('app_users',['edit'=>$id]);
+        return $this->redirectToRoute('app_users',['edit'=>$id,'password'=>1]);
     }
 }
