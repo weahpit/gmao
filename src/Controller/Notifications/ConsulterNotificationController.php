@@ -26,6 +26,7 @@ final class ConsulterNotificationController extends AbstractController
             elseif ($this->isGranted('ROLE_PDR')) $route = 'app_magasin_bons_valides';
             else throw $this->createAccessDeniedException('Accès aux bons PDR non autorisé.');
         }
+        if ($code === 'DG_JOURNAL') $this->denyAccessUnlessGranted('ROLE_DG');
         if (str_starts_with($code, 'REU_')) $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $response = $this->redirectToRoute($route);
         $response->headers->set('Cache-Control', 'no-store, private');

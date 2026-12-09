@@ -11,7 +11,7 @@
         window.CitracThemeEndpoint = {{ app.user ? path('app_pref_theme')|json_encode|raw : 'null' }};
         window.CitracThemeCsrf = {{ app.user ? csrf_token('theme_pref')|json_encode|raw : 'null' }};
         (function () {
-            var ok = ['base', 'cacao', 'vert', 'orange', 'bleu', 'gris', 'blanc'];
+            var ok = ['base', 'cacao', 'vert', 'orange', 'bleu', 'gris', 'blanc', 'gris-degrade', 'motif'];
             var t = window.CitracUserTheme;
             if (ok.indexOf(t) === -1) {
                 try { t = window.localStorage.getItem('citrac-theme'); } catch (e) { t = null; }
@@ -372,6 +372,8 @@
 <link rel="stylesheet" href="{{ asset('css/citrac/dechargements-v76.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/interface-v94.css') }}">
 <script src="{{ asset('js/citrac/interface-v94.js') }}" defer></script>
+<script src="{{ asset('js/citrac/notifications-internes-v95.js') }}" defer></script>
+<link rel="stylesheet" href="{{ asset('css/citrac/notifications-v95.css') }}">
 </head>
 <body class="h-full">
 <!-- Toast Container -->
@@ -428,7 +430,7 @@
                         </a>
                     {% endif %}
                     {% if is_granted('ROLE_DG') %}
-                        <a href="{{ path('da_direction') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_mouvements_operations_jour' ? 'active' }}">
+                        <a href="{{ path('da_direction') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'da_direction' ? 'active' }}">
                             <span class="nav-label">Validation DA</span>
                         </a>
                     {% endif %}
@@ -872,6 +874,7 @@
 <button type="button" class="nav-item has-submenu"><i data-lucide="shield"></i><span class="nav-label">Administration</span><i data-lucide="chevron-down" class="nav-chevron"></i></button>
 <div class="nav-submenu">
 <a href="{{ path('admin_notifications_email') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'admin_notifications_email' ? 'active' }}"><span class="nav-label">Notifications par e-mail</span></a>
+<a href="{{ path('citrac_pages_systeme_apercu',{code:404}) }}" class="nav-subitem"><span class="nav-label">Pages système CITRAC</span></a>
 <details class="nav-admin-subgroup" data-admin-subgroup><summary class="nav-subitem"><span class="nav-label">Settings</span><span class="admin-chevron" aria-hidden="true">▾</span></summary><div class="nav-admin-links">
 <a href="{{ path('app_users') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_users' ? 'active' }}"><span class="nav-label">Utilisateurs</span></a>
 <a href="{{ path('app_groupe') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_groupe' ? 'active' }}"><span class="nav-label">Groupes</span></a>
@@ -939,10 +942,7 @@
                    class="langue-btn {{ langue_active == 'en' ? 'actif' }}"
                    title="English" aria-current="{{ langue_active == 'en' ? 'true' : 'false' }}">EN</a>
             </div>
-            <button class="notification-bell" aria-label="Notifications">
-                <i data-lucide="bell"></i>
-                <span class="notif-dot"></span>
-            </button>
+<div class="dropdown citrac-notifications"><button type="button" class="notification-bell" id="citrac-bell" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications" data-url="{{ path('citrac_alertes_liste') }}"><i data-lucide="bell"></i><span class="citrac-notif-count" id="citrac-notif-count" hidden>0</span></button><div class="dropdown-menu dropdown-menu-end citrac-notif-menu" aria-labelledby="citrac-bell"><h2 class="fs-6 p-2 m-0">Mes notifications</h2><p class="small p-2 m-0" id="citrac-notif-status" role="status">Chargement…</p><div id="citrac-notif-list"></div><small class="d-block p-2">50 notifications récentes · actualisées à l’ouverture</small></div></div>
         </div>
     </header>
 

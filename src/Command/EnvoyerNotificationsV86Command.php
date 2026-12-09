@@ -22,7 +22,7 @@ final class EnvoyerNotificationsV86Command extends Command {
     $r=$db->fetchAssociative('SELECT * FROM public.reclamation_mail_v86 WHERE envoye_le IS NULL AND prochain_essai<=NOW() ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1');
     if(!$r){$db->commit();break;}
     try {
-     $mailer->send((new Email())->from($from)->to($r['destinataire'])->subject($r['sujet'])->text($r['contenu']));
+     $mailer->send((new Email())->from(\App\Service\Notifications\IdentiteExpediteurV96::adresse($from))->to($r['destinataire'])->subject($r['sujet'])->text($r['contenu']));
      $db->executeStatement('UPDATE public.reclamation_mail_v86 SET envoye_le=NOW(),erreur=NULL WHERE id=?',[$r['id']]);++$envoyes;
     }catch(\Throwable $e){
      // Do not persist SMTP exceptions, which may contain account details.

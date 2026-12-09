@@ -38,14 +38,18 @@ final class UsersController extends AbstractController
         $allowed=array_values(array_unique(array_merge($this->rolesProvider->getAllRoles(),['ROLE_USER','ROLE_ADMIN','ROLE_DG'],$edition?->getRoles()??[])));sort($allowed);
         $values=['id_user'=>$id,'matricule'=>$edition?->getMatricule()??'','nom'=>$edition?->getNom()??'','prenoms'=>$edition?->getPrenoms()??'','email'=>$edition?->getEmail()??'','mobile'=>$edition?->getMobile()??'',
             'groupe'=>(string)$edition?->getCodeGroupe()?->getId(),'service'=>(string)$edition?->getCodeService()?->getId(),'poste'=>(string)$edition?->getCodePoste()?->getId(),
+            'etat_compte'=>$edition?->isBloque() ? 'bloque' : ($edition && !$edition->isActive() ? 'inactif' : 'actif'),
             'roles'=>$edition?->getRoles()??['ROLE_USER'],'actif'=>$edition?$edition->isActive()===true:true,'bloque'=>$edition?->isBloque()===true,'admin'=>$edition?->isAdmin()===true,'signataire'=>$edition?->isSignataire()===true];
         $errors=[];
         if($request->isMethod('POST')) {
             if(!$this->isCsrfTokenValid('users_save',(string)$request->request->get('_token')))throw $this->createAccessDeniedException('Formulaire expiré. Rechargez la page.');
             foreach(['matricule','nom','prenoms','email','mobile','groupe','service','poste'] as $k)$values[$k]=trim($request->request->getString($k));
-            foreach(['actif','bloque','admin','signataire'] as $k)$values[$k]=$request->request->get($k)==='1';
+            foreach(['admin','signataire'] as $k)$values[$k]=$request->request->get($k)==='1';
             $values['roles']=$request->request->all('roles');
+            $values['etat_compte']=$request->request->getString('etat_compte');
+            $values['actif']=$values['etat_compte']==='actif';$values['bloque']=$values['etat_compte']==='bloque';
             try {
+                if (!in_array($values['etat_compte'],['actif','bloque','inactif'],true)) throw new \InvalidArgumentException('Choisissez un état valide : actif, bloqué ou inactif.');
                 foreach(['nom'=>50,'prenoms'=>255,'email'=>180,'mobile'=>50,'matricule'=>20] as $k=>$max) {
                     if(($k!=='matricule'&&$values[$k]==='')||mb_strlen($values[$k])>$max)throw new \InvalidArgumentException('Vérifiez les champs obligatoires et la longueur des informations.');
                 }

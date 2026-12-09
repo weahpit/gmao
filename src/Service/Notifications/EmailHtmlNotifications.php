@@ -9,7 +9,7 @@ final class EmailHtmlNotifications
     public function __construct(private Environment $twig) {}
     public function rendre(string $code,string $sujet,string $contenu): string
     {
-        $d=CatalogueNotifications::RUBRIQUES[$code]??['module'=>'Notifications','libelle'=>'Information CITRAC'];
+        $d=$code==='DG_JOURNAL'?['module'=>'Direction générale','libelle'=>'Rapport journalier des activités']: (CatalogueNotifications::RUBRIQUES[$code]??['module'=>'Notifications','libelle'=>'Information CITRAC']);
         return $this->twig->render('emails/notifications/message.html.twig',[
             'lien'=>LiensEmailsNotifications::url($code),'logo'=>LiensEmailsNotifications::ORIGINE.'/images/CITRAC.png',
             'module'=>$d['module'],'rubrique'=>$d['libelle'],'sujet'=>$sujet,

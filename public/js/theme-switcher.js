@@ -12,7 +12,7 @@
   'use strict';
 
   var STORAGE_KEY = 'citrac-theme';
-  var THEMES = ['base', 'cacao', 'vert', 'orange', 'bleu', 'gris', 'blanc'];
+  var THEMES = ['base', 'cacao', 'vert', 'orange', 'bleu', 'gris', 'blanc', 'gris-degrade', 'motif'];
   var LABELS = {
     base: 'Eucalyptus (par défaut)',
     cacao: 'Cacao doux',
@@ -20,7 +20,9 @@
     orange: 'Orange doux',
     bleu: 'Bleu léger',
     gris: 'Gris léger',
-    blanc: 'Blanc'
+    blanc: 'Blanc',
+    'gris-degrade': 'Gris très clair dégradé',
+    motif: 'Motif simple'
   };
 
   function readTheme() {

@@ -24,11 +24,11 @@ final class NotificationsV91Listener
             $m=ModelesEmails::rendre($code,$values);
             foreach($this->notifications->programmer($code,$key,$m['sujet'],$m['contenu'],null,$pieces) as $mail)$uow->computeChangeSet($em->getClassMetadata(MailNotification::class),$mail);
         };
-        $meetingValues=static fn(Reunion $o)=>['reference'=>$o->getTitre()??'Sans titre','objet'=>$o->getObjet()??'Non renseigné','lieu'=>$o->getLieu()??'Non renseigné','debut'=>$o->getDateDebut()?->format('d/m/Y H:i')??'Non renseigné','fin'=>$o->getDateFin()?->format('d/m/Y H:i')??'Non renseignée'];
+        $meetingValues=static fn(Reunion $o)=>['reference'=>$o->getTitre()??'Sans titre','objet'=>$o->getObjet()??'Non renseigné','lieu'=>$o->getLieu()??'Non renseigné','debut'=>$o->getDateDebut()?->format('d/m/Y H:i')??'Non renseigné','fin'=>$o->getDateFin()?->format('d/m/Y H:i')??'Non renseignée','details_objet'=>\App\Service\Notifications\DetailsObjetsEmailsV96::rendre($o)];
         $stockValues=static function($o):array {
             $date=$o instanceof InitialisationStock?$o->getDateInventaire():$o->getDateSortie();
             return ['reference'=>$o instanceof SortieStock?($o->getReference()??(string)$o->getId()):(string)$o->getRubrique(),
-                'details'=>'Type de stock : '.$o->getRubrique()."\nNature : ".($o->getNature()??'Non renseignée')."\nQuantité : ".number_format((float)$o->getQuantite(),3,',',' ').' '.$o->getUnite()."\nDate : ".($date?->format('d/m/Y H:i')??'Non renseignée')];
+                'details_objet'=>\App\Service\Notifications\DetailsObjetsEmailsV96::rendre($o),'details'=>'Type de stock : '.$o->getRubrique()."\nNature : ".($o->getNature()??'Non renseignée')."\nQuantité : ".number_format((float)$o->getQuantite(),3,',',' ').' '.$o->getUnite()."\nDate : ".($date?->format('d/m/Y H:i')??'Non renseignée')];
         };
         foreach($new as $o) {
             if($o instanceof SortieStock&&$o->getId()&&$o->getReference()&&CatalogueNotifications::dechets($o->getRubrique()))$emit('DEC_CREATION',(string)$o->getId().'|creation',$stockValues($o));
@@ -74,7 +74,7 @@ final class NotificationsV91Listener
             $i=IndicateursDossier::calcul($steps,$total,$transmis,$d->getDateEmbarquement(),$d->getRemiseDoc());
             if($i['pourcentage']!==100)continue;
             $marker=new EvenementNotification($key);$em->persist($marker);$uow->computeChangeSet($em->getClassMetadata(EvenementNotification::class),$marker);
-            $emit('EMB_100',$id.'|100',['reference'=>$d->getNumeroOt()??$id]);
+            $emit('EMB_100',$id.'|100',['reference'=>$d->getNumeroOt()??$id,'details_objet'=>\App\Service\Notifications\DetailsObjetsEmailsV96::rendre($d)]);
         }
     }
 }

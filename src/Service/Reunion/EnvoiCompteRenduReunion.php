@@ -124,7 +124,7 @@ final class EnvoiCompteRenduReunion
         $premier = array_shift($valides);
 
         $email = (new Email())
-            ->from($this->mailFrom)
+            ->from(\App\Service\Notifications\IdentiteExpediteurV96::adresse($this->mailFrom))
             ->to($premier)
             ->subject('CITRAC — Compte rendu de la reunion : ' . $reunion->getTitre())
             ->text($corps)

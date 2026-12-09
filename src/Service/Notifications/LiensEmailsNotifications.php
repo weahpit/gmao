@@ -7,6 +7,7 @@ final class LiensEmailsNotifications
 {
     public const ORIGINE = 'https://gmao.ndiasoft.com';
     public const DESTINATIONS = [
+        'DG_JOURNAL'=>'citrac_rapport_dg',
         'DA_CREATION'=>'da_mes_demandes', 'DA_RECEPTION'=>'da_magasin', 'DA_VALIDATION'=>'da_mes_demandes',
         'PDR_ALERTE'=>'app_inventaires', 'PDR_RUPTURE'=>'app_inventaires',
         'BS_CREATION'=>'app_bons_a_signer', 'BS_VALIDATION'=>'app_magasin_bons_valides', 'BS_CLOTURE'=>'app_magasin_bons_valides',

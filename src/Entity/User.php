@@ -251,6 +251,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setActive(?bool $active): static
     {
         $this->active = $active;
+        if ($active === true) $this->bloque = false;
 
         return $this;
     }
@@ -415,6 +416,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setBloque(bool $bloque): static
     {
         $this->bloque = $bloque;
+        if ($bloque) $this->active = false;
 
         return $this;
     }
@@ -441,7 +443,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function setTheme(?string $theme): static
     {
-        $allowed = ['base', 'cacao', 'vert', 'orange', 'bleu', 'gris', 'blanc'];
+        $allowed = ['base', 'cacao', 'vert', 'orange', 'bleu', 'gris', 'blanc', 'gris-degrade', 'motif'];
         $this->theme = in_array($theme, $allowed, true) ? $theme : 'base';
 
         return $this;

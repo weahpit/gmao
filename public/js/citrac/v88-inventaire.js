@@ -9,7 +9,7 @@
     let lignes = [], page = 1, articleSelectionne = null, dateChargee = null;
     const taille = 25;
     const dateInput = $('date_inventaire');
-    const today = new Date(); dateInput.value = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    dateInput.value = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Abidjan',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 
     function format(value) {
         const number = Number(value); if (!Number.isFinite(number)) return '0';

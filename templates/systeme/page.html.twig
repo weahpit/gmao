@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>{{ status_code|default(500) }} — CITRAC</title><link rel="stylesheet" href="{{ asset('css/citrac/pages-systeme-v96.css') }}"></head>
+<body>
+{% set code = status_code|default(500) %}
+{% set messages = {
+ 302: {titre:'Votre page a changé de destination',texte:'Il s’agit d’une redirection, pas d’une panne. Si la navigation n’a pas abouti, retrouvez votre espace CITRAC ci-dessous.'},
+ 400: {titre:'La demande ne peut pas être traitée',texte:'Vérifiez les informations saisies puis recommencez votre opération.'},
+ 401: {titre:'Connectez-vous pour continuer',texte:'Votre session est absente ou a expiré. Connectez-vous avec votre compte habituel.'},
+ 403: {titre:'Cet accès est réservé',texte:'Vous ne disposez pas des habilitations nécessaires pour consulter cette ressource. Contactez votre administrateur si cet accès est requis.'},
+ 404: {titre:'Cette page est introuvable',texte:'Le lien est peut-être ancien ou la ressource n’existe plus. Retrouvez votre espace à partir de l’accueil CITRAC.'},
+ 405: {titre:'Cette action n’est pas disponible',texte:'Cette adresse ne permet pas l’action demandée. Revenez dans l’application pour utiliser le formulaire prévu.'},
+ 410: {titre:'Cette ressource n’est plus disponible',texte:'La page ou le document recherché a été retiré. Consultez votre espace pour retrouver les informations actuelles.'},
+ 419: {titre:'Le formulaire a expiré',texte:'Rechargez le formulaire depuis CITRAC avant de le compléter à nouveau. Aucune confirmation de sauvegarde n’est donnée par cette page.'},
+ 422: {titre:'Des informations doivent être vérifiées',texte:'Certaines données ne permettent pas de terminer l’opération. Revenez au formulaire et vérifiez les champs renseignés.'},
+ 429: {titre:'Un instant avant de recommencer',texte:'Trop de demandes ont été envoyées en peu de temps. Patientez avant de réessayer.'},
+ 500: {titre:'Un incident est survenu',texte:'CITRAC n’a pas pu terminer cette opération. Réessayez plus tard ; si le problème persiste, contactez le support.'},
+ 502: {titre:'Le service est momentanément inaccessible',texte:'Un service nécessaire n’a pas répondu correctement. Réessayez dans quelques instants.'},
+ 503: {titre:'CITRAC sera bientôt de retour',texte:'Le service est temporairement indisponible ou en maintenance. Merci de réessayer plus tard.'},
+ 504: {titre:'Le service met trop de temps à répondre',texte:'La demande n’a pas abouti dans le délai prévu. Avant de recommencer une saisie, vérifiez si elle a déjà été enregistrée.'}
+} %}
+{% set message = messages[code]|default({titre:'Cette opération n’a pas abouti',texte:'Retrouvez votre espace CITRAC ou contactez le support si le problème persiste.'}) %}
+<main class="citrac-system-card">
+<header><img src="{{ asset('images/CITRAC.png') }}" alt="CITRAC" width="180"><span>CITRAC · GMAO</span></header>
+<div class="citrac-system-body"><p class="citrac-system-label">{% if code == 302 %}INFORMATION DE NAVIGATION{% else %}PAGE SYSTÈME{% endif %}</p><div class="citrac-system-code" aria-label="Code {{ code }}">{{ code }}</div><h1>{{ message.titre }}</h1><p class="citrac-system-message">{{ message.texte }}</p><nav aria-label="Liens utiles"><a class="citrac-system-primary" href="/">Accueil CITRAC</a><a class="citrac-system-secondary" href="{{ path('app_login') }}">Se connecter</a></nav><p class="citrac-system-note">Si vous veniez d’enregistrer une opération, vérifiez son état dans l’application avant de la recommencer.</p></div>
+<footer><span>Besoin d’aide ?</span> <a href="mailto:support.citrac@ndiasoft.com">Support CITRAC</a><small>Indiquez le code {{ code }}, l’heure et l’opération concernée — sans mot de passe ni document confidentiel.</small>{% if preview|default(false) %}<small class="citrac-preview-note">Aperçu administrateur : cette page est affichée avec un statut HTTP 200.</small>{% endif %}</footer>
+</main>
+</body></html>

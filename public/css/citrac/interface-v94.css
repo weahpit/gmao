@@ -13,3 +13,8 @@
 /* Le thème cacao a des tailles !important : garantir le format SM demandé. */
 .us-page .us-form input:not([type=checkbox]):not([type=hidden]),.us-page .us-form select,.us-page .us-filters input,.us-page .us-filters select,.citrac-user-modal .us-form input:not([type=checkbox]):not([type=hidden]),.citrac-user-modal .us-form select{padding:4px 8px!important;font-size:.82rem!important;line-height:1.5!important;min-height:31px!important;border-radius:5px!important}
 #sidebar .nav-admin-links .nav-label{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.4}
+
+/* V95 : libellés Choices noir gras, y compris les pastilles et résultats. */
+.citrac-user-modal .choices,.citrac-user-modal .choices__inner,.citrac-user-modal .choices__item,.citrac-user-modal .choices__input,.citrac-user-modal .choices__placeholder,.citrac-user-modal .choices__list--dropdown,.citrac-user-modal .choices__list--dropdown .choices__item.is-highlighted{color:#000!important;font-weight:700!important;opacity:1!important}.citrac-user-modal .choices__list--multiple .choices__item{background:#f0e4d4!important;border-color:#c6a878!important}.citrac-user-modal .choices__button{filter:brightness(0)!important;opacity:1!important}
+
+.citrac-user-modal .choices__input::placeholder{color:#000!important;font-weight:700!important;opacity:1!important}

@@ -132,7 +132,7 @@ class LoginThrottleSubscriber implements EventSubscriberInterface
 
         try {
             $email = (new Email())
-                ->from($this->mailFrom)
+                ->from(\App\Service\Notifications\IdentiteExpediteurV96::adresse($this->mailFrom))
                 ->subject($subject)
                 ->text($body);
             foreach ($recipients as $to) {

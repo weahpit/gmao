@@ -654,3 +654,65 @@ html[data-theme] .table tbody tr:hover { background-color: var(--green-500); }
 @media (max-width: 768px) {
   .theme-switcher__menu { right: -4px; }
 }
+
+/* V96 : deux thèmes clairs supplémentaires, sans modifier les thèmes existants. */
+html[data-theme="gris-degrade"], html[data-theme="motif"] {
+  --green-900: #2c2c2e;
+  --green-800: #3a3a3c;
+  --green-700: #4d4d4f;
+  --green-600: #6b6b6e;
+  --green-500: #8e8e90;
+  --green-200: #ececec;
+  --green-100: #f5f5f5;
+  --green-50:  rgba(250, 250, 250, 0.7);
+  --gold-600: #8a8a8c;
+  --gold-500: #a0a0a2;
+  --gold-400: #c2c2c4;
+  --gold-100: #f0f0f0;
+  --gold-50:  #f8f8f8;
+
+  /* Menu latéral CLAIR : fond quasi blanc, texte sombre */
+  --cc-bg-top: #ffffff;
+  --cc-bg-bot: #f4f4f5;
+  --cc-ink: #2c2c2e;
+  --cc-ink-soft: #6b6b6e;
+  --cc-line: #e2e2e4;
+  --cc-active: #ececec;
+  --cc-active-ink: #1f1f21;
+  --cc-hover: rgba(0, 0, 0, 0.05);
+  --cc-accent: #6b6b6e;
+  --cc-accent-d: #4d4d4f;
+  --cc-brand: #2c2c2e;
+
+  --primary: #5a5a5c;
+  --primary-dark: #3a3a3c;
+  --primary-light: #2c2c2e;
+  --primary-soft: #ececec;
+
+  --cacao-50:  #fafafa;
+  --cacao-100: #f3f3f3;
+  --cacao-200: #e6e6e6;
+  --cacao-300: #7a7a7c;
+  --cacao-400: #a8a8aa;
+  --cacao-500: #8e8e90;
+  --cacao-600: #6b6b6e;
+  --cacao-700: #ffffff;
+  --cacao-800: #1f1f21;
+  --cacao-muted: #9a9a9c;
+}
+
+
+html[data-theme="gris-degrade"] body,html[data-theme="gris-degrade"] .main-content{background:linear-gradient(135deg,#fcfcfd 0%,#f3f4f6 55%,#e9edf1 100%);background-attachment:fixed}
+html[data-theme="gris-degrade"] .sidebar{background:linear-gradient(160deg,#fff,#f0f2f5)!important}
+html[data-theme="motif"] body,html[data-theme="motif"] .main-content{background-color:#fafbfc;background-image:radial-gradient(circle,#dce1e7 1px,transparent 1px);background-size:18px 18px}
+html[data-theme="motif"] .sidebar{background-color:#f6f8fa!important;background-image:radial-gradient(circle,#e0e4e9 1px,transparent 1px)!important;background-size:18px 18px!important}
+html[data-theme="gris-degrade"] .card,html[data-theme="motif"] .card{background-color:#fff}
+.theme-option .swatch--gris-degrade{background:linear-gradient(135deg,#fff,#e7ebf0);border-color:#aeb5bf}
+.theme-option .swatch--motif{background-color:#fafbfc;background-image:radial-gradient(circle,#aab4c1 1px,transparent 1px);background-size:5px 5px;border-color:#aeb5bf}
+
+/* Texte sombre lisible dans les nouveaux menus clairs, y compris les liens actifs. */
+html:is([data-theme="gris-degrade"],[data-theme="motif"]) .sidebar nav a,
+html:is([data-theme="gris-degrade"],[data-theme="motif"]) .sidebar .nav-label,
+html:is([data-theme="gris-degrade"],[data-theme="motif"]) .sidebar .nav-section-label{color:#343a43!important}
+html:is([data-theme="gris-degrade"],[data-theme="motif"]) .sidebar .nav-item.active{background:#e5e9ef!important;color:#242a32!important;border-color:#727d8d!important}
+.theme-switcher__menu{max-height:70vh;overflow-y:auto}

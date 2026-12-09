@@ -15,7 +15,7 @@ final class ProgrammationNotifications
 {
     /** @var array<int,array{id:string,nom:string,email:string,actif:bool,valide:bool}>|null */
     private ?array $cacheUtilisateurs=null;
-    public function __construct(private EntityManagerInterface $em,private RegleNotificationRepository $regles,private TransportLwsV87 $transport,private PiecesJointesNotifications $pieces,private EmailHtmlNotifications $html) {}
+    public function __construct(private EntityManagerInterface $em,private RegleNotificationRepository $regles,private TransportLwsV87 $transport,private PiecesJointesNotifications $pieces,private EmailHtmlNotifications $html,private RapportDgV95 $rapportDg) {}
     /** Catalogue en lecture seule ; aucune configuration n’est créée par un GET. */
     public function catalogue(): array
     {
@@ -72,6 +72,7 @@ final class ProgrammationNotifications
     }
     public function destinataires(string $code,?string $moment=null): array
     {
+        if($code==='DG_JOURNAL')return $this->rapportDg->destinataires();
         $r=$this->regles->findOneBy(['code'=>$code]);
         if(!$r||!$r->isActif())return [];
         if($code==='DA_RECEPTION'&&$moment!==null&&$moment!==$r->getMoment())return [];
@@ -94,7 +95,8 @@ final class ProgrammationNotifications
     {
         if(!isset(CatalogueNotifications::RUBRIQUES[$code]))throw new \InvalidArgumentException('Rubrique inconnue.');
         $d=CatalogueNotifications::RUBRIQUES[$code];
-        $modele=ModelesEmails::MODELES[$code];
+        $detailsTest=str_starts_with($code,'DA_') ? "DEMANDE DE DÉMONSTRATION — aucune donnée réelle\nDemandeur : Compte de démonstration\nService : Maintenance (exemple)\nMotif : Entretien équipement (exemple)\n1. Filtre huile — code DEMO-001 — quantité demandée : 2 — stock : 10\n2. Courroie — code DEMO-002 — quantité demandée : 1 — à commander : Oui" : 'Objet de démonstration — aucune donnée réelle. Le détail métier est ajouté automatiquement lors du déclenchement réel.';
+        $modele=ModelesEmails::rendre($code,['details_objet'=>$detailsTest]);
         $mails=$this->programmer($code,'test-'.bin2hex(random_bytes(12)),'CITRAC — Test — '.$d['libelle'],"TEST — Aucune opération métier ni pièce jointe réelle. Les variables ci-dessous illustrent le modèle.\n\nObjet du modèle : ".$modele['sujet']."\n\n".$modele['contenu']);
         if($mails)$this->em->flush();return count($mails);
     }
@@ -118,7 +120,7 @@ final class ProgrammationNotifications
                     $db->executeStatement("UPDATE public.notification_mail SET envoye_le=NOW(),erreur='Ignoré : destinataire ou rubrique désactivé.' WHERE id=?",[$r['id']]);++$ignores;
                 } else {
                     try {
-                        $message=(new Email())->from($from)->to($r['destinataire'])->subject($r['sujet'])->text(LiensEmailsNotifications::texte($r['rubrique'],$r['contenu']))->html($this->html->rendre($r['rubrique'],$r['sujet'],$r['contenu']));
+                        $message=(new Email())->from(\App\Service\Notifications\IdentiteExpediteurV96::adresse($from))->to($r['destinataire'])->subject($r['sujet'])->text(LiensEmailsNotifications::texte($r['rubrique'],$r['contenu']))->html($this->html->rendre($r['rubrique'],$r['sujet'],$r['contenu']));
                         $this->pieces->joindre($message,json_decode($r['pieces_jointes']??'[]',true,512,JSON_THROW_ON_ERROR));
                         $mailer->send($message);
                         $db->executeStatement('UPDATE public.notification_mail SET envoye_le=NOW(),erreur=NULL WHERE id=?',[$r['id']]);++$envoyes;
