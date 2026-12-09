@@ -15,7 +15,7 @@ final class ProgrammationNotifications
 {
     /** @var array<int,array{id:string,nom:string,email:string,actif:bool,valide:bool}>|null */
     private ?array $cacheUtilisateurs=null;
-    public function __construct(private EntityManagerInterface $em,private RegleNotificationRepository $regles,private TransportLwsV87 $transport,private PiecesJointesNotifications $pieces) {}
+    public function __construct(private EntityManagerInterface $em,private RegleNotificationRepository $regles,private TransportLwsV87 $transport,private PiecesJointesNotifications $pieces,private EmailHtmlNotifications $html) {}
     /** Catalogue en lecture seule ; aucune configuration n’est créée par un GET. */
     public function catalogue(): array
     {
@@ -118,7 +118,7 @@ final class ProgrammationNotifications
                     $db->executeStatement("UPDATE public.notification_mail SET envoye_le=NOW(),erreur='Ignoré : destinataire ou rubrique désactivé.' WHERE id=?",[$r['id']]);++$ignores;
                 } else {
                     try {
-                        $message=(new Email())->from($from)->to($r['destinataire'])->subject($r['sujet'])->text($r['contenu']);
+                        $message=(new Email())->from($from)->to($r['destinataire'])->subject($r['sujet'])->text(LiensEmailsNotifications::texte($r['rubrique'],$r['contenu']))->html($this->html->rendre($r['rubrique'],$r['sujet'],$r['contenu']));
                         $this->pieces->joindre($message,json_decode($r['pieces_jointes']??'[]',true,512,JSON_THROW_ON_ERROR));
                         $mailer->send($message);
                         $db->executeStatement('UPDATE public.notification_mail SET envoye_le=NOW(),erreur=NULL WHERE id=?',[$r['id']]);++$envoyes;

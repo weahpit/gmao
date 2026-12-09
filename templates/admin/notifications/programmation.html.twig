@@ -1,11 +1,13 @@
 {% extends 'base.html.twig' %}
 {% block title %}Programmation des notifications e-mail{% endblock %}
 {% block body %}
+<link rel="stylesheet" href="{{ asset('css/citrac/panneaux-v93.css') }}">
+<script src="{{ asset('js/citrac/panneaux-v93.js') }}" defer></script>
 <link rel="stylesheet" href="{{ asset('vendor/choices/choices.min.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/notifications-email.css') }}">
 <script src="{{ asset('vendor/choices/choices.min.js') }}" defer></script>
 <script src="{{ asset('js/citrac/notifications-email.js') }}" defer></script>
-<div class="nt-wrap">
+<div class="nt-wrap" data-panel-group>
 <header class="nt-entete">
   <div><p class="nt-surtitre">Administration</p><h1>Programmation des notifications par e-mail</h1>
   <p class="nt-intro">Choisissez, rubrique par rubrique, les utilisateurs destinataires et activez la notification. Les e-mails sont préparés dans la même opération que l’événement métier, puis envoyés par la file d’attente : aucune attente SMTP dans vos écrans.</p></div>
@@ -18,6 +20,7 @@
 {% if not disponible %}<div class="alert alert-danger" role="alert">Programmation indisponible : appliquez la migrations V90 et V91 puis rechargez la page.</div>{% endif %}
 {% for type, messages in app.flashes %}{% for message in messages %}<div class="alert alert-{{ type }}" role="alert">{{ message }}</div>{% endfor %}{% endfor %}
 
+<div class="cp-controls" data-panel-controls hidden><button type="button" data-panels="open">Tout dérouler</button><button type="button" data-panels="close">Tout rabattre</button><span>Cliquer sur un titre pour dérouler ou rabattre une section.</span></div>
 <form method="post" action="{{ path('admin_notifications_email') }}" class="nt-form">
 <input type="hidden" name="_token" value="{{ csrf_token('notifications_email') }}">
 {% if not disponible %}<fieldset disabled>{% endif %}
@@ -31,14 +34,15 @@
   'Embarquements': ['EMB_100','EMB_RAPPORT_HEBDO'],
   'Réunions': ['REU_INVITATION','REU_COMPTE_RENDU']
 } %}
-<section class="nt-section">
-  <h2>{{ module }}</h2>
+<details class="nt-section cp-panel" data-fold-panel open>
+  <summary class="cp-summary">{{ module }}</summary>
+  <div class="cp-content">
   <div class="nt-scroll"><table class="nt-table">
   <thead><tr><th>Rubrique</th><th>Déclenchement</th><th>Destinataires (utilisateurs)</th><th class="nt-centre">Actif</th><th></th></tr></thead>
   <tbody>
   {% for code in codes %}{% set r = courants[code] %}{% if r %}{% set saisi = saisie[code]|default(null) %}
     <tr>
-      <td class="nt-rubrique"><strong>{{ r.libelle }}</strong><small>{{ r.module }}</small><details class="nt-modele"><summary>Voir le modèle e-mail</summary><p><b>Objet :</b> {{ modeles[code].sujet }}</p><pre>{{ modeles[code].contenu }}</pre><small>Les variables sont remplacées par les données de l’opération. Modèles standard de cette version.</small></details></td>
+      <td class="nt-rubrique"><strong>{{ r.libelle }}</strong><small>{{ r.module }}</small><details class="nt-modele"><summary>Voir le modèle e-mail détaillé</summary><p><b>Objectif :</b> {{ detailsModeles[code].objectif }}</p><p><b>Objet :</b> {{ modeles[code].sujet }}</p><pre>{{ modeles[code].contenu }}</pre><p><b>Pièces jointes :</b> {{ detailsModeles[code].pieces }}</p><p><b>Variables :</b> {{ detailsModeles[code].variables }}</p><small>Les variables sont remplacées par les données de l’opération. Modèles standard de cette version.</small></details></td>
       <td class="nt-declenchement">{{ r.declenchement }}
         {% if code == 'DA_RECEPTION' %}
         {% set moment = saisi ? saisi.moment|default('ENREGISTREMENT') : r.moment %}
@@ -67,7 +71,7 @@
     </tr>
   {% endif %}{% endfor %}
   </tbody></table></div>
-</section>
+</div></details>
 {% endfor %}
 
 <div class="nt-pied">

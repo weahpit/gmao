@@ -1,0 +1,41 @@
+{
+  "version": "V91.1",
+  "base": "V91",
+  "rubriques": 17,
+  "modeles": 17,
+  "changes": {
+    "LISEZ-MOI-V91.1.md": "8d78b18e77e6c7d42589b1d9bf43dc768b0f3158adccd9a3ee1b0ebf3547dca2",
+    "docs/MODELES-EMAIL-V91_1.md": "db0434cab1615da3eaa3396b7039f8b7fd243fc5d4260ae4ca5837defe544841",
+    "templates/admin/notifications/programmation.html.twig": "71c43cc56d1b643f4a0e7a31f9b44d1e402b4a84560d84fd13619615db6723a3",
+    "public/css/citrac/notifications-email.css": "5fdbe4a622c84125beac0177c108d83b8e46d4b37cddc7b543b6a29ea7a377f3",
+    "src/Service/Notifications/ModelesEmails.php": "3d49df9a9265199edb6a0bff3d549495c6afce787b7ecd58df5622e436d1fda8",
+    "src/Controller/Admin/ProgrammationNotificationsController.php": "de2f3ae96dcf2d4b49ee77335cdadc31021f96ce11850958169a7a1199802b24"
+  },
+  "checks": {
+    "phpSyntaxFiles": [
+      "src/Controller/Admin/ProgrammationNotificationsController.php",
+      "src/Service/Notifications/ModelesEmails.php"
+    ],
+    "twigScenarios": 4,
+    "selectors": 17,
+    "models": 17,
+    "phpRuntime": false,
+    "database": false,
+    "smtp": false
+  },
+  "browser": {
+    "choices": 17,
+    "selectSearch": true,
+    "removeRecipient": true,
+    "desktopOverflow": false,
+    "mobileOverflow": false,
+    "errors": []
+  },
+  "colors": {
+    "header": "rgb(229, 231, 235)",
+    "chip": "rgb(21, 101, 192)",
+    "titleSize": "34px",
+    "titleWeight": "800"
+  },
+  "missingFiles": []
+}

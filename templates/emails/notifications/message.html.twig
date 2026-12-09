@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ sujet }}</title></head>
+<body style="margin:0;padding:0;background-color:#f5f0e8;color:#493528;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f0e8;"><tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border-collapse:separate;background-color:#ffffff;border:1px solid #e5d8c7;border-radius:16px;">
+<tr><td style="padding:28px 30px;background-color:#513222;border-radius:15px 15px 0 0;">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 18px;background-color:#ffffff;border-radius:8px;"><img src="{{ logo }}" alt="CITRAC — Compagnie Ivoirienne de Transformation du Cacao" width="180" style="display:block;width:180px;max-width:100%;height:auto;border:0;"></td></tr></table>
+<p style="margin:20px 0 10px;color:#e8d3ae;font-size:12px;letter-spacing:2px;font-weight:bold;">CITRAC · GMAO</p>
+<p style="margin:0;color:#ffffff;font-size:25px;line-height:1.3;font-weight:bold;">{{ rubrique }}</p>
+<p style="margin:12px 0 0;color:#f2e4cf;font-size:14px;">{{ module }}</p>
+</td></tr>
+<tr><td style="height:5px;background-color:#ba8b48;font-size:1px;line-height:1px;">&nbsp;</td></tr>
+<tr><td style="padding:26px 30px 12px;">
+<h1 style="font-size:19px;line-height:1.5;color:#513222;margin:0 0 22px;">{{ sujet }}</h1>
+{% for paragraphe in paragraphes %}
+<p style="margin:0 0 18px;font-size:15px;line-height:1.75;color:#493b30;overflow-wrap:anywhere;">{{ paragraphe|nl2br }}</p>
+{% endfor %}
+</td></tr>
+<tr><td style="padding:0 30px 24px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:16px 18px;background-color:#faf4e9;border-left:4px solid #ba8b48;border-radius:6px;">
+<p style="margin:0 0 6px;font-size:13px;color:#513222;font-weight:bold;">Votre espace CITRAC</p>
+<p style="margin:0;font-size:13px;line-height:1.7;color:#6f5843;">Connectez-vous à votre espace sécurisé pour consulter les informations à jour et effectuer les actions correspondant à vos habilitations.</p>
+<p style="margin:18px 0 12px;"><a href="{{ lien }}" style="display:inline-block;background-color:#513222;color:#ffffff;padding:14px 22px;border-radius:6px;font-weight:bold;font-size:14px;text-decoration:none;">Consulter dans CITRAC →</a></p>
+<p style="margin:0;font-size:12px;line-height:1.6;color:#6f5843;">Connexion obligatoire · Accès selon vos habilitations.<br>Ce lien ouvre une page de consultation et n’exécute aucune validation, signature ou clôture.</p>
+<p style="margin:12px 0 0;font-size:11px;line-height:1.6;overflow-wrap:anywhere;"><a href="{{ lien }}" style="color:#513222;">{{ lien }}</a></p>
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:20px 30px;background-color:#f8f4ed;border-top:1px solid #e5d8c7;border-radius:0 0 15px 15px;">
+<p style="margin:0;font-size:12px;line-height:1.65;color:#796a5b;">CITRAC — Compagnie Ivoirienne de Transformation du Cacao<br>Notification automatique · Les données détaillées restent consultables dans l’application.</p>
+</td></tr>
+</table>
+<p style="margin:16px 0 0;font-size:11px;color:#887866;line-height:1.6;">Ce message dispose également d’une version texte pour les messageries sans affichage HTML.</p>
+</td></tr></table>
+</body>
+</html>

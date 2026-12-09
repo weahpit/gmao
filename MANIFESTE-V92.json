@@ -1,0 +1,58 @@
+{
+  "version": "V92",
+  "base": "V91.1",
+  "missingFiles": [],
+  "changes": {
+    "LISEZ-MOI-V92.md": "e004ead6384b032c064b369a589fad5d5d4c1e329563733a27303a0256b61926",
+    "public/css/citrac/users-admin.css": "0f66ca04a2118529c42aaad7f8266f8b6954a88f78de68f28e997d8bb6f929db",
+    "src/Controller/Admin/UsersController.php": "b9452defb63ca3c9b81439be888c2f6f64a1c94f45c4bed1cc1ae093bf528e02",
+    "src/Service/Administration/PolitiqueMotDePasse.php": "f4798c65cb462b23f9b1666d5bf29675eec1cbb980b991a102da25ac1d51f79e",
+    "src/Service/Notifications/EmailHtmlNotifications.php": "36612943ddf0be70a73543129b73693fec4a25efac7b4d4b2323168f25475a0c",
+    "src/Service/Notifications/ProgrammationNotifications.php": "4920dedb48e47e2c2276fd8d066189f69a72129f0bb85679c45ab255b12fb8bc",
+    "templates/admin/users/index.html.twig": "aae7571d6d4b821c757a2b06479fab868f477947669a11501e8acc74364a0ed9",
+    "templates/emails/notifications/message.html.twig": "89e3fbfd0b0ba31eb12428edfa3e206612d34e1f98942ffb98b1350039dfa31c",
+    "tests/Unit/NotificationsHtmlEtMotDePasseTest.php": "5f3a36a4632cc5171b4742b6448e8667ad62be33b19cb3bf9be4b7efc30d574f"
+  },
+  "checks": {
+    "phpSyntax": [
+      "src/Controller/Admin/UsersController.php",
+      "src/Service/Administration/PolitiqueMotDePasse.php",
+      "src/Service/Notifications/EmailHtmlNotifications.php",
+      "src/Service/Notifications/ProgrammationNotifications.php",
+      "tests/Unit/NotificationsHtmlEtMotDePasseTest.php"
+    ],
+    "emails": 17,
+    "emailEscaping": true,
+    "usersScenarios": 5,
+    "securityStatic": true,
+    "runtimePhp": false,
+    "database": false,
+    "smtp": false
+  },
+  "browser": {
+    "pages": [
+      {
+        "page": "users-list",
+        "desktopOverflow": false
+      },
+      {
+        "page": "users-create",
+        "desktopOverflow": false
+      },
+      {
+        "page": "users-edit",
+        "desktopOverflow": false
+      },
+      {
+        "page": "users-empty",
+        "desktopOverflow": false
+      }
+    ],
+    "mobileOverflow": false,
+    "passwordFieldsEmpty": true,
+    "browserErrors": []
+  },
+  "realPhp": false,
+  "realDatabase": false,
+  "realSmtp": false
+}

@@ -1,0 +1,3 @@
+17 modèles e-mail HTML + texte ; 5 scénarios de page utilisateurs rendus et vérifiés sur données de démonstration.
+Syntaxe PHP analysée, contrôles structurels de sécurité et de conservation cumulative effectués.
+PHP/Symfony, PostgreSQL, SMTP, persistance et hashing réel NON exécutés ici. Recette serveur nécessaire.

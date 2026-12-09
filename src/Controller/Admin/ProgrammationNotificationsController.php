@@ -43,7 +43,7 @@ final class ProgrammationNotificationsController extends AbstractController
             $logger->error('Page de programmation e-mail indisponible ; vérifier la migration V90 et la base.');
             $this->addFlash('danger','La programmation est indisponible. Faites appliquer la migration V90 et consultez les journaux serveur. Aucun enregistrement confirmé.');
         }
-        $response=$this->render('admin/notifications/programmation.html.twig',['modeles'=>\App\Service\Notifications\ModelesEmails::MODELES,'regles'=>$regles,'utilisateurs'=>$utilisateurs,'saisie'=>$saisie,'statistiques'=>$stats,'disponible'=>$disponible]);
+        $response=$this->render('admin/notifications/programmation.html.twig',['detailsModeles'=>\App\Service\Notifications\ModelesEmails::DETAILS,'modeles'=>\App\Service\Notifications\ModelesEmails::MODELES,'regles'=>$regles,'utilisateurs'=>$utilisateurs,'saisie'=>$saisie,'statistiques'=>$stats,'disponible'=>$disponible]);
         $response->headers->set('Cache-Control','private, no-store');return $response;
     }
 }
