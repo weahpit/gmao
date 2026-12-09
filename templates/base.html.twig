@@ -374,6 +374,7 @@
 <script src="{{ asset('js/citrac/interface-v94.js') }}" defer></script>
 <script src="{{ asset('js/citrac/notifications-internes-v95.js') }}" defer></script>
 <link rel="stylesheet" href="{{ asset('css/citrac/notifications-v95.css') }}">
+<link rel="stylesheet" href="{{ asset('css/citrac/theme-motif-v97.css') }}?v=97">
 </head>
 <body class="h-full">
 <!-- Toast Container -->
@@ -430,7 +431,7 @@
                         </a>
                     {% endif %}
                     {% if is_granted('ROLE_DG') %}
-                        <a href="{{ path('da_direction') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'da_direction' ? 'active' }}">
+                        <a href="{{ path('da_direction') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_mouvements_operations_jour' ? 'active' }}">
                             <span class="nav-label">Validation DA</span>
                         </a>
                     {% endif %}

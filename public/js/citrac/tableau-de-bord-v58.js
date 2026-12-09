@@ -20,8 +20,9 @@
             host.append(message); return;
         }
         const colors = options.colors?.length ? options.colors : ['#54756b','#b39674','#5c7892'];
-        const width = Math.max(560, categories.length * 54), height = 330;
-        const left = 70, right = 20, top = 18, bottom = 105;
+        const grouped = options.xaxis?.group?.groups || [];
+        const width = Math.max(560, categories.length * (grouped.length ? 115 : 54) + (grouped.length ? 150 : 0)), height = grouped.length ? 430 : 330;
+        const left = 70, right = grouped.length ? 170 : 20, top = 18, bottom = grouped.length ? 175 : 105;
         const plotW = width-left-right, plotH = height-top-bottom;
         const numbers = series.flatMap(s => s.data.map(v => Number(v) || 0));
         const maximum = Math.max(1, ...numbers) * 1.08;
@@ -45,13 +46,24 @@
             if (bars) {
                 const barW=Math.max(2,step*.75/series.length);
                 serie.data.forEach((value,i)=>{
-                    const yy=y(value),bar=svgElement('rect',{x:left+step*i+step*.125+si*barW,y:Math.min(yy,y(0)),width:barW-1,height:Math.abs(y(0)-yy),fill:color,rx:2});
+                    if (value === null || value === undefined) return;
+                    const visibleSeries = series.filter(s=>s.data[i] !== null && s.data[i] !== undefined);
+                    const bw = grouped.length ? step*.75/visibleSeries.length : barW;
+                    const offset = grouped.length ? visibleSeries.indexOf(serie) : si;
+                    const yy=y(value),bar=svgElement('rect',{x:left+step*i+step*.125+offset*bw,y:Math.min(yy,y(0)),width:bw-1,height:Math.abs(y(0)-yy),fill:color,rx:2});
                     bar.append(svgElement('title',{},`${categories[i]} — ${serie.name}: ${formatter.format(Number(value)||0)}`));svg.append(bar);
                 });
             } else {
                 svg.append(svgElement('polyline',{points:serie.data.map((v,i)=>`${x(i)},${y(v)}`).join(' '),fill:'none',stroke:color,'stroke-width':2.5}));
                 serie.data.forEach((v,i)=>{const point=svgElement('circle',{cx:x(i),cy:y(v),r:3,fill:color});point.append(svgElement('title',{},`${categories[i]} — ${serie.name}: ${formatter.format(Number(v)||0)}`));svg.append(point);});
             }
+        });
+        let start = 0;
+        grouped.forEach(group=>{
+            const x1=left+step*start, x2=x1+step*group.cols;
+            svg.append(svgElement('line',{x1:x1+5,y1:height-35,x2:x2-5,y2:height-35,stroke:'#64748b','stroke-width':2}));
+            svg.append(svgElement('text',{x:(x1+x2)/2,y:height-15,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#334155'},group.title));
+            start+=group.cols;
         });
         host.append(wrapper);
         const legend=document.createElement('div');legend.className='tdb-note';
@@ -60,7 +72,7 @@
         const table=document.createElement('table');table.className='table table-sm';table.dataset.pagination='off';
         const head=document.createElement('thead'),tr=document.createElement('tr');
         ['Période / catégorie',...series.map(s=>s.name)].forEach(value=>{const th=document.createElement('th');th.textContent=value;tr.append(th);});head.append(tr);table.append(head);
-        const body=document.createElement('tbody');categories.forEach((category,i)=>{const row=document.createElement('tr');[category,...series.map(s=>formatter.format(Number(s.data[i])||0))].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell);});body.append(row);});table.append(body);details.append(table);host.append(details);
+        const body=document.createElement('tbody');categories.forEach((category,i)=>{const row=document.createElement('tr');[category,...series.map(s=>s.data[i] === null ? '—' : formatter.format(Number(s.data[i])||0))].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell);});body.append(row);});table.append(body);details.append(table);host.append(details);
     }
     window.CitracGraphiqueNatif = nativeChart;
     const node = document.getElementById('tdb-graphiques-donnees');

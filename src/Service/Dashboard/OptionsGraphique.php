@@ -189,7 +189,7 @@ final class OptionsGraphique
         $options = array_merge($base, [
             'series' => array_map(static fn(array $serie): array => [
                 'name' => (string)($serie['nom'] ?? $serie['name'] ?? ''),
-                'data' => array_map(static fn($value): float => is_numeric($value) ? (float)$value : 0.0, $serie['donnees'] ?? $serie['data'] ?? []),
+                'data' => array_map(static fn($value): ?float => $value === null ? null : (is_numeric($value) ? (float)$value : 0.0), $serie['donnees'] ?? $serie['data'] ?? []),
             ], $series),
             'xaxis' => [
                 'categories' => $categories,
@@ -229,6 +229,18 @@ final class OptionsGraphique
                 $options['colors'] = self::palette($teinte, max(3, count($categories)));
             }
 
+            if (isset($donnees['groupes'])) {
+                $options['xaxis']['group'] = ['groups'=>$donnees['groupes'], 'style'=>['fontWeight'=>700, 'fontSize'=>'12px']];
+                $options['xaxis']['labels']['trim'] = false;
+                $options['xaxis']['labels']['rotate'] = -35;
+                $options['chart']['height'] = 390;
+                $options['chart']['stacked'] = false;
+                $options['plotOptions']['bar']['hideZeroBarsWhenGrouped'] = true;
+                $options['plotOptions']['bar']['borderRadius'] = 3;
+                $options['colors'] = ['#1d4ed8', '#0f766e'];
+                $options['yaxis']['title'] = ['text'=>'kg'];
+                $options['tooltip']['shared'] = false;
+            }
             return $options;
         }
 

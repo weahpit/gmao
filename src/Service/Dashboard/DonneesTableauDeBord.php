@@ -56,7 +56,8 @@ class DonneesTableauDeBord
         private EntityManagerInterface $em,
         private StockInitialService $stockInitial,
         private ReferentielStock $referentiel,
-        private \App\Service\Stock\AccesStockPdr $accesPdr
+        private \App\Service\Stock\AccesStockPdr $accesPdr,
+        private \App\Service\Logistique\ApurementCvs $apurementCvs
     ) {
     }
 
@@ -1551,64 +1552,36 @@ class DonneesTableauDeBord
      *
      * Permet de reperer d'un coup d'oeil les CV sous-consommes ou saturees.
      */
+    /** Même source que la page Apurement CV : formules et OT anciens, sans doublon. */
+    public function recapApurementCv(): array
+    {
+        return $this->apurementCvs->donnees();
+    }
+
     public function volumeCvParDeblocage(int $limite = 8): array
     {
-        $deblocages = $this->em->getRepository(CvDeblocage::class)->findBy([], ['numero_cv'=>'ASC'], max(1, $limite));
-        if (!$deblocages) return $this->graphique([], []);
-        $ids = array_map(static fn($cv)=>(string) $cv->getId(), $deblocages);
-        $executions = $this->em->createQueryBuilder()->select('e', 'cv')
-            ->from(CvExecution::class, 'e')->join('e.code_cv_deblocage', 'cv')
-            ->where('cv.id IN (:ids)')->setParameter('ids', array_map(static fn($id)=>\Symfony\Component\Uid\Uuid::fromString($id), $ids))
-            ->orderBy('e.numero_cv_execution', 'ASC')->getQuery()->getResult();
-        $executionIds = array_map(static fn($e)=>(string) $e->getId(), $executions);
-        $consommes = [];
-        if ($executionIds) {
-            $rows = $this->em->createQueryBuilder()->select('IDENTITY(f.execution) AS executionId', 'SUM(f.utilise) AS total')
-                ->from(FormuleExport::class, 'f')->where('f.execution IN (:ids)')
-                ->setParameter('ids', array_map(static fn($id)=>\Symfony\Component\Uid\Uuid::fromString($id), $executionIds))
-                ->groupBy('f.execution')->getQuery()->getArrayResult();
-            foreach ($rows as $row) $consommes[strtolower((string) $row['executionId'])] = (float) ($row['total'] ?? 0);
-        }
-        // Les dossiers historiques sans formule ne sont pas comptes une seconde
-        // fois lorsqu'ils ont ensuite ete rattaches a des formules.
-        $historiques = $this->em->createQueryBuilder()->select('LOWER(d.cv_execution) AS reference', 'SUM(d.tonnage) AS total')
-            ->from(Dossier::class, 'd')->where('d.cv_execution IS NOT NULL')
-            ->andWhere('NOT EXISTS (SELECT f2.id FROM ' . FormuleExport::class . ' f2 WHERE f2.dossier = d)')
-            ->groupBy('d.cv_execution')->getQuery()->getArrayResult();
-        $parReference = [];
-        foreach ($historiques as $row) $parReference[(string) $row['reference']] = ($parReference[(string) $row['reference']] ?? 0) + (float) ($row['total'] ?? 0);
-        $numeroCounts = [];
-        $refs = $this->em->createQuery('SELECT e.numero_cv_execution AS numero FROM ' . CvExecution::class . ' e')->getArrayResult();
-        foreach ($refs as $row) { $n = mb_strtolower((string) $row['numero']); $numeroCounts[$n] = ($numeroCounts[$n] ?? 0) + 1; }
-        $parDeblocage = []; $parExecution = [];
-        foreach ($executions as $e) {
-            $id = strtolower((string) $e->getId()); $numero = mb_strtolower((string) $e->getNumeroCvExecution());
-            $utilise = ($consommes[$id] ?? 0) + ($parReference[$id] ?? 0);
-            // Un numero historique ambigu ne doit pas etre impute a deux CV.
-            if (($numeroCounts[$numero] ?? 0) === 1 && $numero !== $id) $utilise += $parReference[$numero] ?? 0;
-            $parExecution[$id] = $utilise;
-            $idDeb = (string) $e->getCodeCvDeblocage()->getId();
-            $parDeblocage[$idDeb] = ($parDeblocage[$idDeb] ?? 0) + $utilise;
-        }
-        $categories = []; $restants = []; $utilises = []; $totalAccorde = 0;
-        foreach ($deblocages as $cv) {
-            $idDeb = (string) $cv->getId(); $accorde = (float) ($cv->getPoids() ?? 0); $totalAccorde += $accorde;
-            $categories[] = 'Déblocage ' . $cv->getNumeroCv();
-            // Solde a consommer : diminue uniquement quand les formules sont
-            // imputees, pas lors d'une simple creation de contrat ou de formule.
-            $restants[] = round($accorde - ($parDeblocage[$idDeb] ?? 0), 3); $utilises[] = 0;
-            foreach ($executions as $e) {
-                if ((string) $e->getCodeCvDeblocage()->getId() !== $idDeb) continue;
-                $categories[] = 'Exécution ' . $e->getNumeroCvExecution() . ' / ' . $cv->getNumeroCv();
-                $restants[] = 0; $utilises[] = round($parExecution[strtolower((string) $e->getId())] ?? 0, 3);
+        return self::graphiqueApurementCv($this->apurementCvs->donnees()['groupes'], $limite);
+    }
+
+    /** Projection pure, valeurs en grammes converties en kg une seule fois. */
+    public static function graphiqueApurementCv(array $groupes, int $limite = 8): array
+    {
+        $categories = []; $restants = []; $utilises = []; $clusters = []; $total = 0;
+        foreach (array_slice($groupes, 0, max(1, $limite)) as $g) {
+            $categories[] = 'Déblocage ' . $g['numero'];
+            $restants[] = $g['restant'] / 1000; $utilises[] = null;
+            foreach ($g['executions'] as $e) {
+                $categories[] = 'Exécution ' . $e['numero'];
+                $restants[] = null; $utilises[] = $e['consomme'] / 1000;
             }
+            $clusters[] = ['title'=>'CV ' . $g['numero'], 'cols'=>1 + count($g['executions'])];
+            $total += $g['volume'];
         }
-        $resultat = $this->graphique($categories, [
+        return ['categories'=>$categories, 'series'=>[
             ['nom'=>'Déblocage : solde à consommer (kg)', 'donnees'=>$restants],
             ['nom'=>'Exécutions : consommation imputée (kg)', 'donnees'=>$utilises],
-        ]);
-        $resultat['total'] = round($totalAccorde, 3);
-        return $resultat;
+        ], 'groupes'=>$clusters, 'total'=>$total / 1000,
+            'note'=>'Volume accordé (kg) sur les déblocages affichés. Chaque groupe associe le solde du déblocage aux consommations de ses exécutions ; aucun volume octroyé n’est compté comme consommé.'];
     }
 
     /**
