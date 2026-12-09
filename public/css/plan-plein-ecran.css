@@ -1,0 +1,18 @@
+/* V98 — Plan CITRAC en plein écran (module Informatique) */
+.it-plan-fs-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 8px}
+.it-plan-fs-title{display:none;color:#243e31}
+.it-plan-fs-toggle{cursor:pointer}
+.it-plan-fs:fullscreen,.it-plan-fs.is-pseudo-fs{background:#f4f7f5;padding:12px 16px;box-sizing:border-box;overflow:auto;width:100%;height:100%}
+.it-plan-fs:-webkit-full-screen{background:#f4f7f5;padding:12px 16px;box-sizing:border-box;overflow:auto;width:100%;height:100%}
+.it-plan-fs.is-pseudo-fs{position:fixed;inset:0;z-index:2000}
+body.it-plan-pseudo-fs{overflow:hidden}
+.it-plan-fs:fullscreen .it-plan-fs-title,.it-plan-fs.is-pseudo-fs .it-plan-fs-title{display:inline}
+.it-plan-fs:-webkit-full-screen .it-plan-fs-title{display:inline}
+/* Le plan s'ajuste à l'écran en conservant ses proportions */
+.it-plan-fs:fullscreen .it-plan-scroll,.it-plan-fs.is-pseudo-fs .it-plan-scroll{border:0;padding:0;background:transparent;overflow:auto;text-align:center}
+.it-plan-fs:fullscreen .it-plan-canvas,.it-plan-fs.is-pseudo-fs .it-plan-canvas{min-width:0!important;width:min(100%,calc((100vh - 110px) * var(--plan-ratio,1.5)));height:auto;margin:0 auto;text-align:left}
+.it-plan-fs:-webkit-full-screen .it-plan-scroll{border:0;padding:0;background:transparent;overflow:auto}
+.it-plan-fs:-webkit-full-screen .it-plan-canvas{min-width:0!important;width:min(100%,calc((100vh - 110px) * var(--plan-ratio,1.5)));height:auto;margin:0 auto}
+.it-plan-fs:fullscreen .v88-room-name,.it-plan-fs.is-pseudo-fs .v88-room-name{font-size:12px}
+.it-plan-fs:fullscreen .v88-room-popover,.it-plan-fs.is-pseudo-fs .v88-room-popover{z-index:2100}
+@media print{.it-plan-fs-bar{display:none}}

@@ -875,7 +875,7 @@
 <button type="button" class="nav-item has-submenu"><i data-lucide="shield"></i><span class="nav-label">Administration</span><i data-lucide="chevron-down" class="nav-chevron"></i></button>
 <div class="nav-submenu">
 <a href="{{ path('admin_notifications_email') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'admin_notifications_email' ? 'active' }}"><span class="nav-label">Notifications par e-mail</span></a>
-<a href="{{ path('citrac_pages_systeme_apercu',{code:404}) }}" class="nav-subitem"><span class="nav-label">Pages système CITRAC</span></a>
+{#<a href="{{ path('citrac_pages_systeme_apercu',{code:404}) }}" class="nav-subitem"><span class="nav-label">Pages système CITRAC</span></a>#}
 <details class="nav-admin-subgroup" data-admin-subgroup><summary class="nav-subitem"><span class="nav-label">Settings</span><span class="admin-chevron" aria-hidden="true">▾</span></summary><div class="nav-admin-links">
 <a href="{{ path('app_users') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_users' ? 'active' }}"><span class="nav-label">Utilisateurs</span></a>
 <a href="{{ path('app_groupe') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_groupe' ? 'active' }}"><span class="nav-label">Groupes</span></a>

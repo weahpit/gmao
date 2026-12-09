@@ -8,7 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /** Lecture seule, calculs en grammes, sans double comptage des OT. */
 final class ApurementCvs
 {
-    public const NOTE = 'Consommation CV Exécution : solde restant après la ligne, conformément au modèle. Solde CV DEBLOCAGE : volume accordé moins les consommations cumulées, distinct du solde à octroyer. Ordre : numéro d’exécution puis numéro de formule (pas un historique daté). Les OT anciens sans formule sont imputés une seule fois.';
+    public const NOTE = 'Solde CV EXECUTION : solde restant après la ligne, conformément au modèle. Solde CV DEBLOCAGE : volume accordé moins les consommations cumulées, distinct du solde à octroyer. Ordre : numéro d’exécution puis numéro de formule (pas un historique daté). Les OT anciens sans formule sont imputés une seule fois.';
     public function __construct(private EntityManagerInterface $em) {}
     private static function cle(?string $s): string { return mb_strtolower(trim((string)$s)); }
     public function donnees(string $filtre = ''): array

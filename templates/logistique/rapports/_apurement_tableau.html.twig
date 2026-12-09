@@ -1,6 +1,6 @@
 {% if groupes %}
 <div class="exp-scroll"><table class="exp-table apurement-table" data-pagination="off">
-<thead><tr><th>N° CV DEBLOCAGE</th><th>N° CV EXECUTION</th><th>N° FORMULE</th><th class="apurement-num">Tonnage Formule (kg)</th><th class="apurement-num">Consommation CV Exécution</th><th>N° OT</th><th class="apurement-num">Solde CV DEBLOCAGE</th></tr></thead>
+<thead><tr><th>N° CV DEBLOCAGE</th><th>N° CV EXECUTION</th><th>N° FORMULE</th><th class="apurement-num">Tonnage Formule (kg)</th><th class="apurement-num">Solde CV EXECUTION</th><th>N° OT</th><th class="apurement-num">Solde CV DEBLOCAGE</th></tr></thead>
 <tbody>
 {% for g in groupes %}
   {% set lignes = 0 %}{% for e in g.executions %}{% set lignes = lignes + e.lignes|length %}{% endfor %}

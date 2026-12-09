@@ -29,7 +29,7 @@ final class ParcController extends AbstractController
             if ($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$table]) === null) $this->tablesAbsentes[] = $table;
         }
         if($this->tablesAbsentes===[] && $this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name='it_materiel' AND column_name='zone_plan_id'")===false)$this->tablesAbsentes[]='maintenance.it_materiel.zone_plan_id';
-        foreach([['it_materiel','photo_fichier'],['it_affectation','employe_id'],['it_plan_localisation','archive'],['it_plan_localisation','fond_fichier'],['it_zone_plan','secteur']] as [$table,$col])if($this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name=? AND column_name=?",[$table,$col])===false)$this->tablesAbsentes[]='maintenance.'.$table.'.'.$col;
+        foreach([['it_materiel','cpu'],['it_materiel','ram'],['it_materiel','os'],['it_materiel','domaine'],['it_materiel','disque_dur'],['it_materiel','photo_fichier'],['it_affectation','employe_id'],['it_plan_localisation','archive'],['it_plan_localisation','fond_fichier'],['it_zone_plan','secteur']] as [$table,$col])if($this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='maintenance' AND table_name=? AND column_name=?",[$table,$col])===false)$this->tablesAbsentes[]='maintenance.'.$table.'.'.$col;
         return $this->tablesAbsentes === [];
     }
     private function absent(): Response {
@@ -41,7 +41,7 @@ final class ParcController extends AbstractController
         return $response;
     }
     private function objet(string $classe,string $id): mixed { if(!Uuid::isValid($id))throw $this->createNotFoundException();$o=$this->em->find($classe,Uuid::fromString($id));if(!$o)throw $this->createNotFoundException();return $o; }
-    private function erreur(\Throwable $e): void { if($e instanceof \DomainException)$this->addFlash('danger',$e->getMessage());else{$code=bin2hex(random_bytes(4));$this->logger->error('Parc informatique '.$code,['exception'=>$e]);$this->addFlash('danger','Opération refusée, aucune écriture partielle conservée. Référence technique : '.$code.'.');} }
+    private function erreur(\Throwable $e): void { if($e instanceof \DomainException)$this->addFlash('danger',$e->getMessage());else{$code=bin2hex(random_bytes(4));$this->logger->error('Parc informatique '.$code,['exception'=>$e]);$detail=$this->isGranted('ROLE_ADMIN')?' Détail (administrateur) : '.mb_substr((new \ReflectionClass($e))->getShortName().' — '.preg_replace('/\s+/',' ',$e->getMessage()),0,400):'';$this->addFlash('danger','Opération refusée, aucune écriture partielle conservée. Référence technique : '.$code.'.'.$detail);} }
     private function query(Request $r): array {
         $q=mb_substr(trim((string)$r->query->get('q','')),0,100);$etat=(string)$r->query->get('etat','');$categorie=(string)$r->query->get('categorie','');
         $qb=$this->em->getRepository(Materiel::class)->createQueryBuilder('m')->leftJoin('m.service','s')->addSelect('s')->leftJoin('m.equipement','e')->addSelect('e');

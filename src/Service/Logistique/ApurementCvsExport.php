@@ -9,7 +9,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /** XLSX natif OOXML : ZipArchive uniquement, sans dépendance supplémentaire. */
 final class ApurementCvsExport
 {
-    public const ENTETES=['N° CV DEBLOCAGE','N° CV EXECUTION','N° FORMULE','Tonnage Formule (kg)','Consommation CV Exécution','N° OT','Solde CV DEBLOCAGE'];
+    public const ENTETES=['N° CV DEBLOCAGE','N° CV EXECUTION','N° FORMULE','Tonnage Formule (kg)','Solde CV EXECUTION','N° OT','Solde CV DEBLOCAGE'];
     public function __construct(private pdfService $pdf, #[Autowire('%kernel.project_dir%')] private string $projectDir) {}
     public function pdf(array $data): string
     {

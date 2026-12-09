@@ -28,6 +28,6 @@
 <p class="exp-note apurement-lecture">{{ note }}</p>
 {% for a in alertes %}<div class="alert alert-warning" role="alert">{{ a }}</div>{% endfor %}
 {% include 'logistique/rapports/_apurement_tableau.html.twig' %}
-<p class="exp-note">Consommation CV Exécution : solde restant du contrat après chaque ligne (et non une consommation ligne à ligne), afin de rester superposable au modèle Excel validé. Le solde du CV de déblocage suit le cumul réel des formules et des OT anciens rattachés. Ordre d’affichage : numéro d’exécution puis numéro de formule.</p>
+<p class="exp-note">Solde CV EXECUTION : solde restant du contrat après chaque ligne (et non une consommation ligne à ligne), afin de rester superposable au modèle Excel validé. Le solde du CV de déblocage suit le cumul réel des formules et des OT anciens rattachés. Ordre d’affichage : numéro d’exécution puis numéro de formule.</p>
 </div>
 {% endblock %}
