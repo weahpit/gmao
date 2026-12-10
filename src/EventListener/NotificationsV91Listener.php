@@ -33,7 +33,7 @@ final class NotificationsV91Listener
         foreach($new as $o) {
             if($o instanceof SortieStock&&$o->getId()&&$o->getReference()&&CatalogueNotifications::dechets($o->getRubrique()))$emit('DEC_CREATION',(string)$o->getId().'|creation',$stockValues($o));
             if($o instanceof InitialisationStock&&$o->getId()&&CatalogueNotifications::dechets($o->getRubrique()))$emit('DEC_INITIALISATION',(string)$o->getId().'|initialisation',$stockValues($o));
-            if($o instanceof Reunion&&$o->getId())$emit('REU_INVITATION',(string)$o->getId().'|creation',$meetingValues($o));
+            if($o instanceof Reunion&&$o->getId()&&!$o->isRubriquesWorkflow())$emit('REU_INVITATION',(string)$o->getId().'|creation',$meetingValues($o));
         }
         foreach($updates as $o) {
             $c=$uow->getEntityChangeSet($o);

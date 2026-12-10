@@ -23,12 +23,14 @@ class Reunion
 {
     public const STATUT_EN_ATTENTE = 'en_attente';
     public const STATUT_OUVERTE    = 'ouverte';
+    public const STATUT_RELECTURE = 'relecture';
     public const STATUT_CLOTUREE   = 'cloturee';
 
     /** Libelles affichables des statuts. */
     public const STATUTS = [
         self::STATUT_EN_ATTENTE => 'En attente',
         self::STATUT_OUVERTE    => 'Ouverte aux inscriptions',
+        self::STATUT_RELECTURE => 'Inscriptions fermées · Relecture',
         self::STATUT_CLOTUREE   => 'Cloturee',
     ];
 
@@ -96,6 +98,14 @@ class Reunion
     #[ORM\OneToMany(targetEntity: ParticipantReunion::class, mappedBy: 'reunion', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => 'ASC'])]
     private Collection $participants;
+
+    #[ORM\Column(name:'rubriques_workflow',type:'boolean',options:['default'=>false])]
+    private bool $rubriquesWorkflow = true;
+    #[ORM\Column(name:'rubriques_verrouillees',type:'boolean',options:['default'=>false])]
+    private bool $rubriquesVerrouillees = false;
+    public function isRubriquesWorkflow(): bool {return $this->rubriquesWorkflow;}
+    public function isRubriquesVerrouillees(): bool {return $this->rubriquesVerrouillees;}
+    public function setRubriquesVerrouillees(bool $v): static {$this->rubriquesVerrouillees=$v;return $this;}
 
     public function __construct()
     {

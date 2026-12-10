@@ -23,6 +23,14 @@ final class LiensEmailsNotifications
     }
     public static function texte(string $code, string $contenu): string
     {
+        if($code==='REU_INVITATION'){
+            $v=json_decode($contenu,true);
+            if(is_array($v)&&($v['_citrac_reu_v101']??false)===true&&preg_match('~^'.preg_quote(self::ORIGINE,'~').'/presence/rubriques/[a-f0-9]{64}$~D',(string)($v['lien']??''))){
+                $out='Invitation Réunion : '.($v['titre']??'')."\nDébut : ".($v['debut']??'')."\n".($v['premiere']?'Définissez vos rubriques par défaut une seule fois.':'Renseignez et validez les valeurs de vos rubriques.')."\n";
+                foreach($v['lignes']??[] as $row)$out.=($row['rubrique']??'')." | ".($row['valeur']??'')." | ".($row['observation']??'')."\n";
+                return $out."\nLien personnel confidentiel : ".$v['lien']."\nL’édition est fermée dès l’ouverture des inscriptions. Ne partagez pas ce lien.";
+            }
+        }
         return rtrim($contenu)."\n\nConsulter dans CITRAC : ".self::url($code)."\nConnexion obligatoire ; accès selon vos habilitations. Aucune action métier n’est exécutée par ce lien.";
     }
 }

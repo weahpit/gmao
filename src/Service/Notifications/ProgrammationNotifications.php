@@ -91,6 +91,13 @@ final class ProgrammationNotifications
         }
         return $mails;
     }
+    public function programmerPersonnelReunionV101(string $evenement,string $email,string $sujet,string $contenu): array
+    {
+        if(!in_array($email,$this->destinataires('REU_INVITATION'),true))throw new \DomainException('Destinataire non configuré pour Envoi Invitation Réunion.');
+        $cle='REU_INVITATION|'.hash('sha256',$evenement);
+        if($this->em->getConnection()->fetchOne('SELECT id FROM public.notification_mail WHERE cle_evenement=? AND destinataire=?',[$cle,$email]))return [];
+        $mail=new MailNotification('REU_INVITATION',$evenement,$email,$sujet,$contenu);$this->em->persist($mail);return [$mail];
+    }
     public function tester(string $code): int
     {
         if(!isset(CatalogueNotifications::RUBRIQUES[$code]))throw new \InvalidArgumentException('Rubrique inconnue.');

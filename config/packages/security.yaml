@@ -173,6 +173,7 @@ security:
         - { path: ^/groupe,         roles: ROLE_ADMIN }
         - { path: ^/poste,          roles: ROLE_ADMIN }
         - { path: ^/widget,         roles: ROLE_ADMIN }
+        - { path: '^/admin/reunions(?:/|$)', roles: [ROLE_ADMIN, ROLE_RESP_AQ] }
 
         # 3) TOUT LE RESTE exige une session authentifiee (deny by default).
         #    getRoles() garantit ROLE_USER a chaque utilisateur connecte.

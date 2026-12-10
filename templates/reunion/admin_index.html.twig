@@ -8,7 +8,7 @@
     <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h1 class="h4 mb-1">Reunions et presences</h1>
-            <p class="text-muted mb-0">Creez une reunion, ouvrez les inscriptions, chargez le compte rendu puis cloturez.</p>
+            <p class="text-muted mb-0">Créez la réunion : les participants préparent leurs rubriques avant toute ouverture des inscriptions.</p>
         </div>
     </div>
 
@@ -85,9 +85,9 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-cacao w-100 mt-2">Publier la reunion</button>
+                    <button type="submit" class="btn btn-cacao w-100 mt-2">Créer et inviter · Préparation des rubriques</button>
                     <small class="text-muted d-block mt-2">
-                        La reunion est immediatement ouverte : un lien public est genere pour l'enregistrement des presences.
+                        Les inscriptions restent fermées. Les destinataires activés dans « Envoi Invitation Réunion » reçoivent chacun leur lien personnel de préparation.
                     </small>
                 </form>
             </div>
@@ -122,7 +122,7 @@
                                 <td>
                                     {% if r.ouverte %}
                                         <span class="badge" style="background:#e3f4ec; color:#22684d;">Ouverte</span>
-                                    {% elseif r.cloturee %}
+                                    {% elseif r.statut=='relecture' %}<span class="badge bg-warning text-dark">Relecture</span>{% elseif r.cloturee %}
                                         <span class="badge" style="background:#f7e2df; color:#9c2f27;">Cloturee</span>
                                     {% else %}
                                         <span class="badge" style="background:#f3ecdd; color:#8a6a2a;">En attente</span>
@@ -132,11 +132,10 @@
                                 <td class="text-end">
                                     <div class="d-inline-flex gap-1">
                                         <a href="{{ path('app_admin_reunions_detail', {id: r.id}) }}" class="btn btn-sm btn-outline-secondary">Ouvrir</a>
-                                        <form method="post" action="{{ path('app_admin_reunions_supprimer', {id: r.id}) }}"
-                                              onsubmit="return confirm('Supprimer DEFINITIVEMENT la reunion {{ r.titre|e('js') }} avec ses participants, signatures et compte rendu ?');">
+                                        {% if not r.cloturee or is_granted('ROLE_ADMIN') %}<form method="post" action="{{ path('app_admin_reunions_supprimer', {id: r.id}) }}">
                                             <input type="hidden" name="_token" value="{{ csrf_token('reunion_suppr_' ~ r.id) }}">
                                             <button class="btn btn-sm btn-outline-danger" title="Supprimer">Suppr.</button>
-                                        </form>
+                                        </form>{% endif %}
                                     </div>
                                 </td>
                             </tr>

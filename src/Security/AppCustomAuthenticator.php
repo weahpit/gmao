@@ -77,7 +77,7 @@ class AppCustomAuthenticator extends AbstractLoginFormAuthenticator
     {
         if(!$target || preg_match('/[\x00-\x20\x7f\\\\]/',$target))return null;
         if(str_starts_with($target,$origin.'/'))$target=substr($target,strlen($origin));
-        if(!preg_match('~^/(?:maintenance|logistique/reclamations)(?:/|\?|$)|^/(?:administration/comptes-portail-clients|direction/statistiques-rh)(?:\?|$)~D',$target))return null;
+        if(!preg_match('~^/(?:maintenance|logistique/reclamations|admin/reunions)(?:/|\?|$)|^/(?:administration/comptes-portail-clients|direction/statistiques-rh)(?:\?|$)~D',$target))return null;
         $path=parse_url($target,PHP_URL_PATH);
         if(!is_string($path)||str_contains($path,'%')||str_contains($path,'//'))return null;
         foreach(explode('/',$path) as $part)if($part==='.'||$part==='..')return null;

@@ -31,11 +31,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *  - /admin/reunions/{id}/supprimer       : suppression definitive (CR, signatures, presences)
  */
 #[Route('/admin/reunions')]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted(new \Symfony\Component\ExpressionLanguage\Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_RESP_AQ')"))]
 final class AdminReunionController extends AbstractController
 {
     public function __construct(
         private EntityManagerInterface $em,
+        private \App\Service\Reunion\RubriquesReunionV101 $rubriques,
         private \App\Service\Documents\OptimiseurDocuments $optimiseurDocuments,
         #[Autowire('%reunion_comptes_rendus%')] private string $dossierComptesRendus,
         #[Autowire('%reunion_signatures%')] private string $dossierSignatures,
@@ -56,6 +57,7 @@ final class AdminReunionController extends AbstractController
     #[Route('', name: 'app_admin_reunions', methods: ['GET', 'POST'])]
     public function index(Request $request, ReunionRepository $repo, \Psr\Log\LoggerInterface $logger): Response
     {
+        $this->rubriques->autoriser(null,!$request->isMethodSafe());
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -71,6 +73,7 @@ final class AdminReunionController extends AbstractController
             $dateDebut = trim((string) $request->request->get('date_debut', ''));
             $dateFin   = trim((string) $request->request->get('date_fin', ''));
 
+            if(mb_strlen($titre)>180||mb_strlen($lieu)>180||mb_strlen($objet)>10000)$erreurs[]='Titre/lieu : 180 caractères maximum ; objet : 10 000 caractères.';
             if ($titre === '') {
                 $erreurs[] = 'Le titre de la reunion est obligatoire.';
             }
@@ -85,10 +88,10 @@ final class AdminReunionController extends AbstractController
                         ->setObjet($objet !== '' ? $objet : null)
                         ->setLieu($lieu !== '' ? $lieu : null)
                         ->setDateDebut(new \DateTimeImmutable($dateDebut))
-                        ->setStatut(Reunion::STATUT_OUVERTE);
+                        ->setStatut(Reunion::STATUT_EN_ATTENTE);
 
                     if ($dateFin !== '') {
-                        $reunion->setDateFin(new \DateTimeImmutable($dateFin));
+                        $fin=new \DateTimeImmutable($dateFin);if($fin<$reunion->getDateDebut())throw new \DomainException('La date de fin doit suivre le début.');$reunion->setDateFin($fin);
                     }
 
                     $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -98,15 +101,22 @@ final class AdminReunionController extends AbstractController
                         $code = ''; for ($i=0; $i<4; ++$i) $code .= $alphabet[random_int(0,35)];
                     } while ($repo->findOneBy(['codeAcces'=>$code]));
                     $reunion->setCodeAcces($code);
+                    if(!$this->rubriques->installe())throw new \DomainException('Appliquez la migration V101 avant de créer une réunion.');
+                    $conn=$this->em->getConnection();$conn->beginTransaction();
                     $this->em->persist($reunion);
                     $this->em->flush();
+                    $nombre=$this->rubriques->inviter($reunion);
+                    if($nombre===0)throw new \DomainException('Activez Envoi Invitation Réunion et choisissez les participants dans les notifications.');
+                    $this->em->flush();$conn->commit();
 
-                    $this->addFlash('success', 'Reunion creee et publiee : les participants peuvent s\'enregistrer.');
+                    $this->addFlash('success', 'Réunion créée : inscriptions fermées. Invitations personnelles programmées ; les participants préparent leurs rubriques.');
 
                     return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
                 } catch (\Throwable $e) {
+                    $db=$this->em->getConnection();if($db->isTransactionActive())$db->rollBack();if($this->em->isOpen())$this->em->clear();
                     $logger->error('Création réunion refusée', ['exception'=>$e]);
-                    $erreurs[] = 'Création refusée : vérifiez les dates et les migrations. Consultez le journal serveur pour le détail.';
+                    if(!$this->em->isOpen()){$this->addFlash('danger','Création non validée : vérifiez les migrations et les dates.');return $this->redirectToRoute('app_admin_reunions');}
+                    $erreurs[] = $e instanceof \DomainException ? $e->getMessage() : 'Création refusée : vérifiez les dates et les migrations. Consultez le journal serveur pour le détail.';
                 }
             }
         }
@@ -134,6 +144,7 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
+        $this->rubriques->autoriser($reunion,false);
 
         $lienRelatif = $this->generateUrl('app_presence_reunion', ['jeton' => $reunion->getJeton()]);
 
@@ -145,6 +156,7 @@ final class AdminReunionController extends AbstractController
             'dossierComptesRendus' => $this->dossierComptesRendus,
             'statuts'      => Reunion::STATUTS,
             'lienPublic'   => $lienRelatif,
+            'invitationsRubriques'=>$this->rubriques->invitations($reunion),
         ]);
     }
 
@@ -156,6 +168,7 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
+        $this->rubriques->autoriser($reunion,true);
 
         if (!$this->isCsrfTokenValid('reunion_statut_' . $reunion->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Session expiree, merci de reessayer.');
@@ -169,13 +182,7 @@ final class AdminReunionController extends AbstractController
             return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
         }
 
-        $reunion->setStatut($statut);
-        if ($statut === Reunion::STATUT_CLOTUREE) {
-            $reunion->setClotureeLe(new \DateTimeImmutable());
-        } else {
-            $reunion->setClotureeLe(null);
-        }
-        $this->em->flush();
+        try{$this->rubriques->transition($reunion,$statut);}catch(\DomainException $e){$this->addFlash('danger',$e->getMessage());return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id]);}
 
         $this->addFlash('success', 'Statut mis a jour : ' . Reunion::STATUTS[$statut] . '.');
 
@@ -190,6 +197,7 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
+        $this->rubriques->autoriser($reunion,true);
 
         if (!$this->isCsrfTokenValid('reunion_cloture_' . $reunion->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Session expiree, merci de reessayer.');
@@ -197,8 +205,7 @@ final class AdminReunionController extends AbstractController
             return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
         }
 
-        $reunion->setStatut(Reunion::STATUT_CLOTUREE)->setClotureeLe(new \DateTimeImmutable());
-        $this->em->flush();
+        try{$this->rubriques->transition($reunion,Reunion::STATUT_CLOTUREE);}catch(\DomainException $e){$this->addFlash('danger',$e->getMessage());return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id]);}
 
         $this->addFlash('success', 'Reunion cloturee. Les participants peuvent consulter le compte rendu publie.');
 
@@ -213,6 +220,10 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
+        $this->rubriques->autoriser($reunion,true);
+        $mutationDb=$this->em->getConnection();$mutationDb->beginTransaction();
+        try {
+        $this->em->refresh($reunion,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->rubriques->autoriser($reunion,true);
 
         $retour = $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
 
@@ -269,6 +280,8 @@ final class AdminReunionController extends AbstractController
         $this->addFlash('success', 'Compte rendu enregistre' . ($reunion->isCompteRenduPublie() ? ' et publie aux participants.' : ' (non publie).'));
 
         return $retour;
+    
+        }catch(\Throwable $e){if($mutationDb->isTransactionActive())$mutationDb->rollBack();throw $e;}finally{if($mutationDb->isTransactionActive())$mutationDb->commit();}
     }
 
     /** Le compte rendu est-il visible par les participants ? */
@@ -279,6 +292,10 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
+        $this->rubriques->autoriser($reunion,true);
+        $mutationDb=$this->em->getConnection();$mutationDb->beginTransaction();
+        try {
+        $this->em->refresh($reunion,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->rubriques->autoriser($reunion,true);
 
         if (!$this->isCsrfTokenValid('reunion_cr_pub_' . $reunion->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Session expiree, merci de reessayer.');
@@ -294,6 +311,8 @@ final class AdminReunionController extends AbstractController
             : 'Compte rendu retire de la consultation par les participants.');
 
         return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
+    
+        }catch(\Throwable $e){if($mutationDb->isTransactionActive())$mutationDb->rollBack();throw $e;}finally{if($mutationDb->isTransactionActive())$mutationDb->commit();}
     }
 
     /** Telechargement du compte rendu par l'admin (meme s'il n'est pas publie). */
@@ -304,6 +323,7 @@ final class AdminReunionController extends AbstractController
         if (!$reunion || !$reunion->getCompteRendu()) {
             throw $this->createNotFoundException('Aucun compte rendu.');
         }
+        $this->rubriques->autoriser($reunion,false);
 
         $chemin = $this->getParameter('kernel.project_dir') . '/public/' . $this->dossierComptesRendus . $reunion->getCompteRendu();
         if (!is_file($chemin)) {
@@ -329,6 +349,10 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
+        $this->rubriques->autoriser($reunion,true);
+        $mutationDb=$this->em->getConnection();$mutationDb->beginTransaction();
+        try {
+        $this->em->refresh($reunion,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->rubriques->autoriser($reunion,true);
 
         $retour = $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
 
@@ -363,6 +387,8 @@ final class AdminReunionController extends AbstractController
         $this->addFlash($resultat['echecs'] > 0 ? 'danger' : 'success', $resultat['message']);
 
         return $retour;
+    
+        }catch(\Throwable $e){if($mutationDb->isTransactionActive())$mutationDb->rollBack();throw $e;}finally{if($mutationDb->isTransactionActive())$mutationDb->commit();}
     }
 
     /** Suppression definitive d'une reunion et de ses fichiers. */
@@ -373,6 +399,11 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
+        $this->rubriques->autoriser($reunion,true);
+        $fichiersASupprimer=[];$suppressionValidee=false;
+        $mutationDb=$this->em->getConnection();$mutationDb->beginTransaction();
+        try {
+        $this->em->refresh($reunion,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->rubriques->autoriser($reunion,true);
 
         if (!$this->isCsrfTokenValid('reunion_suppr_' . $reunion->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Session expiree, merci de reessayer.');
@@ -387,7 +418,7 @@ final class AdminReunionController extends AbstractController
         if ($reunion->getCompteRendu()) {
             $chemin = $racinePublic . $this->dossierComptesRendus . $reunion->getCompteRendu();
             if (is_file($chemin)) {
-                @unlink($chemin);
+                $fichiersASupprimer[]=$chemin;
             }
         }
 
@@ -395,18 +426,21 @@ final class AdminReunionController extends AbstractController
             if ($participant->getSignature()) {
                 $chemin = $racinePublic . $this->dossierSignatures . $participant->getSignature();
                 if (is_file($chemin)) {
-                    @unlink($chemin);
+                    $fichiersASupprimer[]=$chemin;
                 }
             }
         }
 
+        if($this->rubriques->installe())foreach($mutationDb->fetchAllAssociative('SELECT fichier FROM public.reunion_document_v101 WHERE reunion_id=?',[(string)$reunion->getId()]) as $doc){if(preg_match('/^[a-f0-9]{40}\.(pdf|png|jpe?g)$/D',$doc['fichier']))$fichiersASupprimer[]=$this->getParameter('kernel.project_dir').'/data/reunions/v101/'.$doc['fichier'];}
         // Les participants sont supprimes automatiquement (cascade + orphanRemoval).
         $this->em->remove($reunion);
-        $this->em->flush();
+        $this->em->flush();$suppressionValidee=true;
 
         $this->addFlash('success', 'Reunion « ' . $titre . ' » supprimee definitivement avec ses participants et ses fichiers.');
 
         return $this->redirectToRoute('app_admin_reunions');
+    
+        }catch(\Throwable $e){if($mutationDb->isTransactionActive())$mutationDb->rollBack();throw $e;}finally{if($mutationDb->isTransactionActive())$mutationDb->commit();if($suppressionValidee)foreach($fichiersASupprimer as $fichier)if(is_file($fichier))@unlink($fichier);}
     }
 
     /** Export CSV de la liste de presence. */
@@ -417,6 +451,7 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
+        $this->rubriques->autoriser($reunion,false);
 
         $fh = fopen('php://temp', 'r+');
         fwrite($fh, "\xEF\xBB\xBF");
@@ -448,11 +483,15 @@ final class AdminReunionController extends AbstractController
             'Content-Disposition' => 'attachment; filename="presences-' . date('Ymd-His') . '.csv"',
         ]);
     }
-    #[Route('/admin/reunions/{id}/whatsapp', name: 'app_admin_reunions_whatsapp', methods: ['POST'])]
+    #[Route('/{id}/whatsapp', name: 'app_admin_reunions_whatsapp', methods: ['POST'])]
     public function whatsapp(string $id, Request $request, ReunionRepository $repo): Response
     {
         if (!$this->isCsrfTokenValid('reunion_whatsapp_'.$id, (string)$request->request->get('_token'))) throw $this->createAccessDeniedException();
         $reunion=$repo->find($id); if (!$reunion) throw $this->createNotFoundException();
+        $this->rubriques->autoriser($reunion,true);
+        $mutationDb=$this->em->getConnection();$mutationDb->beginTransaction();
+        try {
+        $this->em->refresh($reunion,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->rubriques->autoriser($reunion,true);
         $telephone=preg_replace('/[\s().-]/u','',trim((string)$request->request->get('telephone')));
         $telephone=preg_replace('/^\+|^00/','',$telephone);
         if (!preg_match('/^[1-9][0-9]{7,14}$/D',$telephone)) {
@@ -462,5 +501,7 @@ final class AdminReunionController extends AbstractController
         $lien=$this->generateUrl('app_presence_reunion',['jeton'=>$reunion->getJeton()], UrlGeneratorInterface::ABSOLUTE_URL);
         $texte='Invitation : '.$reunion->getTitre().' — Code d’accès : '.$reunion->getCodeAcces().' — '.$lien;
         return new \Symfony\Component\HttpFoundation\RedirectResponse('https://wa.me/'.$telephone.'?text='.rawurlencode($texte));
+    
+        }catch(\Throwable $e){if($mutationDb->isTransactionActive())$mutationDb->rollBack();throw $e;}finally{if($mutationDb->isTransactionActive())$mutationDb->commit();}
     }
 }
