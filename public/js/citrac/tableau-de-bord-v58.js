@@ -27,8 +27,10 @@
         const numbers = series.flatMap(s => s.data.map(v => Number(v) || 0));
         const maximum = Math.max(1, ...numbers) * 1.08;
         const minimum = Math.min(0, ...numbers) * 1.08;
-        const step = plotW/categories.length;
-        const x = i => left + step*(i+.5);
+        const step = plotW/(categories.length + Math.max(0,grouped.length-1)*.8);
+        const slots=categories.map((_,i)=>i);let accumulated=0;
+        grouped.forEach((group,gi)=>{for(let j=0;j<group.cols;j++)slots[accumulated+j]=accumulated+j+gi*.8;accumulated+=group.cols;});
+        const x = i => left + step*(slots[i]+.5);
         const y = value => top+plotH-(((Number(value)||0)-minimum)/(maximum-minimum))*plotH;
         const svg = svgElement('svg', {viewBox:`0 0 ${width} ${height}`,width,height,role:'img','aria-label':host.closest('.tdb-card, .panneau')?.querySelector('h2')?.textContent || 'Graphique'});
         svg.style.maxWidth = 'none';svg.style.display='block';
@@ -48,9 +50,9 @@
                 serie.data.forEach((value,i)=>{
                     if (value === null || value === undefined) return;
                     const visibleSeries = series.filter(s=>s.data[i] !== null && s.data[i] !== undefined);
-                    const bw = grouped.length ? step*.75/visibleSeries.length : barW;
+                    const bw = grouped.length ? step/visibleSeries.length : barW;
                     const offset = grouped.length ? visibleSeries.indexOf(serie) : si;
-                    const yy=y(value),bar=svgElement('rect',{x:left+step*i+step*.125+offset*bw,y:Math.min(yy,y(0)),width:bw-1,height:Math.abs(y(0)-yy),fill:color,rx:2});
+                    const yy=y(value),bar=svgElement('rect',{x:left+step*slots[i]+(grouped.length?0:step*.125)+offset*bw,y:Math.min(yy,y(0)),width:grouped.length?bw:bw-1,height:Math.abs(y(0)-yy),fill:grouped.length && series.length===1?colors[i%colors.length]:color,rx:grouped.length?0:2});
                     bar.append(svgElement('title',{},`${categories[i]} — ${serie.name}: ${formatter.format(Number(value)||0)}`));svg.append(bar);
                 });
             } else {
@@ -60,14 +62,15 @@
         });
         let start = 0;
         grouped.forEach(group=>{
-            const x1=left+step*start, x2=x1+step*group.cols;
+            const x1=left+step*slots[start], x2=x1+step*group.cols;
             svg.append(svgElement('line',{x1:x1+5,y1:height-35,x2:x2-5,y2:height-35,stroke:'#64748b','stroke-width':2}));
             svg.append(svgElement('text',{x:(x1+x2)/2,y:height-15,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#334155'},group.title));
             start+=group.cols;
         });
         host.append(wrapper);
         const legend=document.createElement('div');legend.className='tdb-note';
-        series.forEach((serie,i)=>{const label=document.createElement('span');label.style.color=colors[i%colors.length];label.style.marginRight='14px';label.textContent='■ '+serie.name;legend.append(label);});host.append(legend);
+        const legendSeries=grouped.length && series.length===1?[{name:'Déblocage : solde (kg)',color:'#1d4ed8'},{name:'Exécution : consommation (kg)',color:'#0f766e'}]:series.map((serie,i)=>({name:serie.name,color:colors[i%colors.length]}));
+        legendSeries.forEach(serie=>{const label=document.createElement('span');label.style.color=serie.color;label.style.marginRight='14px';label.textContent='■ '+serie.name;legend.append(label);});host.append(legend);
         const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Voir les valeurs';details.append(summary);
         const table=document.createElement('table');table.className='table table-sm';table.dataset.pagination='off';
         const head=document.createElement('thead'),tr=document.createElement('tr');

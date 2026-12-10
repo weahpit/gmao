@@ -29,3 +29,9 @@
 .apurement .exp-error{color:#b3261e;font-weight:700}
 @media print{.apurement-actions,.apurement-filtre,.exp-nav,nav,header.site-header,footer{display:none!important}.apurement-table thead th{background:#5a371e!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.apurement-groupe,.apurement-total th,.apurement-total td{background:#f5efe7!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.apurement-kpis>div{break-inside:avoid}}
 @media (max-width:720px){.apurement-kpis{grid-template-columns:1fr 1fr}.apurement-table td,.apurement-table th{font-size:12px;padding:6px}}
+
+/* V99 : limite au récapitulatif du tableau de bord uniquement. */
+.tdb-apurement-v99 .exp-scroll{max-height:400px;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.tdb-apurement-v99 .apurement-table{margin:0}
+.tdb-apurement-v99 .apurement-table thead th{position:sticky;top:0;z-index:2}
+@media print{.tdb-apurement-v99 .exp-scroll{max-height:none;overflow:visible}}

@@ -31,6 +31,6 @@ final class LocalisationParc {
             $this->em->persist((new Journal())->setMateriel($m)->setAction('LOCALISATION')->setAuteur($this->acces->auteur())->setDonnees(['avant'=>$avant['localisation'],'avant_zone'=>$avant['zone_id'],'apres'=>$local,'apres_zone'=>(string)$zone?->getId(),'motif'=>$motif]));
             // La localisation physique n'est pas une nouvelle affectation : son bénéficiaire reste inchangé.
             $this->em->flush();$db->commit();
-        }catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();$this->em->clear();throw $e;}
+        }catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();if($this->em->isOpen())$this->em->clear();throw $e;}
     }
 }

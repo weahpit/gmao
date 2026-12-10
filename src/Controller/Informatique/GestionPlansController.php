@@ -10,7 +10,7 @@ use Symfony\Component\Uid\Uuid;
 use Psr\Log\LoggerInterface;
 #[Route('/maintenance/informatique/plans',name:'parc_it_plans_')]
 final class GestionPlansController extends AbstractController {
- public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionPlans $gestionPlans,private LoggerInterface $logger) {}
+ public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionPlans $gestionPlans,private LoggerInterface $logger,private \App\Service\Informatique\NumerotationInventaireV99 $numerotation) {}
  private function acces(bool $post=false): void { $this->denyAccessUnlessGranted($post?'IS_AUTHENTICATED_FULLY':'IS_AUTHENTICATED_REMEMBERED');$this->acces->exiger($this->acces->gestion()); }
  private function disponible(): bool {
   if($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',['maintenance.it_journal_plan'])===null)return false;
@@ -19,10 +19,11 @@ final class GestionPlansController extends AbstractController {
  private function absent(): Response { return $this->render('informatique/plan_installation.html.twig',['gestion'=>true],new Response('',503)); }
  private function objet(string $classe,string $id): object { if(!Uuid::isValid($id))throw $this->createNotFoundException();return $this->em->find($classe,Uuid::fromString($id))??throw $this->createNotFoundException(); }
  private function csrf(Request $r,string $id): void { if(!$this->isCsrfTokenValid($id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.'); }
- private function echec(\Throwable $e): void {
+ private function echec(\Throwable $e): array {
   if($e instanceof \Symfony\Component\Security\Core\Exception\AccessDeniedException)throw $e;
-  if($e instanceof \DomainException)$this->addFlash('danger',$e->getMessage());
-  else{$ref=bin2hex(random_bytes(5));$this->logger->error('Gestion plans '.$ref,['exception'=>$e]);$this->addFlash('danger','Opération non validée. Référence technique : '.$ref);}
+  $ref=bin2hex(random_bytes(5));$this->logger->error('Gestion plans '.$ref,['exception'=>$e]);
+  $messages=\App\Service\Informatique\ErreursSaisieV99::messages($e);if(!$e instanceof \DomainException)$messages[]='Référence technique : '.$ref.'.';
+  foreach($messages as $message)$this->addFlash('danger',$message);return $messages;
  }
  #[Route('',name:'index',methods:['GET'])]
  public function index(Request $r): Response {
@@ -35,10 +36,10 @@ final class GestionPlansController extends AbstractController {
  #[Route('/{id}/modifier',name:'modifier',methods:['GET','POST'])]
  public function modifier(string $id,Request $r): Response { $this->acces($r->isMethod('POST'));if(!$this->disponible())return $this->absent();return $this->formulairePlan($this->objet(PlanLocalisation::class,$id),$r); }
  private function formulairePlan(?PlanLocalisation $plan,Request $r): Response {
-  $this->acces($r->isMethod('POST'));if(!$this->disponible())return $this->absent();$id=$plan?(string)$plan->getId():'nouveau';$erreur=null;
+  $this->acces($r->isMethod('POST'));if(!$this->disponible())return $this->absent();$id=$plan?(string)$plan->getId():'nouveau';$erreurs=[];
   $v=$plan?['code'=>$plan->getCode(),'titre'=>$plan->getTitre(),'source'=>$plan->getSource(),'largeur'=>$plan->getLargeur(),'hauteur'=>$plan->getHauteur(),'archive'=>$plan->isArchive()?'1':'']:['largeur'=>1600,'hauteur'=>900];
-  if($r->isMethod('POST')){$this->csrf($r,'it_plan_'.$id);$v=$r->request->all();try{$p=$this->gestionPlans->plan($plan,$v,$r->files->get('fond'));$this->addFlash('success','Plan enregistré.');return $this->redirectToRoute('parc_it_plans_locaux',['id'=>$p->getId()],303);}catch(\Throwable $e){$this->echec($e);if(!$this->em->isOpen())return new Response('Écriture non validée : rechargez la page.',503);$plan=$id!=='nouveau'?$this->objet(PlanLocalisation::class,$id):null;}}
-  return $this->render('informatique/plans/form.html.twig',compact('plan','id','v','erreur')+['gestion'=>true]);
+  if($r->isMethod('POST')){$this->csrf($r,'it_plan_'.$id);$v=$r->request->all();try{$p=$this->gestionPlans->plan($plan,$v,$r->files->get('fond'));$this->addFlash('success','Plan enregistré.');return $this->redirectToRoute('parc_it_plans_locaux',['id'=>$p->getId()],303);}catch(\Throwable $e){$erreurs=$this->echec($e);}}
+  return $this->render('informatique/plans/form.html.twig',compact('plan','id','v','erreurs')+['gestion'=>true],new Response('', $erreurs?422:200));
  }
  #[Route('/{id}/locaux',name:'locaux',methods:['GET'])]
  public function locaux(string $id,Request $r): Response {
@@ -50,11 +51,12 @@ final class GestionPlansController extends AbstractController {
  #[Route('/local/{id}/modifier',name:'local_modifier',methods:['GET','POST'])]
  public function modifierLocal(string $id,Request $r): Response { $this->acces($r->isMethod('POST'));if(!$this->disponible())return $this->absent();$z=$this->objet(ZonePlan::class,$id);return $this->formulaireLocal($z->getPlan(),$z,$r); }
  private function formulaireLocal(PlanLocalisation $plan,?ZonePlan $zone,Request $r): Response {
-  $id=$zone?(string)$zone->getId():'nouveau_'.$plan->getId();
-  $v=$zone?['code'=>$zone->getCode(),'libelle'=>$zone->getLibelle(),'secteur'=>$zone->getSecteur(),'x'=>$zone->getX()/100,'y'=>$zone->getY()/100,'largeur'=>$zone->getLargeur()/100,'hauteur'=>$zone->getHauteur()/100]:['x'=>0,'y'=>0,'largeur'=>10,'hauteur'=>10];
-  if($r->isMethod('POST')){$this->csrf($r,'it_zone_'.$id);$v=$r->request->all();try{$z=$this->gestionPlans->zone($plan,$zone,$v);$this->addFlash('success','Local enregistré ; localisations liées actualisées si nécessaire.');return $this->redirectToRoute('parc_it_plans_local_position',['id'=>$z->getId()],303);}catch(\Throwable $e){$this->echec($e);if(!$this->em->isOpen())return new Response('Écriture non validée : rechargez la page.',503);$plan=$this->objet(PlanLocalisation::class,(string)$plan->getId());$zone=$zone?$this->objet(ZonePlan::class,(string)$zone->getId()):null;}}
-  $secteurs=$this->em->getConnection()->fetchFirstColumn("SELECT DISTINCT secteur FROM maintenance.it_zone_plan WHERE secteur IS NOT NULL AND secteur<>'' ORDER BY secteur"); if(!empty($v['secteur'])&&!in_array($v['secteur'],$secteurs,true))$secteurs[]=$v['secteur'];
-  return $this->render('informatique/plans/local_form.html.twig',compact('plan','zone','id','v','secteurs')+['gestion'=>true]);
+  $id=$zone?(string)$zone->getId():'nouveau_'.$plan->getId();$erreurs=[];
+  $secteurs=$this->em->getConnection()->fetchFirstColumn("SELECT DISTINCT secteur FROM maintenance.it_zone_plan WHERE secteur IS NOT NULL AND secteur<>'' ORDER BY secteur");
+  $v=$zone?['code'=>$zone->getCode(),'libelle'=>$zone->getLibelle(),'secteur'=>$zone->getSecteur(),'x'=>$zone->getX()/100,'y'=>$zone->getY()/100,'largeur'=>$zone->getLargeur()/100,'hauteur'=>$zone->getHauteur()/100]:['x'=>0,'y'=>0,'largeur'=>10,'hauteur'=>10,'local_auto'=>'1','code'=>$this->numerotation->proposer('LCL')];
+  if($r->isMethod('POST')){$this->csrf($r,'it_zone_'.$id);$v=$r->request->all();try{$z=$this->gestionPlans->zone($plan,$zone,$v);$this->addFlash('success','Local enregistré ; localisations liées actualisées si nécessaire.');return $this->redirectToRoute('parc_it_plans_local_position',['id'=>$z->getId()],303);}catch(\Throwable $e){$erreurs=$this->echec($e);}}
+  if(!empty($v['secteur'])&&!in_array($v['secteur'],$secteurs,true))$secteurs[]=$v['secteur'];
+  return $this->render('informatique/plans/local_form.html.twig',compact('plan','zone','id','v','secteurs','erreurs')+['gestion'=>true],new Response('', $erreurs?422:200));
  }
  #[Route('/local/{id}/position',name:'local_position',methods:['GET','POST'])]
  public function positionLocal(string $id,Request $r): Response {

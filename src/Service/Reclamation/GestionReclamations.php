@@ -17,7 +17,7 @@ final class GestionReclamations
     public function __construct(private EntityManagerInterface $em,private Security $security,private StockageDocumentsExport $stockage,private LoggerInterface $logger,private NotificationsMessages $notifications) {}
     private function publier(Message $message,?CompteClient $compte=null): void { $this->em->persist($message);$this->notifications->programmer($message,$compte?->getEmail() ?? $this->security->getUser()?->getUserIdentifier()); }
     public function peutGerer(): bool { foreach(self::ROLES as $r)if($this->security->isGranted($r))return true;return false; }
-    public function exigerInterne(): void { if(!$this->security->isGranted('IS_AUTHENTICATED_FULLY')||!$this->peutGerer())throw new AccessDeniedException('Accès réservé aux réclamations clients.'); }
+    public function exigerInterne(bool $ecriture=true): void { if(!$this->security->isGranted($ecriture?'IS_AUTHENTICATED_FULLY':'IS_AUTHENTICATED_REMEMBERED')||!$this->peutGerer())throw new AccessDeniedException('Accès réservé aux réclamations clients.'); }
     public function installe(): bool { foreach(['public.reclamation_compte_client','public.reclamation_ticket','public.reclamation_message','public.reclamation_mail_v86'] as $t)if($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$t])===null)return false;return true; }
     public function exigerClient(Ticket $ticket,CompteClient $compte): void {
         if(!$compte->isActif() || (string)$ticket->getClient()->getId()!==(string)$compte->getClient()->getId())throw new AccessDeniedException('Ticket indisponible.');
@@ -82,7 +82,7 @@ final class GestionReclamations
         $this->transaction(function()use($t,$user,$priorite){$this->em->refresh($t,LockMode::PESSIMISTIC_WRITE);$t->attribuer($user,$priorite);$this->publier(new Message($t,'Affectation : '.($user?->getUserIdentifier()??'non attribué').' ; priorité : '.Ticket::PRIORITES[$priorite],$this->security->getUser()?->getUserIdentifier()??'CITRAC',true,'AFFECTATION'));});
     }
     public function liste(array $f,?CompteClient $compte=null): array {
-        if(!$compte)$this->exigerInterne();
+        if(!$compte)$this->exigerInterne(false);
         $qb=$this->em->getRepository(Ticket::class)->createQueryBuilder('t')->join('t.dossier','d')->addSelect('d')->join('t.client','c')->addSelect('c');
         if($compte)$qb->andWhere('t.client=:client')->setParameter('client',$compte->getClient());
         $statut=is_string($f['statut']??null)?$f['statut']:'';if(isset(Ticket::STATUTS[$statut]))$qb->andWhere('t.statut=:statut')->setParameter('statut',$statut);else $statut='';
@@ -93,7 +93,7 @@ final class GestionReclamations
         return compact('tickets','total','pages','page','statut','q','dossier');
     }
     public function messages(Ticket $ticket,?CompteClient $compte=null,int $page=1): array {
-        if($compte)$this->exigerClient($ticket,$compte);else $this->exigerInterne();
+        if($compte)$this->exigerClient($ticket,$compte);else $this->exigerInterne(false);
         $qb=$this->em->getRepository(Message::class)->createQueryBuilder('m')->where('m.ticket=:ticket')->setParameter('ticket',$ticket);
         if($compte)$qb->andWhere('m.interne=false');
         $total=(int)(clone $qb)->select('COUNT(m.id)')->getQuery()->getSingleScalarResult();$pages=max(1,(int)ceil($total/50));$page=min($pages,max(1,$page));
@@ -101,7 +101,7 @@ final class GestionReclamations
         return ['messages'=>$messages,'messagePage'=>$page,'messagePages'=>$pages,'messageTotal'=>$total];
     }
     public function dossiers(?CompteClient $compte=null): array {
-        if(!$compte)$this->exigerInterne();$qb=$this->em->getRepository(Dossier::class)->createQueryBuilder('d')->join('d.client','c')->addSelect('c');
+        if(!$compte)$this->exigerInterne(false);$qb=$this->em->getRepository(Dossier::class)->createQueryBuilder('d')->join('d.client','c')->addSelect('c');
         if($compte)$qb->andWhere('d.client=:client')->setParameter('client',$compte->getClient());
         return $qb->orderBy('d.created_at','DESC')->setMaxResults(1000)->getQuery()->getResult();
     }

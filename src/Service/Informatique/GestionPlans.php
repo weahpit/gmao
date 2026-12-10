@@ -4,11 +4,11 @@ use App\Entity\Informatique\{PlanLocalisation,ZonePlan,Materiel,Journal,JournalP
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\LockMode;
 final class GestionPlans {
- public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private \App\Service\Logistique\StockageDocumentsExport $stockage) {}
+ public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private \App\Service\Logistique\StockageDocumentsExport $stockage,private NumerotationInventaireV99 $numerotation) {}
  private function transaction(callable $op): mixed {
   $this->acces->exiger($this->acces->gestion());$db=$this->em->getConnection();$db->beginTransaction();
   try{$result=$op();$this->em->flush();$db->commit();return $result;}
-  catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();$this->em->clear();throw $e;}
+  catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();if($this->em->isOpen())$this->em->clear();throw $e;}
  }
  public static function position(array $v,string $champ,bool $positif=false): int {
   $s=GestionParc::texte($v,$champ,10,true);$s=str_replace(',','.',$s);
@@ -16,7 +16,7 @@ final class GestionPlans {
   $n=(int)round((float)$s*100);if($n<($positif?1:0)||$n>10000)throw new \DomainException('Position comprise entre 0 et 100 %, taille strictement positive.');return $n;
  }
  private function unique(string $classe,string $code,?object $courant): void {
-  $autre=$this->em->getRepository($classe)->findOneBy(['code'=>$code]);if($autre && (!$courant||(string)$autre->getId()!==(string)$courant->getId()))throw new \DomainException('Ce code existe déjà.');
+  $autre=$this->em->getRepository($classe)->findOneBy(['code'=>$code]);if($autre && (!$courant||(string)$autre->getId()!==(string)$courant->getId()))throw new \DomainException($classe===ZonePlan::class?'Doublon : identifiant du local '.$code.' déjà existant. Choisissez un autre code ou le mode LCL automatique.':'Doublon : le code du plan '.$code.' existe déjà.');
  }
  private function journal(string $action,string $ref,array $data): void { $this->em->persist(new JournalPlan($action,$ref,$data,$this->acces->auteur())); }
  private function synchroniser(ZonePlan $zone): void {
@@ -51,10 +51,11 @@ final class GestionPlans {
   return $result;
  }
  public function zone(PlanLocalisation $plan,?ZonePlan $zone,array $v): ZonePlan {
-  $code=mb_strtoupper(GestionParc::texte($v,'code',80,true));$libelle=GestionParc::texte($v,'libelle',255,true);$secteur=GestionParc::texte($v,'nouveau_secteur',255) ?: GestionParc::texte($v,'secteur',255);
+  $auto=$zone===null && (($v['local_auto']??'')==='1' || trim((string)($v['code']??''))==='');$code=mb_strtoupper(GestionParc::texte($v,'code',80,!$auto));$libelle=GestionParc::texte($v,'libelle',255,true);$secteur=GestionParc::texte($v,'nouveau_secteur',255) ?: GestionParc::texte($v,'secteur',255);
   $x=self::position($v,'x');$y=self::position($v,'y');$w=self::position($v,'largeur',true);$h=self::position($v,'hauteur',true);
   if($x+$w>10000 || $y+$h>10000)throw new \DomainException('Le local dépasse les limites du plan.');
-  return $this->transaction(function()use($plan,$zone,$code,$libelle,$secteur,$x,$y,$w,$h){
+  return $this->transaction(function()use($plan,$zone,$code,$libelle,$secteur,$x,$y,$w,$h,$auto){
+   if($auto)$code=$this->numerotation->proposer('LCL',true);
    $this->em->refresh($plan,LockMode::PESSIMISTIC_WRITE);if($plan->isArchive())throw new \DomainException('Réactivez le plan avant de modifier ses locaux.');
    $new=$zone===null;if($zone){$this->em->refresh($zone,LockMode::PESSIMISTIC_WRITE);if((string)$zone->getPlan()->getId()!==(string)$plan->getId())throw new \DomainException('Local étranger à ce plan.');}
    $this->unique(ZonePlan::class,$code,$zone);$ancien=$zone?$zone->getLocalisationComplete():'';

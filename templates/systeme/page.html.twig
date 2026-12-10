@@ -10,6 +10,7 @@
  404: {titre:'Cette page est introuvable',texte:'Le lien est peut-être ancien ou la ressource n’existe plus. Retrouvez votre espace à partir de l’accueil CITRAC.'},
  405: {titre:'Cette action n’est pas disponible',texte:'Cette adresse ne permet pas l’action demandée. Revenez dans l’application pour utiliser le formulaire prévu.'},
  410: {titre:'Cette ressource n’est plus disponible',texte:'La page ou le document recherché a été retiré. Consultez votre espace pour retrouver les informations actuelles.'},
+ 413: {titre:'Envoi trop volumineux',texte:'Réduisez la taille des fichiers transmis puis recommencez depuis le formulaire.'},
  419: {titre:'Le formulaire a expiré',texte:'Rechargez le formulaire depuis CITRAC avant de le compléter à nouveau. Aucune confirmation de sauvegarde n’est donnée par cette page.'},
  422: {titre:'Des informations doivent être vérifiées',texte:'Certaines données ne permettent pas de terminer l’opération. Revenez au formulaire et vérifiez les champs renseignés.'},
  429: {titre:'Un instant avant de recommencer',texte:'Trop de demandes ont été envoyées en peu de temps. Patientez avant de réessayer.'},
@@ -19,9 +20,29 @@
  504: {titre:'Le service met trop de temps à répondre',texte:'La demande n’a pas abouti dans le délai prévu. Avant de recommencer une saisie, vérifiez si elle a déjà été enregistrée.'}
 } %}
 {% set message = messages[code]|default({titre:'Cette opération n’a pas abouti',texte:'Retrouvez votre espace CITRAC ou contactez le support si le problème persiste.'}) %}
+{% set descriptions = {
+400:'Le serveur a refusé la structure ou les valeurs de la demande. Rechargez le formulaire et vérifiez ses champs.',
+401:'La session n’est plus reconnue. Reconnectez-vous avant de reprendre cette opération.',
+403:'L’accès est refusé : habilitation insuffisante, connexion complète nécessaire ou jeton de formulaire expiré. Reconnectez-vous ; si le refus persiste, faites vérifier vos droits.',
+404:'Aucune page ou ressource accessible ne correspond à cette adresse. Vérifiez le lien depuis le menu de l’application.',
+405:'La méthode de la demande n’est pas autorisée à cette adresse. Utilisez le bouton du formulaire prévu.',
+410:'La ressource a été retirée ; elle ne peut plus être consultée à cette adresse.',
+413:'Le volume transmis dépasse une limite du serveur. Réduisez le nombre ou la taille des pièces jointes et sélectionnez-les de nouveau.',
+419:'Le formulaire ou sa session a expiré. Ouvrez un nouveau formulaire avant de reprendre la saisie.',
+422:'Les données ne satisfont pas les validations. Corrigez les champs signalés et les éventuels doublons.',
+429:'Une limite de fréquence a été atteinte. Attendez avant de renouveler la demande.',
+500:'Une erreur interne empêche de terminer la demande. La cause exacte doit être recherchée dans les journaux serveur avec la référence ci-dessous.',
+502:'Un service intermédiaire a reçu une réponse invalide. Cela ne confirme pas l’état d’un éventuel enregistrement.',
+503:'Une dépendance, une installation incomplète ou une maintenance peut rendre le service indisponible. Faites vérifier son état par l’administrateur.',
+504:'Un service n’a pas répondu à temps. Vérifiez d’abord si votre opération a été enregistrée avant de la recommencer.'
+} %}
+{% set req = app.request|default(null) %}
+{% set ref = req ? req.attributes.get('_citrac_erreur_reference') : null %}
+{% set heure = req ? req.attributes.get('_citrac_erreur_heure') : null %}
+{% set descriptif = req ? req.attributes.get('_citrac_erreur_description') : null %}
 <main class="citrac-system-card">
-<header><img src="{{ asset('images/CITRAC.png') }}" alt="CITRAC" width="180"><span>CITRAC · GMAO</span></header>
-<div class="citrac-system-body"><p class="citrac-system-label">{% if code == 302 %}INFORMATION DE NAVIGATION{% else %}PAGE SYSTÈME{% endif %}</p><div class="citrac-system-code" aria-label="Code {{ code }}">{{ code }}</div><h1>{{ message.titre }}</h1><p class="citrac-system-message">{{ message.texte }}</p><nav aria-label="Liens utiles"><a class="citrac-system-primary" href="/">Accueil CITRAC</a><a class="citrac-system-secondary" href="{{ path('app_login') }}">Se connecter</a></nav><p class="citrac-system-note">Si vous veniez d’enregistrer une opération, vérifiez son état dans l’application avant de la recommencer.</p></div>
+<header><strong class="citrac-system-brand" aria-label="CITRAC">CITRAC</strong><span>CITRAC · GMAO</span></header>
+<div class="citrac-system-body"><p class="citrac-system-label">{% if code == 302 %}INFORMATION DE NAVIGATION{% else %}PAGE SYSTÈME{% endif %}</p><div class="citrac-system-code" aria-label="Code {{ code }}">{{ code }}</div><h1>{{ message.titre }}</h1><p class="citrac-system-message">{{ message.texte }}</p><details class="citrac-erreur-details" open><summary><span class="texte-reduire">Réduire le descriptif</span><span class="texte-developper">Développer le descriptif</span></summary><div class="citrac-erreur-contenu"><h2>Descriptif de l’erreur</h2><p>{{ descriptif|default(descriptions[code]|default(message.texte)) }}</p><dl><dt>Code HTTP</dt><dd>{{ code }}</dd>{% if ref %}<dt>Référence support</dt><dd>{{ ref }}</dd>{% endif %}{% if heure %}<dt>Date et heure</dt><dd>{{ heure }}</dd>{% endif %}</dl><p>Le message technique complet est réservé aux journaux serveur. Ne transmettez ni mot de passe, ni données confidentielles.</p></div></details><nav aria-label="Liens utiles"><a class="citrac-system-primary" href="/">Accueil CITRAC</a><a class="citrac-system-secondary" href="{{ path('app_login') }}">Se connecter</a></nav><p class="citrac-system-note">Si vous veniez d’enregistrer une opération, vérifiez son état dans l’application avant de la recommencer.</p></div>
 <footer><span>Besoin d’aide ?</span> <a href="mailto:support.citrac@ndiasoft.com">Support CITRAC</a><small>Indiquez le code {{ code }}, l’heure et l’opération concernée — sans mot de passe ni document confidentiel.</small>{% if preview|default(false) %}<small class="citrac-preview-note">Aperçu administrateur : cette page est affichée avec un statut HTTP 200.</small>{% endif %}</footer>
 </main>
 </body></html>

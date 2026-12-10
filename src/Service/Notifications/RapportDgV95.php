@@ -38,10 +38,10 @@ final class RapportDgV95
    }
    if(!$pdfRows)$pdfRows[]=['—','CITRAC','—','—','—','Aucune activité journalisée dans cette période.'];
    $period=$start->format('d/m/Y H:i').' au '.$end->format('d/m/Y H:i').' — Africa/Abidjan';
-   $pdf=$this->pdf->genererRapport('Rapport journalier des activités CITRAC',$period,[['Période','24 heures, coupure à 20 h'],['Couverture','Écritures Doctrine journalisées depuis l’installation V95. Opérations SQL directes non instrumentées exclues.'],['Confidentialité','Secrets, messages privés, données médicales et salaires non exportés.']],
+   $pdf=$this->pdf->genererRapport('Rapport journalier des activités CITRAC',$period,[['Période','24 heures, coupure à 20 h'],['Couverture','Historique V95 puis écritures des tables métier couvertes par les déclencheurs V99, y compris SQL direct après installation V99.'],['Confidentialité','Secrets, messages privés, données médicales et salaires non exportés.']],
     [['titre'=>'Détail des activités','entetes'=>['Heure','Module','Objet / référence','Action','Auteur','Détail des changements'],'poids'=>[12,15,19,10,15,29],'lignes'=>$pdfRows,'align'=>[]]],'L');
    $body="Bonjour,\n\nRapport des activités CITRAC du ".$period.".\nNombre d’événements : ".count($rows).".\n";foreach($counts as $module=>$n)$body.=$module.' : '.$n."\n";
-   $body.="\nLe PDF joint contient le détail de chaque écriture instrumentée. Les opérations après 20 h figurent dans l’édition du lendemain. Ce rapport ne constitue pas un audit des accès, lectures ou SQL exécutés hors Doctrine.\n\nCITRAC";
+   $body.="\nLe PDF joint contient le détail de chaque écriture instrumentée. Les opérations après 20 h figurent dans l’édition du lendemain. Ce rapport couvre les écritures des tables métier instrumentées ; il ne constitue pas un audit des accès, lectures ou tables techniques exclues.\n\nCITRAC";
    foreach($dest as $email){$mail=new MailNotification('DG_JOURNAL',$end->format('Y-m-d'),$email,'CITRAC — Rapport journalier DG — '.$end->format('d/m/Y'),$body);$mail->setPiecesJointes([['nom'=>'CITRAC-activites-'.$end->format('Y-m-d').'.pdf','base64'=>base64_encode($pdf)]]);$this->em->persist($mail);}
    $this->em->persist(new EvenementNotification($key));return count($dest);
   });

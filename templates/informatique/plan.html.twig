@@ -1,6 +1,6 @@
 {% extends 'informatique/layout.html.twig' %}{% block it_title %}Localisation du parc · Plan CITRAC{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/plan-plein-ecran.css') }}?v=98">{% endblock %}
-{% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/plan-plein-ecran.js') }}?v=98" defer></script>{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/plan-plein-ecran.css') }}?v=99">{% endblock %}
+{% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/plan-plein-ecran.js') }}?v=99" defer></script>{% endblock %}
 {% block it_content %}
 <section class="it-card"><div class="it-section-head"><div><h2>{{ plan.titre }}{% if plan.archive %} · Archivé{% endif %}</h2><p class="it-note">{{ plan.source }} · {{ zones|length }} locaux nommés. Plan schématique sans échelle métrique. Les secteurs reprennent uniquement les titres renseignés.</p></div><div class="it-actions"><a class="it-button" href="{{ path('parc_it_materiels') }}">Inventaire complet</a>{% if gestion %}<a class="it-button" href="{{ path('parc_it_plans_locaux',{id:plan.id}) }}">Gérer ce plan</a>{% endif %}</div></div>
 <div class="it-plan-summary"><a href="{{ path('parc_it_plan',{plan:plan.id}) }}"><strong>{{ surPlan }}</strong><span>matériel(s) sur ce plan</span></a><a href="{{ path('parc_it_plan',{plan:plan.id,hors_plan:1}) }}"><strong>{{ sansZone }}</strong><span>matériel(s) sans zone de plan · tout le parc</span></a><div><strong>{{ zones|length }}</strong><span>locaux issus du fichier fourni</span></div></div>

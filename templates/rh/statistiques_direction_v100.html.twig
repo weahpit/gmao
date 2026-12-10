@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+{% block title %}RH — Statistiques Direction{% endblock %}
+{% block body %}<div class="container-fluid py-3">
+{% include 'dashboard_role/_onglets_direction_v100.html.twig' with {actif:'rh'} %}
+<header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"><div><h1 class="h4">RH · Statistiques Direction</h1><p class="text-muted">Vue agrégée pour la Direction et l’Admin · actualisée {{ actualise }}</p></div><form method="get" class="d-flex gap-2"><label for="rh-annee">Année</label><input id="rh-annee" name="annee" type="number" class="form-control form-control-sm" value="{{ annee }}" min="2000" max="{{ anneeCourante+1 }}" required><button class="btn btn-primary btn-sm">Afficher</button></form></header>
+<p class="small text-muted">Effectif et contrats : situation actuelle. Mouvements, absences, formations et candidatures : année {{ annee }}. Aucun salaire individuel ni détail médical affiché.</p>
+{% for alerte in alertes %}<div class="alert alert-warning" role="alert">{{ alerte }}</div>{% endfor %}
+{% set cartes = [
+ {titre:'Effectif actif',valeur:effectif ? effectif.actifs : null,note:'Situation actuelle'},
+ {titre:'Employés suspendus',valeur:effectif ? effectif.suspendus : null,note:'Situation actuelle'},
+ {titre:'Entrées',valeur:effectif ? effectif.entrees : null,note:'Embauches dans l’année'},
+ {titre:'Sorties',valeur:effectif ? effectif.sorties : null,note:'Dates de sortie dans l’année'},
+ {titre:'Contrats en cours',valeur:contrats ? contrats.en_cours : null,note:'Dates de validité incluses'},
+ {titre:'Échéances à 60 jours',valeur:contrats ? contrats.echeances : null,note:'Contrats marqués en cours'},
+ {titre:'Contrats à régulariser',valeur:contrats ? contrats.expires : null,note:'En cours mais date de fin dépassée'},
+ {titre:'Absences à valider',valeur:absences ? absences.attente : null,note:'Demandes chevauchant l’année'},
+ {titre:'Absences validées',valeur:absences ? absences.validees : null,note:'Nombre de demandes, pas de jours'},
+ {titre:'Formations',valeur:formations ? formations.total : null,note:'Début dans l’année, hors annulations'},
+ {titre:'Formations terminées',valeur:formations ? formations.terminees : null,note:'Début dans l’année'}
+] %}<div class="row g-3 mb-4">{% for c in cartes %}<div class="col-6 col-lg-3"><section class="card h-100 p-3"><h2 class="h6 text-muted">{{ c.titre }}</h2><strong class="h3">{{ c.valeur is not null ? c.valeur : 'Indisponible' }}</strong><p class="small text-muted mb-0">{{ c.note }}</p></section></div>{% endfor %}</div>
+<div class="row g-3">{% for titre,rows in {'Répartition par sexe (actifs)':sexe,'Effectif actif par service':services,'Types de contrats actuels':typesContrat,'Candidatures par étape — année sélectionnée':recrutement} %}<div class="col-12 col-lg-6"><section class="card p-3 h-100"><h2 class="h6">{{ titre }}</h2>{% if rows is null %}<p>Statistique indisponible.</p>{% else %}<div class="table-responsive" style="max-height:400px;overflow:auto"><table class="table table-sm" data-pagination="off"><thead><tr><th>Catégorie</th><th class="text-end">Nombre</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.libelle }}</td><td class="text-end">{{ row.total }}</td></tr>{% else %}<tr><td colspan="2">Aucune donnée enregistrée.</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section></div>{% endfor %}</div>
+<p class="small text-muted mt-3">Les effectifs sont des personnes ; les contrats, absences, formations et candidatures sont des enregistrements. Une personne peut avoir plusieurs enregistrements. Les valeurs indisponibles ne sont pas remplacées par zéro.</p></div>{% endblock %}

@@ -26,7 +26,7 @@
             }
             function sortir() {
                 if (pseudo) quitterPseudo();
-                if (natif()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+                if (natif()) { try { var exit = document.exitFullscreen || document.webkitExitFullscreen; if (exit) { var result = exit.call(document); if (result && result.catch) result.catch(maj); } } catch (e) { maj(); } }
                 maj();
             }
             bouton.addEventListener('click', function () { if (actif()) sortir(); else entrer(); });

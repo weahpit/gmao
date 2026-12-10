@@ -236,8 +236,14 @@ final class OptionsGraphique
                 $options['chart']['height'] = 390;
                 $options['chart']['stacked'] = false;
                 $options['plotOptions']['bar']['hideZeroBarsWhenGrouped'] = true;
-                $options['plotOptions']['bar']['borderRadius'] = 3;
-                $options['colors'] = ['#1d4ed8', '#0f766e'];
+                $options['plotOptions']['bar']['borderRadius'] = 0;
+                $options['plotOptions']['bar']['columnWidth'] = '100%';
+                $options['plotOptions']['bar']['distributed'] = true;
+                $valeurs=[];$couleurs=[];
+                foreach($categories as $i=>$categorie){$parent=$series[0]['donnees'][$i]??null;$valeurs[]=$parent??($series[1]['donnees'][$i]??0);$couleurs[]=$parent!==null?'#1d4ed8':'#0f766e';}
+                $options['series']=[['name'=>'Solde déblocage / consommation exécution (kg)','data'=>$valeurs]];
+                $options['colors']=$couleurs;
+                $options['legend']['show']=false;
                 $options['yaxis']['title'] = ['text'=>'kg'];
                 $options['tooltip']['shared'] = false;
             }

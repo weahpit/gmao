@@ -17,8 +17,12 @@ use Psr\Log\LoggerInterface;
 #[Route('/maintenance', name: 'gmao_')]
 final class GmaoController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em, private AccesGmao $acces, private GestionDossiers $gestion, private GestionPdr $pdr, private LoggerInterface $logger, #[Autowire('%kernel.project_dir%')] private string $projectDir) {}
-    private function login(): void { $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY'); }
+    public function __construct(private EntityManagerInterface $em, private AccesGmao $acces, private GestionDossiers $gestion, private GestionPdr $pdr, private LoggerInterface $logger, #[Autowire('%kernel.project_dir%')] private string $projectDir, private \Symfony\Component\HttpFoundation\RequestStack $requests) {}
+    private function login(): void {
+        // Une session remember-me suffit pour consulter ; toute écriture exige une reconnexion complète.
+        $request=$this->requests->getCurrentRequest();
+        $this->denyAccessUnlessGranted($request && $request->isMethodSafe() ? 'IS_AUTHENTICATED_REMEMBERED' : 'IS_AUTHENTICATED_FULLY');
+    }
     private function csrf(Request $r, string $id): void { if (!$this->isCsrfTokenValid($id,(string)$r->request->get('_token'))) throw $this->createAccessDeniedException('Session expirée ou formulaire invalide. Rechargez la page.'); }
     private function dossier(string $id): Dossier { if (!Uuid::isValid($id)) throw $this->createNotFoundException(); $d=$this->em->find(Dossier::class,Uuid::fromString($id)); if (!$d) throw $this->createNotFoundException(); $this->acces->lire($d); return $d; }
     private function texte(Request $r, string $champ, int $max=255, bool $requis=false): string { $s=trim((string)$r->request->get($champ,'')); if (mb_strlen($s)>$max || ($requis && $s==='')) throw new \DomainException('Champ « '.$champ.' » obligatoire ou trop long (maximum '.$max.').'); return $s; }

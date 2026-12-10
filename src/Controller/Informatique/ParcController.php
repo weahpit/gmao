@@ -13,7 +13,7 @@ use Symfony\Component\Uid\Uuid;
 #[Route('/maintenance/informatique',name:'parc_it_')]
 final class ParcController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionParc $gestion,private LoggerInterface $logger,private \Symfony\Component\HttpFoundation\RequestStack $requests,private \App\Service\Informatique\LocalisationParc $localisations) {}
+    public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionParc $gestion,private LoggerInterface $logger,private \Symfony\Component\HttpFoundation\RequestStack $requests,private \App\Service\Informatique\LocalisationParc $localisations,private \App\Service\Informatique\NumerotationInventaireV99 $numerotation) {}
     private function lecture(): void {
         // La consultation accepte une session « Se souvenir de moi » ; les écritures
         // restent soumises à une authentification complète et aux droits métier.
@@ -41,7 +41,20 @@ final class ParcController extends AbstractController
         return $response;
     }
     private function objet(string $classe,string $id): mixed { if(!Uuid::isValid($id))throw $this->createNotFoundException();$o=$this->em->find($classe,Uuid::fromString($id));if(!$o)throw $this->createNotFoundException();return $o; }
-    private function erreur(\Throwable $e): void { if($e instanceof \DomainException)$this->addFlash('danger',$e->getMessage());else{$code=bin2hex(random_bytes(4));$this->logger->error('Parc informatique '.$code,['exception'=>$e]);$detail=$this->isGranted('ROLE_ADMIN')?' Détail (administrateur) : '.mb_substr((new \ReflectionClass($e))->getShortName().' — '.preg_replace('/\s+/',' ',$e->getMessage()),0,400):'';$this->addFlash('danger','Opération refusée, aucune écriture partielle conservée. Référence technique : '.$code.'.'.$detail);} }
+    private function erreur(\Throwable $e): array {
+        if($e instanceof \Symfony\Component\Security\Core\Exception\AccessDeniedException)throw $e;
+        $code=bin2hex(random_bytes(5));$this->logger->error('Parc informatique '.$code,['exception'=>$e]);
+        $messages=\App\Service\Informatique\ErreursSaisieV99::messages($e);
+        if(!$e instanceof \DomainException)$messages[]='Référence technique : '.$code.'.';
+        foreach($messages as $message)$this->addFlash('danger',$message);return $messages;
+    }
+    #[Route('/numerotation',name:'numerotation',methods:['GET'],priority:30)]
+    public function numerotation(Request $r): Response {
+        $this->lecture();$this->acces->exiger($this->acces->gestion());if(!$this->present())return $this->absent();
+        try{$prefixe=\App\Service\Informatique\NumerotationInventaireV99::prefixe($r->query->getString('categorie','ORDINATEUR'));$response=$this->json(['numero'=>$this->numerotation->proposer($prefixe),'reserve'=>false]);}
+        catch(\DomainException $e){$response=$this->json(['erreur'=>$e->getMessage()],422);}
+        $response->headers->set('Cache-Control','private, no-store');return $response;
+    }
     private function query(Request $r): array {
         $q=mb_substr(trim((string)$r->query->get('q','')),0,100);$etat=(string)$r->query->get('etat','');$categorie=(string)$r->query->get('categorie','');
         $qb=$this->em->getRepository(Materiel::class)->createQueryBuilder('m')->leftJoin('m.service','s')->addSelect('s')->leftJoin('m.equipement','e')->addSelect('e');
@@ -82,10 +95,22 @@ final class ParcController extends AbstractController
     }
     private function formulaire(?Materiel $m,Request $r): Response {
         $this->lecture();$this->acces->exiger($this->acces->gestion());if(!$this->present())return $this->absent();$id=$m?(string)$m->getId():'nouveau';$v=$m?['numero_inventaire'=>$m->getNumeroInventaire(),'nom'=>$m->getDesignation(),'modele'=>$m->getModele(),'categorie'=>$m->getCategorie(),'numero_serie'=>$m->getNumeroSerie(),'localisation'=>$m->getLocalisation(),'zone_plan'=>(string)$m->getZonePlan()?->getId(),'service'=>(string)$m->getService()?->getId(),'date_achat'=>$m->getDateAchat()?->format('Y-m-d'),'fin_garantie'=>$m->getFinGarantie()?->format('Y-m-d'),'cout_achat'=>$m->getCoutAchat(),'cpu'=>$m->getCpu(),'ram'=>$m->getRam(),'os'=>$m->getOs(),'domaine'=>$m->getDomaine(),'disque_dur'=>$m->getDisqueDur(),'specifications'=>$m->getSpecifications()]:['cout_achat'=>0];
-        if($r->isMethod('POST')){$this->csrf($r,'it_form_'.$id);$v=$r->request->all();try{$m=$this->gestion->sauvegarder($m,$v,$r->files->get('photo'));$this->addFlash('success','Fiche matériel enregistrée ; photo conservée ou mise à jour.');return $this->redirectToRoute('parc_it_detail',['id'=>(string)$m->getId()],303);}catch(\Throwable $e){$this->erreur($e);if(!$this->em->isOpen())return new Response('Écriture non validée. Rechargez la page et consultez le journal.',503);if($id!=='nouveau')$m=$this->objet(Materiel::class,$id);}}
-        $equipements=$m?[]:$this->em->getRepository(Equipement::class)->createQueryBuilder('e')->where('NOT EXISTS (SELECT it.id FROM App\\Entity\\Informatique\\Materiel it WHERE it.equipement=e)')->orderBy('e.nom','ASC')->getQuery()->getResult();
-        return $this->render('informatique/form.html.twig',['m'=>$m,'v'=>$v,'id'=>$id,'categories'=>Materiel::CATEGORIES,'services'=>$this->em->getRepository(Services::class)->findBy([],['libelle'=>'ASC']),'equipements'=>$equipements,'zonesPlan'=>$this->localisations->zones(),'gestion'=>true]);
+        $erreurs=[];
+        // Snapshot d’affichage : aucun proxy/lazy-loading après un flush en échec.
+        $zoneAffichage=$m?->getZonePlan();
+        $ficheAffichage=$m?['id'=>(string)$m->getId(),'designation'=>$m->getDesignation(),'photoFichier'=>$m->getPhotoFichier(),'zonePlan'=>$zoneAffichage?['id'=>(string)$zoneAffichage->getId(),'libelle'=>$zoneAffichage->getLibelle(),'plan'=>['archive'=>$zoneAffichage->getPlan()->isArchive(),'titre'=>$zoneAffichage->getPlan()->getTitre()]]:null]:null;
+        $equipements=$m?[]:$this->em->getRepository(Equipement::class)->createQueryBuilder('e')->where('NOT EXISTS (SELECT it.id FROM App\Entity\Informatique\Materiel it WHERE it.equipement=e)')->orderBy('e.nom','ASC')->getQuery()->getResult();
+        $services=$this->em->getRepository(Services::class)->findBy([],['libelle'=>'ASC']);$zonesPlan=$this->localisations->zones();
+        if(!$m&&!$r->isMethod('POST'))$v+=['inventaire_auto'=>'1','numero_inventaire'=>$this->numerotation->proposer('ORD')];
+        if($r->isMethod('POST')){
+            $this->csrf($r,'it_form_'.$id);$v=$r->request->all();
+            try{$m=$this->gestion->sauvegarder($m,$v,$r->files->get('photo'));$this->addFlash('success','Fiche matériel enregistrée ; photo conservée ou mise à jour.');return $this->redirectToRoute('parc_it_detail',['id'=>(string)$m->getId()],303);}
+            catch(\Throwable $e){$m=$ficheAffichage;$erreurs=$this->erreur($e);if($r->files->get('photo'))$erreurs[]='Choisissez à nouveau la photo avant de réessayer.';}
+        }
+        $response=$this->render('informatique/form.html.twig',compact('m','v','id','erreurs','services','equipements','zonesPlan')+['categories'=>Materiel::CATEGORIES,'gestion'=>true],new Response('', $erreurs?422:200));
+        $response->headers->set('Cache-Control','private, no-store');return $response;
     }
+
     #[Route('/materiel/{id}/photo',name:'photo',methods:['GET'])]
     public function photo(string $id,\App\Service\Informatique\PhotosMateriel $photos): Response {
         $this->lecture();if(!$this->present())return $this->absent();$m=$this->objet(Materiel::class,$id);$f=$photos->chemin($m->getPhotoFichier());if(!$f)throw $this->createNotFoundException('Photo non disponible.');

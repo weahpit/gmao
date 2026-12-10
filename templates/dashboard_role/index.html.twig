@@ -144,6 +144,7 @@
 <link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/apurement-cv.css') }}">
 <div class="container-fluid py-3">
+{% include 'dashboard_role/_onglets_direction_v100.html.twig' with {actif:'general'} %}
 
     <div class="page-header tdb-hero d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"
          style="--tdb-accent: {{ roleCouleur }}; --tdb-soft: {{ roleCouleurDouce }};">
@@ -347,7 +348,7 @@
                                     {% endfor %}
                                 </dl>
                             {% elseif carte.type == 'apurement' %}
-                                <div class="apurement">
+                                <div class="apurement tdb-apurement-v99">
                                     {% for alerte in carte.donnees.alertes %}<div class="alert alert-warning" role="alert">{{ alerte }}</div>{% endfor %}
                                     {% include 'logistique/rapports/_apurement_tableau.html.twig' with {groupes:carte.donnees.groupes} only %}
                                     <p class="tdb-note">{{ carte.donnees.note }}</p>
@@ -414,5 +415,5 @@
 
 {% block javascripts %}
 {{ parent() }}
-<script src="{{ asset('js/citrac/tableau-de-bord-v58.js') }}?v=97" defer></script>
+<script src="{{ asset('js/citrac/tableau-de-bord-v58.js') }}?v=99" defer></script>
 {% endblock %}

@@ -66,7 +66,7 @@ class Materiel
     public function setDisqueDur(string $v): self { $this->disqueDur=$v;return $this; }
     public function __construct() { $this->id=Uuid::v7(); $this->createdAt=new \DateTimeImmutable(); $this->updatedAt=new \DateTimeImmutable(); }
     public function getId(): Uuid { return $this->id; }
-    public const CATEGORIES=['ORDINATEUR'=>'Ordinateur fixe','PORTABLE'=>'Ordinateur portable','SERVEUR'=>'Serveur','IMPRIMANTE'=>'Imprimante','RESEAU'=>'Réseau / routeur / switch','ONDULEUR'=>'Onduleur','TABLETTE'=>'Tablette','TELEPHONE'=>'Téléphone / tablette (historique)','PERIPHERIQUE'=>'Périphérique','AUTRE'=>'Autre'];
+    public const CATEGORIES=['ORDINATEUR'=>'Ordinateur fixe','PORTABLE'=>'Ordinateur portable','SERVEUR'=>'Serveur','IMPRIMANTE'=>'Imprimante','RESEAU'=>'Réseau / routeur / switch','ONDULEUR'=>'Onduleur','TABLETTE'=>'Tablette','TELEPHONE'=>'Téléphone / tablette (historique)','PERIPHERIQUE'=>'Périphérique','COMPOSANT'=>'Composant','AUTRE'=>'Autre'];
     public const ETATS=['DISPONIBLE'=>'Disponible','AFFECTE'=>'Affecté','MAINTENANCE'=>'En maintenance','REFORME'=>'Réformé'];
     public function getDesignation(): string { return $this->designation; }
     public function setDesignation(string $v): self { $this->designation=$v; return $this; }

@@ -8,7 +8,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class GestionParc
 {
-    public function __construct(private EntityManagerInterface $em, private AccesParc $acces,private LocalisationParc $localisations,private PhotosMateriel $photos) {}
+    public function __construct(private EntityManagerInterface $em, private AccesParc $acces,private LocalisationParc $localisations,private PhotosMateriel $photos,private NumerotationInventaireV99 $numerotation) {}
     public static function texte(array $v,string $f,int $max,bool $requis=false): string {
         if(isset($v[$f])&&!is_scalar($v[$f]))throw new \DomainException('Champ invalide : '.$f.'.');
         $s=trim((string)($v[$f]??''));if(mb_strlen($s)>$max||($requis&&$s===''))throw new \DomainException($f.' : obligatoire ou trop long ('.$max.' caractères maximum).');return $s;
@@ -21,7 +21,7 @@ final class GestionParc
         if($nullable&&$id==='')return null;if(!Uuid::isValid($id))throw new \DomainException('Identifiant de référence invalide.');$o=$this->em->find($classe,Uuid::fromString($id));if(!$o)throw new \DomainException('Référence inexistante.');return $o;
     }
     private function transaction(callable $operation): mixed {
-        $db=$this->em->getConnection();$db->beginTransaction();try{$v=$operation();$this->em->flush();$db->commit();return $v;}catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();$this->em->clear();throw $e;}
+        $db=$this->em->getConnection();$db->beginTransaction();try{$v=$operation();$this->em->flush();$db->commit();return $v;}catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();if($this->em->isOpen())$this->em->clear();throw $e;}
     }
     private function trace(Materiel $m,string $action,array $donnees=[]): void {
         $m->setUpdatedAt(new \DateTimeImmutable());$this->em->persist((new Journal())->setMateriel($m)->setAction($action)->setDonnees($donnees)->setAuteur($this->acces->auteur()));
@@ -33,10 +33,13 @@ final class GestionParc
         try{$result=$this->transaction(function()use($m,$v,$nouvelle,&$ancienne){
             $nouveau=$m===null;
             if($m)$this->em->refresh($m,LockMode::PESSIMISTIC_WRITE);
-            $numero=mb_strtoupper(self::texte($v,'numero_inventaire',20,true));
+            $categorie=self::texte($v,'categorie',30,true);
+            $auto=$nouveau && (($v['inventaire_auto']??'')==='1' || trim((string)($v['numero_inventaire']??''))==='');
+            $numero=$auto?$this->numerotation->proposer(NumerotationInventaireV99::prefixe($categorie),true):mb_strtoupper(self::texte($v,'numero_inventaire',20,true));
             $nom=self::texte($v,'nom',255,true);$categorie=self::texte($v,'categorie',30,true);
             if(!isset(Materiel::CATEGORIES[$categorie]))throw new \DomainException('Catégorie inconnue.');
             $serie=self::texte($v,'numero_serie',100);$serie=$serie!==''?mb_strtoupper($serie):null;
+            if($serie!==null){$autreSerie=$this->em->getRepository(Materiel::class)->createQueryBuilder('m')->where('UPPER(TRIM(m.numeroSerie))=:serie')->setParameter('serie',$serie)->getQuery()->getResult();foreach($autreSerie as $autre)if(!$m||(string)$autre->getId()!==(string)$m->getId())throw new \DomainException('Doublon : le numéro de série '.$serie.' est déjà utilisé par le matériel '.$autre->getNumeroInventaire().'.');}
             $achat=self::date(self::texte($v,'date_achat',10));$garantie=self::date(self::texte($v,'fin_garantie',10));
             if($achat&&$garantie&&$garantie<$achat)throw new \DomainException('La garantie ne peut pas finir avant l’achat.');
             $service=$this->reference(Services::class,self::texte($v,'service',36),true);

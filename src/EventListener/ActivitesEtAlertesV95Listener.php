@@ -29,14 +29,11 @@ final class ActivitesEtAlertesV95Listener
   $em=$event->getObjectManager();$u=$em->getUnitOfWork();$actor=$this->security->getUser()?->getUserIdentifier()??'Automatisation';
   foreach(['CREATION'=>$u->getScheduledEntityInsertions(),'MODIFICATION'=>$u->getScheduledEntityUpdates(),'SUPPRESSION'=>$u->getScheduledEntityDeletions()] as $action=>$entities)foreach($entities as $entity){
    $meta=$em->getClassMetadata(get_class($entity));$class=$meta->getName();$module=$this->module($class);if($module===null)continue;
-   $changes=$u->getEntityChangeSet($entity);$details=[];
-   // Liste positive : ne jamais journaliser mots de passe, jetons, corps de messages, santé ou salaires.
-   $fields=['numero','reference','numero_ot','booking','numero_bl','nom','libelle','titre','statut','etat','active','bloque','roles','quantite','qte','value','type_mvt','stock_avant','stock_apres','poids','tonnage','pn_th','date_operation','dateSortie','dateInventaire','dateDebut','dateFin','date_production','code_equipement','code_service','code_dossier','campagne','sous_campagne'];
-   if(str_contains($class,'\\Rh\\'))$fields=['statut','etat','code_service'];
-   foreach($changes as $key=>$pair)if(in_array($key,$fields,true))$details[$key]=['avant'=>$this->value($pair[0]),'apres'=>$this->value($pair[1])];
-   if($action==='SUPPRESSION')foreach($fields as $key)if($meta->hasField($key))$details[$key]=['avant'=>$this->value($meta->getFieldValue($entity,$key)),'apres'=>null];
-   $id=method_exists($entity,'getId')?(string)$entity->getId():'';if($id==='')$id='en attente d’identifiant';
-   $log=new ActiviteCitrac($module,substr(strrchr($class,'\\'),1),$id,$action,$actor,$details);$em->persist($log);$u->computeChangeSet($em->getClassMetadata(ActiviteCitrac::class),$log);
+   $changes=$u->getEntityChangeSet($entity);
+   // V99 : le journal est écrit atomiquement par les triggers PostgreSQL,
+   // y compris DQL/SQL direct. Ne pas dupliquer ici ; garder les alertes métier.
+   $id=method_exists($entity,'getId')?(string)$entity->getId():'';
+   if($id==='')$id='en attente d’identifiant';
    $code=null;$title='';$owner=null;
    if($entity instanceof DemandeAchat){
     $owner=$entity->getCreatedBy()??$entity->getDemandeur();

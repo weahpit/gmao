@@ -62,12 +62,26 @@ class AppCustomAuthenticator extends AbstractLoginFormAuthenticator
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
-       /* if ($targetPath = $this->getTargetPath($request->getSession(), $firewallName)) {
-            return new RedirectResponse($targetPath);
-        }*/
+        // Après reconnexion, reprendre seulement une destination Maintenance/Réclamations locale.
+        // Les autres parcours gardent leur redirection historique vers le tableau de bord.
+        $targetPath=$this->getTargetPath($request->getSession(),$firewallName);
+        $destination=self::destinationModuleInterne($targetPath,$request->getSchemeAndHttpHost());
+        if($destination!==null){
+            $this->removeTargetPath($request->getSession(),$firewallName);
+            return new RedirectResponse($destination);
+        }
+        return new RedirectResponse($this->urlGenerator->generate('tdb_role'));
+    }
 
-        // For example:
-         return new RedirectResponse($this->urlGenerator->generate('tdb_role'));
+    private static function destinationModuleInterne(?string $target,string $origin): ?string
+    {
+        if(!$target || preg_match('/[\x00-\x20\x7f\\\\]/',$target))return null;
+        if(str_starts_with($target,$origin.'/'))$target=substr($target,strlen($origin));
+        if(!preg_match('~^/(?:maintenance|logistique/reclamations)(?:/|\?|$)|^/(?:administration/comptes-portail-clients|direction/statistiques-rh)(?:\?|$)~D',$target))return null;
+        $path=parse_url($target,PHP_URL_PATH);
+        if(!is_string($path)||str_contains($path,'%')||str_contains($path,'//'))return null;
+        foreach(explode('/',$path) as $part)if($part==='.'||$part==='..')return null;
+        return $target;
     }
 
     protected function getLoginUrl(Request $request): string

@@ -1,0 +1,1 @@
+{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') %}<nav class="nav nav-tabs mb-3" aria-label="Tableaux de bord Direction"><a class="nav-link {{ actif|default('general')=='general'?'active':'' }}" href="{{ path('tdb_role') }}">Bureau</a><a class="nav-link {{ actif|default('general')=='rh'?'active':'' }}" href="{{ path('direction_statistiques_rh') }}">RH</a></nav>{% endif %}
