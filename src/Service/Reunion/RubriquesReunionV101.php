@@ -13,7 +13,7 @@ final class RubriquesReunionV101 {
   if(!$this->security->isGranted($ecriture?'IS_AUTHENTICATED_FULLY':'IS_AUTHENTICATED_REMEMBERED')||(!$this->security->isGranted('ROLE_ADMIN')&&!$this->security->isGranted('ROLE_RESP_AQ')))throw new AccessDeniedException('Réunions réservées à l’Admin et à l’AQ.');
   if($ecriture&&$r?->isCloturee()&&!$this->security->isGranted('ROLE_ADMIN'))throw new AccessDeniedException('Après clôture, seul l’Admin peut modifier la réunion.');
  }
- public function installe(): bool {return (bool)$this->em->getConnection()->fetchOne("SELECT to_regclass('public.reunion_invitation_rubriques')::text");}
+ public function installe(): bool {foreach(['public.reunion_profil_rubriques','public.reunion_invitation_rubriques','public.reunion_document_v101'] as $table)if(!$this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$table]))return false;return true;}
  public function invitations(Reunion $r): array {
   if(!$this->installe())return [];
   $rows=$this->em->getConnection()->fetchAllAssociative('SELECT id,email,nom,lignes,valide_le,corrige_le,revision FROM public.reunion_invitation_rubriques WHERE reunion_id=? ORDER BY nom,email',[(string)$r->getId()]);

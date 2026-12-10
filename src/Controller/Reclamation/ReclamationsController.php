@@ -17,7 +17,7 @@ final class ReclamationsController extends AbstractController
 {
     public function __construct(private EntityManagerInterface $em,private GestionReclamations $gestion,private StockageDocumentsExport $stockage,private \Psr\Log\LoggerInterface $logger) {}
     private function element(string $classe,string $id): object { if(!Uuid::isValid($id))throw $this->createNotFoundException();return $this->em->find($classe,Uuid::fromString($id))??throw $this->createNotFoundException(); }
-    private function installation(Request $r): ?Response { $this->gestion->exigerInterne(!$r->isMethodSafe());if($this->gestion->installe())return null;return $this->render('reclamations/installation.html.twig',[],new Response('',503)); }
+    private function installation(Request $r): ?Response { $this->gestion->exigerInterne(!$r->isMethodSafe());if($this->gestion->installe())return null;return $this->render('reclamations/installation.html.twig',['manquants'=>$this->gestion->elementsManquants()],new Response('',503)); }
     private function upload(Request $r): mixed {
         $f=$r->files->get('fichiers',$r->files->get('fichier'));$liste=$f===null?[]:(is_array($f)?$f:[$f]);
         $recus=count(array_filter($liste,static fn($v)=>$v instanceof \Symfony\Component\HttpFoundation\File\UploadedFile && $v->getError()!==UPLOAD_ERR_NO_FILE));

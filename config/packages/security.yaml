@@ -156,6 +156,7 @@ security:
         # Enregistrement de presence a une reunion : page PUBLIQUE, hors session.
         # Protegee par le jeton present dans l'URL (voir PresenceReunionController).
         - { path: ^/presence/reunion, roles: PUBLIC_ACCESS }
+        - { path: '^/presence/rubriques/[a-f0-9]{64}$', roles: PUBLIC_ACCESS }
         # Tableau de bord public de supervision : code PIN fourni par
         # l'administrateur (voir SupervisionController).
         - { path: ^/supervision, roles: PUBLIC_ACCESS }

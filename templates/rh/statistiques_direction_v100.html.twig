@@ -1,22 +1,22 @@
 {% extends 'base.html.twig' %}
 {% block title %}RH — Statistiques Direction{% endblock %}
-{% block body %}<div class="container-fluid py-3">
+{% block body %}<link rel="stylesheet" href="{{ asset('css/citrac/rh-direction-v102.css') }}"><main class="rh-v102">
 {% include 'dashboard_role/_onglets_direction_v100.html.twig' with {actif:'rh'} %}
-<header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"><div><h1 class="h4">RH · Statistiques Direction</h1><p class="text-muted">Vue agrégée pour la Direction et l’Admin · actualisée {{ actualise }}</p></div><form method="get" class="d-flex gap-2"><label for="rh-annee">Année</label><input id="rh-annee" name="annee" type="number" class="form-control form-control-sm" value="{{ annee }}" min="2000" max="{{ anneeCourante+1 }}" required><button class="btn btn-primary btn-sm">Afficher</button></form></header>
-<p class="small text-muted">Effectif et contrats : situation actuelle. Mouvements, absences, formations et candidatures : année {{ annee }}. Aucun salaire individuel ni détail médical affiché.</p>
-{% for alerte in alertes %}<div class="alert alert-warning" role="alert">{{ alerte }}</div>{% endfor %}
+<header class="rh-hero"><div><p class="rh-kicker">CITRAC · Direction & Administration</p><h1>RH · Pilotage des équipes</h1><p>Indicateurs agrégés et répartitions · actualisés {{ actualise }}</p></div><form method="get" class="rh-filtres-sm"><label for="rh-annee">Année</label><input id="rh-annee" name="annee" type="number" value="{{ annee }}" min="2000" max="{{ anneeCourante+1 }}" required><button>Afficher</button></form></header>
+<p class="rh-note">Effectif et contrats : situation actuelle. Mouvements, absences, formations et candidatures : année {{ annee }}. Aucun salaire individuel ni détail médical affiché.</p>
+{% for alerte in alertes %}<div class="rh-alerte" role="alert">{{ alerte }}</div>{% endfor %}
 {% set cartes = [
- {titre:'Effectif actif',valeur:effectif ? effectif.actifs : null,note:'Situation actuelle'},
- {titre:'Employés suspendus',valeur:effectif ? effectif.suspendus : null,note:'Situation actuelle'},
- {titre:'Entrées',valeur:effectif ? effectif.entrees : null,note:'Embauches dans l’année'},
- {titre:'Sorties',valeur:effectif ? effectif.sorties : null,note:'Dates de sortie dans l’année'},
- {titre:'Contrats en cours',valeur:contrats ? contrats.en_cours : null,note:'Dates de validité incluses'},
- {titre:'Échéances à 60 jours',valeur:contrats ? contrats.echeances : null,note:'Contrats marqués en cours'},
- {titre:'Contrats à régulariser',valeur:contrats ? contrats.expires : null,note:'En cours mais date de fin dépassée'},
- {titre:'Absences à valider',valeur:absences ? absences.attente : null,note:'Demandes chevauchant l’année'},
- {titre:'Absences validées',valeur:absences ? absences.validees : null,note:'Nombre de demandes, pas de jours'},
- {titre:'Formations',valeur:formations ? formations.total : null,note:'Début dans l’année, hors annulations'},
- {titre:'Formations terminées',valeur:formations ? formations.terminees : null,note:'Début dans l’année'}
-] %}<div class="row g-3 mb-4">{% for c in cartes %}<div class="col-6 col-lg-3"><section class="card h-100 p-3"><h2 class="h6 text-muted">{{ c.titre }}</h2><strong class="h3">{{ c.valeur is not null ? c.valeur : 'Indisponible' }}</strong><p class="small text-muted mb-0">{{ c.note }}</p></section></div>{% endfor %}</div>
-<div class="row g-3">{% for titre,rows in {'Répartition par sexe (actifs)':sexe,'Effectif actif par service':services,'Types de contrats actuels':typesContrat,'Candidatures par étape — année sélectionnée':recrutement} %}<div class="col-12 col-lg-6"><section class="card p-3 h-100"><h2 class="h6">{{ titre }}</h2>{% if rows is null %}<p>Statistique indisponible.</p>{% else %}<div class="table-responsive" style="max-height:400px;overflow:auto"><table class="table table-sm" data-pagination="off"><thead><tr><th>Catégorie</th><th class="text-end">Nombre</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.libelle }}</td><td class="text-end">{{ row.total }}</td></tr>{% else %}<tr><td colspan="2">Aucune donnée enregistrée.</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section></div>{% endfor %}</div>
-<p class="small text-muted mt-3">Les effectifs sont des personnes ; les contrats, absences, formations et candidatures sont des enregistrements. Une personne peut avoir plusieurs enregistrements. Les valeurs indisponibles ne sont pas remplacées par zéro.</p></div>{% endblock %}
+ {titre:'Effectif actif',valeur:effectif ? effectif.actifs : null,note:'Situation actuelle',couleur:'bleu'},
+ {titre:'Employés suspendus',valeur:effectif ? effectif.suspendus : null,note:'Situation actuelle',couleur:'gris'},
+ {titre:'Entrées',valeur:effectif ? effectif.entrees : null,note:'Embauches dans l’année',couleur:'vert'},
+ {titre:'Sorties',valeur:effectif ? effectif.sorties : null,note:'Dates de sortie dans l’année',couleur:'rouge'},
+ {titre:'Contrats en cours',valeur:contrats ? contrats.en_cours : null,note:'Dates de validité incluses',couleur:'bleu'},
+ {titre:'Échéances à 60 jours',valeur:contrats ? contrats.echeances : null,note:'Contrats marqués en cours',couleur:'orange'},
+ {titre:'Contrats à régulariser',valeur:contrats ? contrats.expires : null,note:'Date de fin dépassée',couleur:'rouge'},
+ {titre:'Absences à valider',valeur:absences ? absences.attente : null,note:'Demandes chevauchant l’année',couleur:'orange'},
+ {titre:'Absences validées',valeur:absences ? absences.validees : null,note:'Nombre de demandes, pas de jours',couleur:'vert'},
+ {titre:'Formations',valeur:formations ? formations.total : null,note:'Début dans l’année, hors annulations',couleur:'ciel'},
+ {titre:'Formations terminées',valeur:formations ? formations.terminees : null,note:'Début dans l’année',couleur:'vert'}
+] %}<section class="rh-indicateurs" aria-label="Indicateurs RH">{% for c in cartes %}<article class="rh-kpi rh-{{ c.couleur }}"><h2>{{ c.titre }}</h2><strong>{{ c.valeur is not null ? c.valeur : 'Indisponible' }}</strong><p>{{ c.note }}</p></article>{% endfor %}</section>
+<section class="rh-graphiques" aria-label="Graphiques RH">{% for g in graphiques %}<article class="rh-graphe"><header><div><p class="rh-kicker">Répartition</p><h2>{{ g.titre }}</h2></div><span class="rh-total">{{ g.disponible ? g.total : 'Indisponible' }}</span></header>{% if not g.disponible %}<p class="rh-indisponible">Statistique indisponible. Aucune valeur zéro n’est fabriquée.</p>{% elseif g.lignes is empty %}<p class="rh-indisponible">Aucune donnée enregistrée.</p>{% else %}<div class="rh-barres" aria-label="{{ g.titre }}">{% for row in g.lignes %}<div class="rh-barre-ligne"><div class="rh-barre-label"><span>{{ row.libelle }}</span><strong>{{ row.total }}</strong></div><svg viewBox="0 0 300 18" preserveAspectRatio="none" role="img" aria-label="{{ row.libelle }} : {{ row.total }}"><title>{{ row.libelle }} : {{ row.total }}</title><rect x="0" y="0" width="300" height="18" rx="4" fill="#eef2f6"/><rect x="0" y="0" width="{{ row.largeur }}" height="18" rx="4" fill="{{ row.couleur }}"/></svg></div>{% endfor %}</div><p class="rh-note">Échelle relative au maximum du graphique : {{ g.maximum }}.</p><details class="rh-donnees"><summary>Données détaillées · Dérouler / Rabattre</summary><div class="rh-table-scroll"><table class="table table-sm rh-table-sm" data-pagination="off"><thead><tr><th>Catégorie</th><th>Nombre</th></tr></thead><tbody>{% for row in g.lignes %}<tr><td>{{ row.libelle }}</td><td>{{ row.total }}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}</article>{% endfor %}</section>
+<footer class="rh-note">Les effectifs sont des personnes ; contrats, absences, formations et candidatures sont des enregistrements. Une personne peut avoir plusieurs enregistrements. Les données indisponibles ne sont pas remplacées par zéro.</footer></main>{% endblock %}

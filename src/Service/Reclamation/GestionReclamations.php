@@ -18,7 +18,20 @@ final class GestionReclamations
     private function publier(Message $message,?CompteClient $compte=null): void { $this->em->persist($message);$this->notifications->programmer($message,$compte?->getEmail() ?? $this->security->getUser()?->getUserIdentifier()); }
     public function peutGerer(): bool { foreach(self::ROLES as $r)if($this->security->isGranted($r))return true;return false; }
     public function exigerInterne(bool $ecriture=true): void { if(!$this->security->isGranted($ecriture?'IS_AUTHENTICATED_FULLY':'IS_AUTHENTICATED_REMEMBERED')||!$this->peutGerer())throw new AccessDeniedException('Accès réservé aux réclamations clients.'); }
-    public function installe(): bool { foreach(['public.reclamation_compte_client','public.reclamation_ticket','public.reclamation_message','public.reclamation_mail_v86'] as $t)if($this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$t])===null)return false;return true; }
+    public function elementsManquants(): array {
+        $expected=[
+         'reclamation_ticket'=>['id','numero','dossier_id','client_id','cree_par_compte_id','assigne_id','objet','categorie','priorite','statut','cree_le','modifie_le','resolu_le','cloture_le'],
+         'reclamation_compte_client'=>['id','client_id','email','nom','password','actif','version_acces','cree_le'],
+         'reclamation_message'=>['id','ticket_id','contenu','auteur','interne','nature','cree_le','fichier','nom_fichier','pieces_jointes','format_contenu'],
+         'reclamation_mail_v86'=>['id','message_id','destinataire','sujet','contenu','tentatives','prochain_essai','envoye_le','erreur']
+        ];$missing=[];$db=$this->em->getConnection();
+        foreach($expected as $table=>$columns){
+         if(!$db->fetchOne('SELECT to_regclass(?)::text',['public.'.$table])){$missing[]=$table;continue;}
+         $available=array_column($db->fetchAllAssociative("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=?",[$table]),'column_name');
+         foreach(array_diff($columns,$available) as $column)$missing[]=$table.'.'.$column;
+        }return $missing;
+    }
+    public function installe(): bool {return $this->elementsManquants()===[];}
     public function exigerClient(Ticket $ticket,CompteClient $compte): void {
         if(!$compte->isActif() || (string)$ticket->getClient()->getId()!==(string)$compte->getClient()->getId())throw new AccessDeniedException('Ticket indisponible.');
     }
