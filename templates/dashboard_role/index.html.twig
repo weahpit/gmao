@@ -141,7 +141,7 @@
 {% endblock %}
 
 {% block body %}
-<div class="container-fluid py-2"><a class="btn btn-sm btn-outline-primary" href="{{ path('app_mes_reunions_v104') }}">Mon espace · Mes réunions et comptes rendus</a></div>
+{% if mesReunionsBloc is not null %}<section class="container-fluid py-2"><div class="card p-3"><h2 class="h5">Mes réunions</h2>{% include 'reunion/_mes_reunions_dashboard_v107.html.twig' with {mesReunions:mesReunionsBloc} only %}</div></section>{% endif %}
 <link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/apurement-cv.css') }}">
 <div class="container-fluid py-3">
@@ -334,6 +334,8 @@
                                 <div class="tdb-error">
                                     Donnees indisponibles : {{ carte.donnees.erreur }}
                                 </div>
+                            {% elseif carte.code == 'me_reunions' %}
+                                {% include 'reunion/_mes_reunions_dashboard_v107.html.twig' with {mesReunions:carte.donnees} only %}
                             {% elseif carte.type == 'chiffre' %}
                                 <div class="tdb-kpi">
                                     {{ carte.donnees.valeur }}{% if carte.donnees.unite is defined and carte.donnees.unite %}<span class="tdb-unite">{{ carte.donnees.unite }}</span>{% endif %}

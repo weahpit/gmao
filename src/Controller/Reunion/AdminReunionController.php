@@ -166,13 +166,13 @@ final class AdminReunionController extends AbstractController
 
     /** Ouverture / suspension des inscriptions. */
     #[Route('/{id}/statut/{statut}', name: 'app_admin_reunions_statut', methods: ['POST'])]
-    public function changerStatut(string $id, string $statut, Request $request, ReunionRepository $repo): Response
+    public function changerStatut(string $id, string $statut, Request $request, ReunionRepository $repo,\Psr\Log\LoggerInterface $logger): Response
     {
         $reunion = $repo->find($id);
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
-        $this->rubriques->autoriser($reunion,true);
+        $this->rubriques->autoriser($reunion,true,true);
 
         if (!$this->isCsrfTokenValid('reunion_statut_' . $reunion->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Session expiree, merci de reessayer.');
@@ -186,9 +186,12 @@ final class AdminReunionController extends AbstractController
             return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
         }
 
-        try{$this->rubriques->transition($reunion,$statut);}catch(\DomainException $e){$this->addFlash('danger',$e->getMessage());return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id]);}
+        try{$this->rubriques->transition($reunion,$statut);}
+        catch(\DomainException $e){$this->addFlash('danger',$e->getMessage());return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id],303);}
+        catch(\Symfony\Component\Security\Core\Exception\AccessDeniedException $e){throw $e;}
+        catch(\Throwable $e){$logger->error('Changement de statut réunion refusé',['reunion'=>$id,'statut'=>$statut,'exception'=>$e]);$this->addFlash('danger','Les inscriptions n’ont pas été modifiées. Vérifiez les migrations Réunions et le journal serveur. Rechargez le détail puis réessayez.');return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id],303);}
 
-        $this->addFlash('success', 'Statut mis a jour : ' . Reunion::STATUTS[$statut] . '.');
+        $this->addFlash('success', $statut==='ouverte'?'Inscriptions ouvertes. Le lien et le QR code sont disponibles ; les rubriques des participants sont désormais verrouillées.':'Statut mis à jour : '.Reunion::STATUTS[$statut].'.');
 
         return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
     }
@@ -201,7 +204,7 @@ final class AdminReunionController extends AbstractController
         if (!$reunion) {
             throw $this->createNotFoundException('Reunion introuvable.');
         }
-        $this->rubriques->autoriser($reunion,true);
+        $this->rubriques->autoriser($reunion,true,true);
 
         if (!$this->isCsrfTokenValid('reunion_cloture_' . $reunion->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Session expiree, merci de reessayer.');

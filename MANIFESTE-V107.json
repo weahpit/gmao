@@ -1,0 +1,33 @@
+{
+  "version": "V107",
+  "base": "V106 cumulative",
+  "date": "2026-12-11",
+  "migration_nouvelle": null,
+  "fichiers_modifies": [
+    "src/Controller/Dashboard/TableauDeBordRoleController.php",
+    "src/Controller/Reunion/AdminReunionController.php",
+    "src/Service/Dashboard/DonneesTableauDeBord.php",
+    "src/Service/Reunion/RubriquesReunionV101.php",
+    "templates/dashboard_role/index.html.twig",
+    "templates/reunion/mes_reunions_v104.html.twig"
+  ],
+  "fichiers_ajoutes": [
+    "CONTROLES-V107.md",
+    "LISEZ-MOI-V107.md",
+    "src/Service/Reunion/TableauMesReunionsV107.php",
+    "templates/reunion/_mes_reunions_dashboard_v107.html.twig"
+  ],
+  "sha256": {
+    "src/Controller/Dashboard/TableauDeBordRoleController.php": "5b0e8a68b439832677b4bfeeeb9d68599f9ed1768531c232d57348242ef5acfa",
+    "src/Controller/Reunion/AdminReunionController.php": "af2aa562919d21c9586cc3f67bf010c69eb4574cbe0cd2ffad3515ac2d317d1a",
+    "src/Service/Dashboard/DonneesTableauDeBord.php": "78def1c5ad9c49024a7c4017e5b67605f9f86bb8b9e521bebf2370a07554a77b",
+    "src/Service/Reunion/RubriquesReunionV101.php": "f8901a367755fa3c084410b770fca297acc7724339df97ed38a22686b22db558",
+    "templates/dashboard_role/index.html.twig": "eb2c82912c5ab722a774bbb815d0d20e0996315b7197d4a033bb3665b9ee2485",
+    "templates/reunion/mes_reunions_v104.html.twig": "3f51ec0fd33b8bbd808b2593a7229fdf24ff7a50e390ac64b0d61277f4e0de77",
+    "CONTROLES-V107.md": "36ce14c51c298a5d18f03bc6435b7baaa530664c17974c150dcdfca9f1a36551",
+    "LISEZ-MOI-V107.md": "e4a665eb73aef3b88a77a7a59a6cea074f843dee1b1de54d7c648643fc983ec3",
+    "src/Service/Reunion/TableauMesReunionsV107.php": "5ccc21424c518393805e1f508a65e2b8c23e4c218118ce8928f699b91f8bba11",
+    "templates/reunion/_mes_reunions_dashboard_v107.html.twig": "ff465f1a80a5b64bbfb92d77acfe3b90b0ec7b247ad4a813ae44379362ad5897"
+  },
+  "validation": "PHP local, doubles, Twig, Chromium ; Symfony/LWS/SMTP réel non vérifié."
+}

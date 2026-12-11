@@ -1744,8 +1744,7 @@ class DonneesTableauDeBord
 
     public function monEspaceReunions(User $utilisateur): array
     {
-        $total=$this->em->getRepository(\App\Entity\Reunion\ParticipantReunion::class)->compterMonCompte($utilisateur);
-        return ['valeur'=>$total,'unite'=>'participations','detail'=>'Consultez Mes réunions pour ouvrir les dates, horaires, objet et comptes rendus publiés.'];
+        return (new \App\Service\Reunion\TableauMesReunionsV107($this->em->getRepository(\App\Entity\Reunion\ParticipantReunion::class)))->donnees($utilisateur);
     }
 
     public function monEspaceAbsences(User $utilisateur): array

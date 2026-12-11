@@ -9,8 +9,8 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 final class RubriquesReunionV101 {
  public function __construct(private EntityManagerInterface $em,private Security $security,private ProgrammationNotifications $notifications) {}
- public function autoriser(?Reunion $r=null,bool $ecriture=false): void {
-  if(!$this->security->isGranted($ecriture?'IS_AUTHENTICATED_FULLY':'IS_AUTHENTICATED_REMEMBERED')||(!$this->security->isGranted('ROLE_ADMIN')&&!$this->security->isGranted('ROLE_RESP_AQ')))throw new AccessDeniedException('Réunions réservées à l’Admin et à l’AQ.');
+ public function autoriser(?Reunion $r=null,bool $ecriture=false,bool $memorisee=false): void {
+  if(!$this->security->isGranted($ecriture&&!$memorisee?'IS_AUTHENTICATED_FULLY':'IS_AUTHENTICATED_REMEMBERED')||(!$this->security->isGranted('ROLE_ADMIN')&&!$this->security->isGranted('ROLE_RESP_AQ')))throw new AccessDeniedException('Réunions réservées à l’Admin et à l’AQ.');
   if($ecriture&&$r?->isCloturee()&&!$this->security->isGranted('ROLE_ADMIN'))throw new AccessDeniedException('Après clôture, seul l’Admin peut modifier la réunion.');
  }
  public function installe(): bool {foreach(['public.reunion_profil_rubriques','public.reunion_invitation_rubriques','public.reunion_document_v101'] as $table)if(!$this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text',[$table]))return false;return true;}
@@ -73,9 +73,9 @@ final class RubriquesReunionV101 {
   }catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();throw $e;}
  }
  public function transition(Reunion $r,string $statut): void {
-  $this->autoriser($r,true);$db=$this->em->getConnection();$db->beginTransaction();
+  $this->autoriser($r,true,true);$db=$this->em->getConnection();$db->beginTransaction();
   try{
-   $this->em->refresh($r,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->autoriser($r,true);
+   $this->em->refresh($r,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->autoriser($r,true,true);
    if(!isset(Reunion::STATUTS[$statut]))throw new \DomainException('Statut inconnu.');
    if($r->isRubriquesWorkflow()){
     if($statut==='en_attente'&&$r->isRubriquesVerrouillees())throw new \DomainException('Les rubriques restent verrouillées après la première ouverture. Fermez les inscriptions vers Relecture.');
