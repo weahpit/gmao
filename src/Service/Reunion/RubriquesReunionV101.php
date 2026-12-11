@@ -66,7 +66,7 @@ final class RubriquesReunionV101 {
     // Une autre réunion a pu fixer les rubriques pour la première fois entre les deux invitations.
     if(!$rows){$labels=json_decode($p['rubriques'],true,512,JSON_THROW_ON_ERROR);$rows=array_map(static fn($label)=>['rubrique'=>$label,'valeur'=>'','observation'=>'','additif'=>''],$labels);}
     $values=$v['valeur']??[];$observations=$v['observation']??[];if(!is_array($values)||!is_array($observations)||count($values)!==count($rows))throw new \DomainException('Tableau incomplet. Rechargez la page.');
-    foreach($rows as $n=>&$row){$row['valeur']=self::texte($values[$n]??null,4000,'Valeur',true);$row['observation']=self::texte($observations[$n]??'',8000,'Observation');}unset($row);
+    foreach($rows as $n=>&$row){$row['valeur']=self::texte($values[$n]??null,4000,'Valeur',true);$row['observation']=self::texte($observations[$n]??'',8000,'Observation');$row['valeur_participant']=$row['valeur'];$row['observation_participant']=$row['observation'];}unset($row);
     $db->executeStatement("UPDATE public.reunion_invitation_rubriques SET lignes=?::jsonb,valide_le=timezone('UTC',now()),revision=revision+1 WHERE id=?",[json_encode($rows,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$info['id']]);
    }
    $db->commit();
@@ -94,7 +94,7 @@ final class RubriquesReunionV101 {
    if($state['statut']==='cloturee'&&!$this->security->isGranted('ROLE_ADMIN'))throw new AccessDeniedException('Après clôture, seul l’Admin peut corriger.');
    $i=$db->fetchAssociative('SELECT * FROM public.reunion_invitation_rubriques WHERE id=? AND reunion_id=? FOR UPDATE',[$id,(string)$reunion->getId()]);if(!$i)throw new \DomainException('Participant introuvable.');
    if((string)($v['revision']??'')!==(string)$i['revision'])throw new \DomainException('Version modifiée : rechargez la fiche.');
-   $rows=json_decode($i['lignes'],true,512,JSON_THROW_ON_ERROR);foreach($rows as $n=>&$row){$row['valeur']=self::texte($v['valeur'][$n]??null,4000,'Valeur',true);$row['observation']=self::texte($v['observation'][$n]??'',8000,'Observation');$row['additif']=self::texte($v['additif'][$n]??'',8000,'Additif AQ/Admin');}unset($row);
+   $rows=json_decode($i['lignes'],true,512,JSON_THROW_ON_ERROR);foreach($rows as $n=>&$row){if(!array_key_exists('valeur_participant',$row)&&empty($i['corrige_le'])){$row['valeur_participant']=(string)($row['valeur']??'');$row['observation_participant']=(string)($row['observation']??'');}$row['valeur']=self::texte($v['valeur'][$n]??null,4000,'Valeur',true);$row['observation']=self::texte($v['observation'][$n]??'',8000,'Observation');$row['additif']=self::texte($v['additif'][$n]??'',8000,'Additif AQ/Admin');}unset($row);
    $db->executeStatement("UPDATE public.reunion_invitation_rubriques SET lignes=?::jsonb,corrige_le=timezone('UTC',now()),corrige_par=?,revision=revision+1 WHERE id=?",[json_encode($rows,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),mb_substr($this->security->getUser()?->getUserIdentifier()??'Admin/AQ',0,180),$id]);$db->commit();
   }catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();throw $e;}
  }

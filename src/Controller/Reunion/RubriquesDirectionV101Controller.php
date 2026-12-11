@@ -8,17 +8,17 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Uuid;
 final class RubriquesDirectionV101Controller extends AbstractController {
  #[Route('/admin/reunions/{id}/rubriques',name:'reu_rubriques_direction',methods:['GET','POST'])]
- public function index(string $id,Request $r,ReunionRepository $repo,RubriquesReunionV101 $rubriques,DocumentsReunionV101 $documents,OrdrePassageV105 $ordre): Response {
-  if(!Uuid::isValid($id))throw $this->createNotFoundException();$reunion=$repo->find($id)??throw $this->createNotFoundException();$rubriques->autoriser($reunion,!$r->isMethodSafe());$erreur=null;
+ public function index(string $id,Request $r,ReunionRepository $repo,RubriquesReunionV101 $rubriques,DocumentsReunionV101 $documents,OrdrePassageV105 $ordre,\Psr\Log\LoggerInterface $logger): Response {
+  if(!Uuid::isValid($id))throw $this->createNotFoundException();$reunion=$repo->find($id)??throw $this->createNotFoundException();$rubriques->autoriser($reunion,!$r->isMethodSafe(),$r->request->getString('action')==='ordre');$erreur=null;
   if(!$rubriques->installe())return new Response('Appliquer la migration Réunions V101.',503);
   if($r->isMethod('POST')){
    if(!$this->isCsrfTokenValid('rubriques_admin_'.$id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.');
    try{
     if($r->request->getString('action')==='corriger'){$invite=$r->request->getString('invitation');if(!Uuid::isValid($invite))throw new \DomainException('Participant invalide.');$rubriques->corriger($reunion,$invite,$r->request->all());}
-    elseif($r->request->getString('action')==='ordre'){$ordre->enregistrer($reunion,$r->request->all('ordre'));}
+    elseif($r->request->getString('action')==='ordre'){$ordre->enregistrer($reunion,$r->request->all('ordre'));$this->addFlash('success','Ordre par défaut enregistré et appliqué aux listes et exports.');}
     elseif($r->request->getString('action')==='document'){$f=$r->files->get('document');if(!$f instanceof \Symfony\Component\HttpFoundation\File\UploadedFile)throw new \DomainException('Choisissez un fichier.');$documents->charger($reunion,$f,$r->request->getString('logo')==='1');}
     else throw new \DomainException('Action inconnue.');return $this->redirectToRoute('reu_rubriques_direction',['id'=>$id],303);
-   }catch(\DomainException $e){$erreur=$e->getMessage();}
+   }catch(\DomainException $e){$erreur=$e->getMessage();}catch(\Symfony\Component\Security\Core\Exception\AccessDeniedException $e){throw $e;}catch(\Throwable $e){$reference=bin2hex(random_bytes(5));$logger->error('Écriture rubriques refusée',['reference'=>$reference,'reunion'=>$id,'action'=>$r->request->getString('action'),'exception'=>$e]);$erreur='Enregistrement non validé. Vérifiez les migrations et le journal serveur. Référence : '.$reference;}
   }
   $response=$this->render('reunion/rubriques_direction_v101.html.twig',['reunion'=>$reunion,'invitations'=>$rubriques->invitations($reunion),'documents'=>$documents->liste($reunion),'erreur'=>$erreur,'logoDisponible'=>$documents->logo($reunion)!==null,'ordreDisponible'=>$ordre->installe()],new Response('',$erreur?422:200));$response->headers->set('Cache-Control','private, no-store');return $response;
  }

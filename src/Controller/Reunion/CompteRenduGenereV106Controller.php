@@ -11,10 +11,10 @@ final class CompteRenduGenereV106Controller extends AbstractController {
  #[Route('/admin/reunions/{id}/cr-genere',name:'reu_cr_genere_v106',methods:['POST'])]
  public function modifier(string $id,Request $request,ReunionRepository $repo,CompteRenduGenereV106 $cr,\Psr\Log\LoggerInterface $logger): Response {
   if(!Uuid::isValid($id))throw $this->createNotFoundException();$r=$repo->find($id)??throw $this->createNotFoundException();
-  $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');if(!$this->isGranted('ROLE_ADMIN')&&!$this->isGranted('ROLE_RESP_AQ'))throw $this->createAccessDeniedException();
+  $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');if(!$this->isGranted('ROLE_ADMIN')&&!$this->isGranted('ROLE_RESP_AQ'))throw $this->createAccessDeniedException();
   if(!$this->isCsrfTokenValid('cr_genere_'.$id,$request->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.');
   try{match($request->request->getString('action')){'generer'=>$cr->generer($r),'publier'=>$cr->publier($r,true,$request->request->getInt('revision')),'retirer'=>$cr->publier($r,false,$request->request->getInt('revision')),default=>throw new \DomainException('Action inconnue.')};$this->addFlash('success',$request->request->getString('action')==='generer'?'Compte rendu généré. Relisez-le puis publiez-le pour les participants.':'Publication du compte rendu généré mise à jour.');}
-  catch(\DomainException $e){$this->addFlash('danger',$e->getMessage());}catch(\Symfony\Component\Security\Core\Exception\AccessDeniedException $e){throw $e;}catch(\Throwable $e){$logger->error('Compte rendu généré indisponible',['exception'=>$e]);$this->addFlash('danger','Génération indisponible : vérifiez TCPDF, les migrations et le journal serveur. Le compte rendu précédent est conservé.');}
+  catch(\DomainException $e){$this->addFlash('danger',$e->getMessage());}catch(\Symfony\Component\Security\Core\Exception\AccessDeniedException $e){throw $e;}catch(\Throwable $e){$reference=bin2hex(random_bytes(5));$logger->error('Compte rendu généré indisponible',['reference'=>$reference,'reunion'=>$id,'action'=>$request->request->getString('action'),'exception'=>$e]);$this->addFlash('danger','Génération non validée. Vérifiez TCPDF, les migrations et le journal serveur. Le CR précédent est conservé. Référence : '.$reference);}
   return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id],303);
  }
  #[Route('/admin/reunions/{id}/cr-genere.pdf',name:'reu_cr_genere_pdf_v106',methods:['GET'])]
