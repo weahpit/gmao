@@ -57,7 +57,7 @@ final class AdminReunionController extends AbstractController
     #[Route('', name: 'app_admin_reunions', methods: ['GET', 'POST'])]
     public function index(Request $request, ReunionRepository $repo, \Psr\Log\LoggerInterface $logger): Response
     {
-        $this->rubriques->autoriser(null,!$request->isMethodSafe());
+        $this->rubriques->autoriser(null,false);
         $erreurs = [];
 
         if ($request->isMethod('POST')) {
@@ -73,7 +73,7 @@ final class AdminReunionController extends AbstractController
             $dateDebut = trim((string) $request->request->get('date_debut', ''));
             $dateFin   = trim((string) $request->request->get('date_fin', ''));
 
-            if(mb_strlen($titre)>180||mb_strlen($lieu)>180||mb_strlen($objet)>10000)$erreurs[]='Titre/lieu : 180 caractères maximum ; objet : 10 000 caractères.';
+            if(mb_strlen($titre)>180||mb_strlen($lieu)>150||mb_strlen($objet)>10000)$erreurs[]='Titre : 180 caractères ; lieu : 150 caractères ; objet : 10 000 caractères maximum.';
             if ($titre === '') {
                 $erreurs[] = 'Le titre de la reunion est obligatoire.';
             }
@@ -87,11 +87,11 @@ final class AdminReunionController extends AbstractController
                         ->setTitre($titre)
                         ->setObjet($objet !== '' ? $objet : null)
                         ->setLieu($lieu !== '' ? $lieu : null)
-                        ->setDateDebut(new \DateTimeImmutable($dateDebut))
+                        ->setDateDebut(\App\Service\Reunion\CreationReunionV106::date($dateDebut))
                         ->setStatut(Reunion::STATUT_EN_ATTENTE);
 
                     if ($dateFin !== '') {
-                        $fin=new \DateTimeImmutable($dateFin);if($fin<$reunion->getDateDebut())throw new \DomainException('La date de fin doit suivre le début.');$reunion->setDateFin($fin);
+                        $fin=\App\Service\Reunion\CreationReunionV106::date($dateFin);if($fin<$reunion->getDateDebut())throw new \DomainException('La date de fin doit suivre le début.');$reunion->setDateFin($fin);
                     }
 
                     $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -106,10 +106,11 @@ final class AdminReunionController extends AbstractController
                     $this->em->persist($reunion);
                     $this->em->flush();
                     $nombre=$this->rubriques->inviter($reunion);
-                    if($nombre===0)throw new \DomainException('Activez Envoi Invitation Réunion et choisissez les participants dans les notifications.');
+
                     $this->em->flush();$conn->commit();
 
-                    $this->addFlash('success', 'Réunion créée : inscriptions fermées. Invitations personnelles programmées ; les participants préparent leurs rubriques.');
+                    $this->addFlash('success', 'Réunion enregistrée : inscriptions fermées.');
+                    $this->addFlash($nombre>0?'success':'warning',$nombre>0?$nombre.' invitation(s) personnelle(s) programmée(s).':'Aucun destinataire actif : réunion conservée. Configurez Envoi Invitation Réunion puis cliquez sur Programmer les invitations dans son détail.');
 
                     return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
                 } catch (\Throwable $e) {
@@ -129,6 +130,7 @@ final class AdminReunionController extends AbstractController
             'statuts'       => Reunion::STATUTS,
             'reunionActive' => $active,
             'qrImage'       => $this->qrDe($active, 500),
+            'saisie'=>$request->isMethod('POST')?$request->request->all():[],
         ]);
     }
 
@@ -138,6 +140,7 @@ final class AdminReunionController extends AbstractController
         ReunionRepository $repo,
         ParticipantReunionRepository $participants,
         EnvoiCompteRenduReunion $envoiCompteRendu,
+        \App\Service\Reunion\CompteRenduGenereV106 $crGenere,
     ): Response
     {
         $reunion = $repo->find($id);
@@ -157,6 +160,7 @@ final class AdminReunionController extends AbstractController
             'statuts'      => Reunion::STATUTS,
             'lienPublic'   => $lienRelatif,
             'invitationsRubriques'=>$this->rubriques->invitations($reunion),
+            'crGenere'=>$crGenere->informations($reunion),'crGenereInstalle'=>$crGenere->installe(),
         ]);
     }
 

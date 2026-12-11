@@ -26,9 +26,13 @@ final class MesReunionsV104Controller extends AbstractController {
   return $this->prive($this->render('reunion/mes_reunions_v104.html.twig',['participations'=>$this->participants->pourMonCompte($user,$page),'page'=>$page,'pages'=>$pages,'total'=>$total]));
  }
  #[Route('/{id}',name:'app_mes_reunions_detail_v104',methods:['GET'])]
- public function detail(string $id): Response {
+ public function detail(string $id,?\App\Service\Reunion\CompteRenduGenereV106 $cr=null): Response {
   $presence=$this->presence($id);$reunion=$presence->getReunion();
-  return $this->prive($this->render('reunion/ma_reunion_detail_v104.html.twig',['reunion'=>$reunion,'presence'=>$presence,'participantsLecture'=>$this->consultation->liste($reunion)]));
+  return $this->prive($this->render('reunion/ma_reunion_detail_v104.html.twig',['reunion'=>$reunion,'presence'=>$presence,'participantsLecture'=>$this->consultation->liste($reunion),'crGenere'=>$cr?->informations($reunion)]));
+ }
+ #[Route('/{id}/compte-rendu-genere.pdf',name:'app_mes_reunions_cr_genere_v106',methods:['GET'])]
+ public function genere(string $id,\App\Service\Reunion\CompteRenduGenereV106 $cr): Response {
+  $r=$this->presence($id)->getReunion();return $this->prive(new Response($cr->contenu($r,true),200,['Content-Type'=>'application/pdf','Content-Disposition'=>'attachment; filename="CITRAC-compte-rendu-genere.pdf"','X-Content-Type-Options'=>'nosniff']));
  }
  #[Route('/{id}/compte-rendu',name:'app_mes_reunions_cr_v104',methods:['GET'])]
  public function compteRendu(string $id): Response {

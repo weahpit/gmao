@@ -64,30 +64,30 @@
 
                     <div class="mb-2">
                         <label class="form-label mb-1">Titre <span class="text-danger">*</span></label>
-                        <input type="text" name="titre" class="form-control" placeholder="Ex : Reunion mensuelle HSE" required>
+                        <input type="text" name="titre" maxlength="180" value="{{ saisie.titre|default('') }}" class="form-control" placeholder="Ex : Reunion mensuelle HSE" required>
                     </div>
                     <div class="mb-2">
                         <label class="form-label mb-1">Objet</label>
-                        <textarea name="objet" class="form-control" rows="2" placeholder="Ordre du jour / objet de la reunion"></textarea>
+                        <textarea name="objet" maxlength="10000" class="form-control" rows="2" placeholder="Ordre du jour / objet de la reunion">{{ saisie.objet|default('') }}</textarea>
                     </div>
                     <div class="mb-2">
                         <label class="form-label mb-1">Lieu</label>
-                        <input type="text" name="lieu" class="form-control" placeholder="Ex : Salle de conference">
+                        <input type="text" name="lieu" maxlength="150" value="{{ saisie.lieu|default('') }}" class="form-control" placeholder="Ex : Salle de conference">
                     </div>
                     <div class="row g-2 mb-2">
                         <div class="col-6">
                             <label class="form-label mb-1">Debut <span class="text-danger">*</span></label>
-                            <input type="datetime-local" name="date_debut" class="form-control" required>
+                            <input type="datetime-local" name="date_debut" value="{{ saisie.date_debut|default('') }}" class="form-control" required>
                         </div>
                         <div class="col-6">
                             <label class="form-label mb-1">Fin (prevue)</label>
-                            <input type="datetime-local" name="date_fin" class="form-control">
+                            <input type="datetime-local" name="date_fin" value="{{ saisie.date_fin|default('') }}" class="form-control">
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-cacao w-100 mt-2">Créer et inviter · Préparation des rubriques</button>
+                    <button type="submit" class="btn btn-cacao w-100 mt-2">Enregistrer la réunion</button>
                     <small class="text-muted d-block mt-2">
-                        Les inscriptions restent fermées. Les destinataires activés dans « Envoi Invitation Réunion » reçoivent chacun leur lien personnel de préparation.
+                        Sans destinataire actif, la réunion est conservée et les invitations peuvent être programmées ensuite. Les inscriptions restent fermées. Les destinataires activés dans « Envoi Invitation Réunion » reçoivent chacun leur lien personnel de préparation.
                     </small>
                 </form>
             </div>

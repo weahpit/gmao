@@ -19,10 +19,12 @@ final class RubriquesReunionV101 {
   $rows=$this->em->getConnection()->fetchAllAssociative('SELECT id,email,nom,lignes,valide_le,corrige_le,revision FROM public.reunion_invitation_rubriques WHERE reunion_id=? ORDER BY nom,email',[(string)$r->getId()]);
   foreach($rows as &$row)$row['lignes']=json_decode($row['lignes'],true,512,JSON_THROW_ON_ERROR);unset($row);return (new OrdrePassageV105($this->em,$this))->trier($rows);
  }
- public function inviter(Reunion $r): int {
+ public function inviter(Reunion $r,bool $manquantes=false): int {
   $db=$this->em->getConnection();if(!$db->isTransactionActive())throw new \LogicException('Invitation dans la transaction de création.');
   $emails=$this->notifications->destinataires('REU_INVITATION');$us=[];foreach($this->notifications->utilisateurs() as $u)$us[strtolower(trim($u['email']))]=$u['nom'];
-  foreach($emails as $email){
+  $nombre=0;foreach($emails as $email){
+   if($manquantes&&$db->fetchOne('SELECT 1 FROM public.reunion_invitation_rubriques WHERE reunion_id=? AND email=?',[(string)$r->getId(),$email]))continue;
+   ++$nombre;
    $db->executeStatement("INSERT INTO public.reunion_profil_rubriques(email) VALUES (?) ON CONFLICT DO NOTHING",[$email]);
    $profil=$db->fetchAssociative('SELECT * FROM public.reunion_profil_rubriques WHERE email=?',[$email]);
    $labels=json_decode($profil['rubriques'],true,512,JSON_THROW_ON_ERROR);$lignes=array_map(static fn($label)=>['rubrique'=>$label,'valeur'=>'','observation'=>'','additif'=>''],$labels);
@@ -32,7 +34,7 @@ final class RubriquesReunionV101 {
    $payload=['_citrac_reu_v101'=>true,'titre'=>$r->getTitre(),'debut'=>$r->getDateDebut()?->format('d/m/Y H:i'),'lieu'=>$r->getLieu(),'premiere'=>!$profil['defini_le'],'lignes'=>$lignes,'lien'=>LiensEmailsNotifications::ORIGINE.'/presence/rubriques/'.$token];
    $this->notifications->programmerPersonnelReunionV101((string)$r->getId().'|rubriques|'.$id,$email,'CITRAC — Invitation Réunion — '.$r->getTitre(),json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
   }
-  return count($emails);
+  return $nombre;
  }
  public function personnelle(string $token): array {
   if(!preg_match('/^[a-f0-9]{64}$/D',$token))throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException('Invitation introuvable.');

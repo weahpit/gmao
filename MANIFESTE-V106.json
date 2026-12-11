@@ -1,0 +1,43 @@
+{
+  "version": "V106",
+  "base": "V105 cumulative",
+  "date": "2026-12-11",
+  "migration_nouvelle": "DoctrineMigrations\\Version20261211170000",
+  "fichiers_modifies": [
+    "src/Controller/Reunion/AdminReunionController.php",
+    "src/Controller/Reunion/MesReunionsV104Controller.php",
+    "src/Service/Reunion/RubriquesReunionV101.php",
+    "templates/reunion/admin_detail.html.twig",
+    "templates/reunion/admin_index.html.twig",
+    "templates/reunion/ma_reunion_detail_v104.html.twig"
+  ],
+  "fichiers_ajoutes": [
+    "CONTROLES-V106.md",
+    "LISEZ-MOI-V106.md",
+    "src/Controller/Reunion/CompteRenduGenereV106Controller.php",
+    "src/Migrations/Version20261211170000.php",
+    "src/Service/Reunion/CompteRenduGenereV106.php",
+    "src/Service/Reunion/CreationReunionV106.php",
+    "src/Service/Reunion/PdfCompteRenduV106.php",
+    "templates/reunion/_cr_genere_v106.html.twig",
+    "tests/reunion/v106.php"
+  ],
+  "sha256": {
+    "src/Controller/Reunion/AdminReunionController.php": "6f8a3c0bec395b72852e3d9f196d87a68ad6f0d54e4fe0eaad8c86b14100884e",
+    "src/Controller/Reunion/MesReunionsV104Controller.php": "daefe0d67411277d74ad8015083aa7fa29ccea9cc7a862a1ce550fb96823e90e",
+    "src/Service/Reunion/RubriquesReunionV101.php": "9145e7a3d008a1df13ea05ded6b9c8c49f50bede32b752a3e72f1b2bac5efa5e",
+    "templates/reunion/admin_detail.html.twig": "602c0be11ebc7b2ef82b05684983770cc00f48c5bb4512a7282137784825a1a9",
+    "templates/reunion/admin_index.html.twig": "35c1673b73a61a38233fedb18be597eab863c655a193b3f9fcb975ccc2876cd3",
+    "templates/reunion/ma_reunion_detail_v104.html.twig": "dbbbe84c9509f7ba7274e17559ced6fa7f86743597bb50b01d9ae8fbbbe07089",
+    "CONTROLES-V106.md": "95f44d69947189e6560c6f29a879a784069f7872d3f47f8d203586542b99265b",
+    "LISEZ-MOI-V106.md": "e6d2dd1ef03ea4a77779dc0aa10e04ad7417d1c2e3e6c7c0529cc19af18bd842",
+    "src/Controller/Reunion/CompteRenduGenereV106Controller.php": "0a8e8edb0a526ebf2859360bbb706dbb2b21dc9db1403c819ab482594f3eeb86",
+    "src/Migrations/Version20261211170000.php": "dc61221f80a7241bd5c14ee60924f396f508c5607876ebe4c62fb3ed10b214b7",
+    "src/Service/Reunion/CompteRenduGenereV106.php": "f0d3354cc7b746fef685ded2ab08050ee924e893d519a28a527a8c9b9c3661ee",
+    "src/Service/Reunion/CreationReunionV106.php": "b9f7e1e7d0ab29cb1e550064257e763fdfc9f168272e6ca8af2e6ea88acf5d67",
+    "src/Service/Reunion/PdfCompteRenduV106.php": "bfd26cc126a9667a2db78621c3db52a45a750b119f8b32632b5e05de41c29473",
+    "templates/reunion/_cr_genere_v106.html.twig": "07a30a16e33b7436945bcc50dc39a64bf9fad99f1841d3f2809562c6b4289e46",
+    "tests/reunion/v106.php": "8b88c89f1fc387ee0394b44adc8a9557cffd9ba21e2daff4bc0c1fabb3768b7f"
+  },
+  "validation": "Locale PHP/TCPDF, doubles de framework/base, PostgreSQL isolé, Twig et revue PDF ; Symfony/LWS/SMTP réel non vérifié."
+}
