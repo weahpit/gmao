@@ -391,56 +391,36 @@ final class AdminReunionController extends AbstractController
         }catch(\Throwable $e){if($mutationDb->isTransactionActive())$mutationDb->rollBack();throw $e;}finally{if($mutationDb->isTransactionActive())$mutationDb->commit();}
     }
 
-    /** Suppression definitive d'une reunion et de ses fichiers. */
-    #[Route('/{id}/supprimer', name: 'app_admin_reunions_supprimer', methods: ['POST'])]
-    public function supprimer(string $id, Request $request, ReunionRepository $repo): Response
+    /** Suppression réservée à l’administrateur ; CSRF avant toute transaction. */
+    #[Route('/{id}/supprimer', name: 'app_admin_reunions_supprimer', methods: ['POST'], priority: 20)]
+    public function supprimer(string $id, Request $request, ReunionRepository $repo, \Psr\Log\LoggerInterface $logger): Response
     {
-        $reunion = $repo->find($id);
-        if (!$reunion) {
-            throw $this->createNotFoundException('Reunion introuvable.');
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
+        $reunion=$repo->find($id);if(!$reunion)throw $this->createNotFoundException('Réunion introuvable.');
+        if(!$this->isCsrfTokenValid('reunion_suppr_'.$reunion->getId(),(string)$request->request->get('_token'))){
+            $this->addFlash('danger','Session expirée : rechargez le détail de la réunion puis réessayez.');
+            return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id],303);
         }
-        $this->rubriques->autoriser($reunion,true);
-        $fichiersASupprimer=[];$suppressionValidee=false;
-        $mutationDb=$this->em->getConnection();$mutationDb->beginTransaction();
+        $db=$this->em->getConnection();$fichiers=[];$titre=(string)$reunion->getTitre();
         try {
-        $this->em->refresh($reunion,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->rubriques->autoriser($reunion,true);
-
-        if (!$this->isCsrfTokenValid('reunion_suppr_' . $reunion->getId(), (string) $request->request->get('_token'))) {
-            $this->addFlash('danger', 'Session expiree, merci de reessayer.');
-
-            return $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
+            $db->beginTransaction();$this->em->refresh($reunion,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            $public=$this->getParameter('kernel.project_dir').'/public/';
+            if($reunion->getCompteRendu()&&basename($reunion->getCompteRendu())===$reunion->getCompteRendu())$fichiers[]=$public.$this->dossierComptesRendus.$reunion->getCompteRendu();
+            foreach($reunion->getParticipants() as $p)if($p->getSignature()&&basename($p->getSignature())===$p->getSignature())$fichiers[]=$public.$this->dossierSignatures.$p->getSignature();
+            if($db->fetchOne("SELECT to_regclass('public.reunion_document_v101')"))foreach($db->fetchAllAssociative('SELECT fichier FROM public.reunion_document_v101 WHERE reunion_id=?',[$id]) as $doc)if(preg_match('/^[a-f0-9]{40}\.(pdf|png|jpe?g)$/D',$doc['fichier']))$fichiers[]=$this->getParameter('kernel.project_dir').'/data/reunions/v101/'.$doc['fichier'];
+            // Cascade Doctrine et FK historiques : présences, invitations et documents.
+            $this->em->remove($reunion);$this->em->flush();$db->commit();
+        }catch(\Throwable $e){
+            if($db->isTransactionActive())$db->rollBack();
+            $logger->error('Suppression réunion V104 refusée',['reunion_id'=>$id,'exception'=>$e]);
+            $this->addFlash('danger','Suppression non effectuée. La réunion et ses fichiers sont conservés. Consultez le journal serveur pour vérifier les contraintes de base de données.');
+            return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id],303);
         }
-
-        $titre = (string) $reunion->getTitre();
-        $racinePublic = $this->getParameter('kernel.project_dir') . '/public/';
-
-        // Fichiers physiques : compte rendu PDF et signatures manuscrites des participants.
-        if ($reunion->getCompteRendu()) {
-            $chemin = $racinePublic . $this->dossierComptesRendus . $reunion->getCompteRendu();
-            if (is_file($chemin)) {
-                $fichiersASupprimer[]=$chemin;
-            }
-        }
-
-        foreach ($reunion->getParticipants() as $participant) {
-            if ($participant->getSignature()) {
-                $chemin = $racinePublic . $this->dossierSignatures . $participant->getSignature();
-                if (is_file($chemin)) {
-                    $fichiersASupprimer[]=$chemin;
-                }
-            }
-        }
-
-        if($this->rubriques->installe())foreach($mutationDb->fetchAllAssociative('SELECT fichier FROM public.reunion_document_v101 WHERE reunion_id=?',[(string)$reunion->getId()]) as $doc){if(preg_match('/^[a-f0-9]{40}\.(pdf|png|jpe?g)$/D',$doc['fichier']))$fichiersASupprimer[]=$this->getParameter('kernel.project_dir').'/data/reunions/v101/'.$doc['fichier'];}
-        // Les participants sont supprimes automatiquement (cascade + orphanRemoval).
-        $this->em->remove($reunion);
-        $this->em->flush();$suppressionValidee=true;
-
-        $this->addFlash('success', 'Reunion « ' . $titre . ' » supprimee definitivement avec ses participants et ses fichiers.');
-
-        return $this->redirectToRoute('app_admin_reunions');
-    
-        }catch(\Throwable $e){if($mutationDb->isTransactionActive())$mutationDb->rollBack();throw $e;}finally{if($mutationDb->isTransactionActive())$mutationDb->commit();if($suppressionValidee)foreach($fichiersASupprimer as $fichier)if(is_file($fichier))@unlink($fichier);}
+        $echecs=0;foreach(array_unique($fichiers) as $fichier)if(is_file($fichier)&&!@unlink($fichier)){$echecs++;$logger->warning('Fichier de réunion non supprimé après validation',['reunion_id'=>$id]);}
+        $this->addFlash('success','Réunion « '.$titre.' » supprimée définitivement avec ses participants.');
+        if($echecs)$this->addFlash('warning','Réunion supprimée ; certains fichiers doivent être nettoyés par l’administrateur système.');
+        return $this->redirectToRoute('app_admin_reunions',[],303);
     }
 
     /** Export CSV de la liste de presence. */

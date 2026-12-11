@@ -204,7 +204,7 @@
                     Supprime definitivement la reunion, sa liste de presence, les signatures et le compte rendu.
                     Cette action est irreversible.
                 </p>
-                {% if peutModifierReunion %}<form method="post" action="{{ path('app_admin_reunions_supprimer', {id: reunion.id}) }}">
+                {% if is_granted('ROLE_ADMIN') %}<form method="post" action="{{ path('app_admin_reunions_supprimer', {id: reunion.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('reunion_suppr_' ~ reunion.id) }}">
                     <button class="btn btn-sm btn-outline-danger w-100">Supprimer cette reunion</button>
                 </form>{% endif %}

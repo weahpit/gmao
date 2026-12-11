@@ -34,6 +34,7 @@ final class PresenceReunionController extends AbstractController
 {
     public function __construct(
         private EntityManagerInterface $em,
+        private \App\Service\Reunion\ConsultationParticipantsV104 $consultation,
         #[Autowire('%reunion_signatures%')] private string $dossierSignatures,
         #[Autowire('%reunion_comptes_rendus%')] private string $dossierComptesRendus,
     ) {}
@@ -64,6 +65,8 @@ final class PresenceReunionController extends AbstractController
             'reunion'          => $reunion,
             'services'         => $services,
             'dossierSignatures' => $this->dossierSignatures,
+            'inscritV104'=>$this->consultation->inscrit($reunion),
+            'participantsV104'=>$this->consultation->inscrit($reunion)?$this->consultation->liste($reunion):[],
         ];
     }
 
@@ -116,7 +119,7 @@ final class PresenceReunionController extends AbstractController
         }
 
         return $this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
-            'participants' => $participants->findParReunion($reunion),
+            'participants' => [],
             'envoye'       => false,
             'erreurs'      => [],
             'ancien'       => [],
@@ -159,7 +162,7 @@ final class PresenceReunionController extends AbstractController
         // Seule une reunion ouverte accepte de nouvelles presences.
         if (!$reunion->isOuverte()) {
             return $this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
-                'participants' => $participants->findParReunion($reunion),
+                'participants' => [],
                 'envoye'       => false,
                 'erreurs'      => ['La reunion n\'est plus ouverte aux inscriptions.'],
                 'ancien'       => $ancien,
@@ -230,7 +233,7 @@ final class PresenceReunionController extends AbstractController
 
         if ($erreurs !== []) {
             return $this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
-                'participants' => $participants->findParReunion($reunion),
+                'participants' => [],
                 'envoye'       => false,
                 'erreurs'      => $erreurs,
                 'ancien'       => $ancien,
@@ -256,9 +259,10 @@ final class PresenceReunionController extends AbstractController
 
         $this->em->persist($participant);
         $this->em->flush();
+        $this->consultation->enregistrer($reunion,$participant);
 
         return $this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
-            'participants' => $participants->findParReunion($reunion),
+            'participants' => [],
             'envoye'       => true,
             'erreurs'      => [],
             'ancien'       => [],

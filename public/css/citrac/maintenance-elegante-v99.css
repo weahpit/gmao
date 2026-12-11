@@ -1,23 +1,27 @@
-/* V99 — maintenance « Ardoise & eucalyptus », commandes compactes SM. */
-body.citrac-maintenance-v99{--gm-ink:#25364a;--gm-muted:#66788a;--gm-accent:#2d6b66;--gm-soft:#edf5f4;--gm-line:#dce5ec}
-body.citrac-maintenance-v99 .main-content{background:linear-gradient(145deg,#f6f8fb,#eef4f5)!important;color:var(--gm-ink)}
-body.citrac-maintenance-v99 :is(.gm-module,.main-content){--gm-cacao:#2d6b66;--gm-border:#dce5ec;--gm-paper:#fff;--gm-muted:#66788a;--gm-forest:#2d6b66;--gm-sage:#edf5f4;--gm-line:#dce5ec}
-body.citrac-maintenance-v99 :is(.gm-header,.page-header){background:linear-gradient(120deg,#e8eff7,#e8f4f0)!important;color:#25364a!important;border:1px solid #d2dfe8!important;border-radius:12px;padding:18px 22px!important;box-shadow:0 4px 16px #25364a08}
-body.citrac-maintenance-v99 :is(.gm-header h1,.gm-header p,.gm-header .gm-eyebrow,.page-title,h1,h2,h3){color:#25364a!important}
-body.citrac-maintenance-v99 :is(.gm-card,.card,.panel,#div_interventions){background:#fff!important;border:1px solid #dce5ec!important;border-radius:12px;box-shadow:0 4px 15px #25364a06}
-body.citrac-maintenance-v99 :is(.gm-nav a.active,.gm-table thead th,.table thead th,.fi-table thead th){background:#edf5f4!important;color:#254a49!important;border-color:#dce5ec!important}
-body.citrac-maintenance-v99 .main-content :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]),select){font-size:.875rem!important;line-height:1.5!important;padding:.25rem .5rem!important;min-height:31px!important;height:auto!important;border-radius:.375rem!important;border:1px solid #c7d4df!important;background:#fff;color:#25364a;max-width:100%;box-sizing:border-box}
-body.citrac-maintenance-v99 .main-content textarea{font-size:.875rem!important;line-height:1.5!important;padding:.25rem .5rem!important;min-height:72px!important;border:1px solid #c7d4df!important;border-radius:.375rem!important}
+/* V99 — maintenance « Bleu clair renforcé V104 », commandes compactes SM. */
+body.citrac-maintenance-v99{--gm-ink:#163f65;--gm-muted:#486981;--gm-accent:#1674b8;--gm-soft:#d9efff;--gm-line:#9fc9e7}
+body.citrac-maintenance-v99 .main-content{background:linear-gradient(145deg,#e8f4ff,#cce8ff)!important;color:var(--gm-ink)}
+body.citrac-maintenance-v99 :is(.gm-module,.main-content){--gm-cacao:#1674b8;--gm-border:#9fc9e7;--gm-paper:#fff;--gm-muted:#486981;--gm-forest:#1674b8;--gm-sage:#d9efff;--gm-line:#9fc9e7}
+body.citrac-maintenance-v99 :is(.gm-header,.page-header){background:linear-gradient(120deg,#b9ddfa,#ddf1ff)!important;color:#163f65!important;border:1px solid #86bce2!important;border-radius:12px;padding:18px 22px!important;box-shadow:0 4px 16px #163f6508}
+body.citrac-maintenance-v99 :is(.gm-header h1,.gm-header p,.gm-header .gm-eyebrow,.page-title,h1,h2,h3){color:#163f65!important}
+body.citrac-maintenance-v99 :is(.gm-card,.card,.panel,#div_interventions){background:#fff!important;border:1px solid #9fc9e7!important;border-radius:12px;box-shadow:0 4px 15px #163f6506}
+body.citrac-maintenance-v99 :is(.gm-nav a.active,.gm-table thead th,.table thead th,.fi-table thead th){background:#d9efff!important;color:#12476e!important;border-color:#9fc9e7!important}
+body.citrac-maintenance-v99 .main-content :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]),select){font-size:.875rem!important;line-height:1.5!important;padding:.25rem .5rem!important;min-height:31px!important;height:auto!important;border-radius:.375rem!important;border:1px solid #85b7db!important;background:#fff;color:#163f65;max-width:100%;box-sizing:border-box}
+body.citrac-maintenance-v99 .main-content textarea{font-size:.875rem!important;line-height:1.5!important;padding:.25rem .5rem!important;min-height:72px!important;border:1px solid #85b7db!important;border-radius:.375rem!important}
 body.citrac-maintenance-v99 .main-content :is(.btn,.gm-btn,button){font-size:.875rem!important;line-height:1.5!important;padding:.25rem .5rem!important;min-height:31px!important;border-radius:.375rem!important}
-body.citrac-maintenance-v99 :is(.gm-btn:not(.gm-btn-outline):not(.gm-btn-light),.btn-primary){background:#2d6b66!important;border-color:#2d6b66!important;color:#fff!important}
-body.citrac-maintenance-v99 :is(.gm-btn-outline,.gm-btn-light,.btn-outline-primary){background:#f5faf9!important;color:#2d6b66!important;border-color:#a9c8c4!important}
+body.citrac-maintenance-v99 :is(.gm-btn:not(.gm-btn-outline):not(.gm-btn-light),.btn-primary){background:#1674b8!important;border-color:#1674b8!important;color:#fff!important}
+body.citrac-maintenance-v99 :is(.gm-btn-outline,.gm-btn-light,.btn-outline-primary){background:#e6f4ff!important;color:#1674b8!important;border-color:#74aeda!important}
 body.citrac-maintenance-v99 :is(.gm-btn,.btn-primary):hover{filter:brightness(.94)}
-body.citrac-maintenance-v99 .main-content :is(input,select,textarea,button,.btn):focus-visible{outline:2px solid #408caa!important;outline-offset:2px;box-shadow:none!important}
+body.citrac-maintenance-v99 .main-content :is(input,select,textarea,button,.btn):focus-visible{outline:2px solid #096db5!important;outline-offset:2px;box-shadow:none!important}
 body.citrac-maintenance-v99 :is(.gm-table,.table,.fi-table){font-size:.875rem}
 body.citrac-maintenance-v99 :is(.gm-table td,.gm-table th){padding:9px 12px}
 body.citrac-maintenance-v99 :is(.gm-badge,.badge){border-radius:999px}
-body.citrac-maintenance-v99 .main-content :is(input[type=checkbox],input[type=radio]){accent-color:#2d6b66}
+body.citrac-maintenance-v99 .main-content :is(input[type=checkbox],input[type=radio]){accent-color:#1674b8}
 /* Garder les couleurs sémantiques des actions dangereuses et avertissements. */
 body.citrac-maintenance-v99 .btn-danger{background:#b42336!important;color:#fff!important;border-color:#b42336!important}
 body.citrac-maintenance-v99 .btn-warning{background:#f3ca72!important;color:#563c12!important;border-color:#dfb358!important}
 @media print{body.citrac-maintenance-v99 .main-content{background:#fff!important}}
+
+body.citrac-maintenance-v99 .gm-nav a.active{border-bottom:3px solid #1674b8!important;font-weight:700}
+body.citrac-maintenance-v99 .main-content :is(.table,.gm-table,.fi-table) tbody tr:nth-child(even){background:#edf7ff}
+body.citrac-maintenance-v99 .main-content :is(.table,.gm-table,.fi-table) tbody tr:hover{background:#d8edff}

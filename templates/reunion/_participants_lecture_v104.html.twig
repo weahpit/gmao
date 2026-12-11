@@ -1,0 +1,11 @@
+<div class="participants-lecture-v104">
+<p>{{ participantsLecture|length }} participant(s) inscrit(s). Cliquez sur un nom pour dérouler ses rubriques et valeurs.</p>
+{% for participant in participantsLecture %}
+<details class="participant-lecture-v104">
+<summary><strong>{{ participant.nom }}</strong>{% if participant.service %} · {{ participant.service }}{% endif %} · {{ participant.arrivee ? participant.arrivee|date('d/m/Y H:i','Africa/Abidjan') : 'Heure non renseignée' }}{% if participant.retard >= 15 %} · Retard : {{ participant.retard }} min{% endif %}</summary>
+<div class="table-responsive" style="overflow-x:auto"><table class="table"><thead><tr><th>Rubrique</th><th>Valeur</th><th>Observation</th><th>Additif</th></tr></thead><tbody>
+{% for ligne in participant.lignes %}<tr><td>{{ ligne.rubrique }}</td><td>{{ ligne.valeur|nl2br }}</td><td>{{ ligne.observation|nl2br }}</td><td>{{ ligne.additif|nl2br }}</td></tr>{% else %}<tr><td colspan="4">Aucune rubrique renseignée pour ce participant.</td></tr>{% endfor %}
+</tbody></table></div>
+</details>
+{% else %}<p>Aucun participant inscrit.</p>{% endfor %}
+</div>

@@ -1,0 +1,12 @@
+/* V104 — consultation en lecture seule */
+.participant-lecture-v104{border:1px solid #9fc9e7;border-radius:10px;background:#fff;margin:10px 0;padding:12px}
+.participant-lecture-v104 summary{cursor:pointer;color:#12476e;padding:5px;font-size:1rem;overflow-wrap:anywhere}
+.participant-lecture-v104[open] summary{border-bottom:1px solid #b9ddfa;margin-bottom:12px}
+.participant-lecture-v104 summary:focus-visible{outline:2px solid #096db5;outline-offset:3px}
+.participant-lecture-v104 table{width:100%;border-collapse:collapse;min-width:580px}
+.participant-lecture-v104 th{background:#d9efff;color:#12476e;text-align:left}
+.participant-lecture-v104 :is(th,td){padding:9px;border:1px solid #c1d9eb;vertical-align:top;overflow-wrap:anywhere}
+.reunions-espace-v104 .card{border-color:#9fc9e7;box-shadow:0 3px 14px #163f650a}
+.reunions-espace-v104 h1{color:#12476e}
+.citrac-notif-row{border-bottom:1px solid #e2e8f0;padding-bottom:7px}
+.citrac-notif-read{margin:0 12px 4px;white-space:normal}

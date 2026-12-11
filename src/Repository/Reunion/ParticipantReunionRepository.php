@@ -17,6 +17,26 @@ class ParticipantReunionRepository extends ServiceEntityRepository
         parent::__construct($registry, ParticipantReunion::class);
     }
 
+    /** Les présences historiques sont liées uniquement à l’e-mail du compte connecté. */
+    private function monCompte(\App\Entity\User $user): \Doctrine\ORM\QueryBuilder
+    {
+        $email=mb_strtolower(trim((string)$user->getEmail()));
+        return $this->createQueryBuilder('p')->innerJoin('p.reunion','r')->addSelect('r')
+            ->andWhere('LOWER(TRIM(p.email)) = :email')->andWhere('p.email IS NOT NULL')->setParameter('email',$email!==''?$email:'__aucun_compte__');
+    }
+    public function pourMonCompte(\App\Entity\User $user,int $page=1): array
+    {
+        return $this->monCompte($user)->orderBy('r.dateDebut','DESC')->addOrderBy('p.createdAt','DESC')->addOrderBy('p.id','ASC')->setFirstResult((max(1,$page)-1)*20)->setMaxResults(20)->getQuery()->getResult();
+    }
+    public function compterMonCompte(\App\Entity\User $user): int
+    {
+        return (int)$this->monCompte($user)->select('COUNT(p.id)')->getQuery()->getSingleScalarResult();
+    }
+    public function pourMonCompteReunion(\App\Entity\User $user,string $id): ?ParticipantReunion
+    {
+        return $this->monCompte($user)->andWhere('r.id = :id')->setParameter('id',$id)->setMaxResults(1)->getQuery()->getOneOrNullResult();
+    }
+
     /** @return ParticipantReunion[] */
     public function findParReunion(Reunion $reunion): array
     {

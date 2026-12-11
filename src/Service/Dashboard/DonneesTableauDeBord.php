@@ -1742,6 +1742,12 @@ class DonneesTableauDeBord
         return $this->em->getRepository(Employe::class)->findOneBy(['utilisateur' => $utilisateur]);
     }
 
+    public function monEspaceReunions(User $utilisateur): array
+    {
+        $total=$this->em->getRepository(\App\Entity\Reunion\ParticipantReunion::class)->compterMonCompte($utilisateur);
+        return ['valeur'=>$total,'unite'=>'participations','detail'=>'Consultez Mes réunions pour ouvrir les dates, horaires, objet et comptes rendus publiés.'];
+    }
+
     public function monEspaceAbsences(User $utilisateur): array
     {
         $employe = $this->monEmploye($utilisateur);

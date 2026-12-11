@@ -180,60 +180,13 @@
             </div>
         {% endif %}
 
-        {# ---------- Liste des deja enregistres ---------- #}
-        {% if participants is defined and participants is not empty %}
-            <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                    <h2 style="margin:0;">Participants enregistres</h2>
-                    <span class="count">{{ participants|length }} personne{{ participants|length > 1 ? 's' }}</span>
-                </div>
-                <div style="overflow-x:auto;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>N°</th>
-                                <th>Nom et prenoms</th>
-                                <th>{{ 'presence.heure_arrivee'|trans }}</th>
-                                <th class="hide-sm">Service</th>
-                                <th>Signature</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        {% for p in participants %}
-                            <tr{% if p.enRetard %} class="en-retard" title="Retard de {{ p.retardMinutes }} minutes"{% endif %}>
-                                <td class="num">{{ loop.index }}</td>
-                                <td>
-                                    <div class="nom">{{ p.nomComplet }}
-                                        {% if p.enRetard %}<span class="tag-retard">Retard {{ p.retardMinutes }} min</span>{% endif %}
-                                    </div>
-                                    <div class="num">{{ p.telephone }}</div>
-                                    {% if p.email %}<div class="num">{{ p.email }}</div>{% endif %}
-                                </td>
-                                <td class="num">
-                                    {% if p.instantArrivee %}
-                                        <span class="tag-heure">{{ p.instantArrivee|date('d/m/Y H:i') }}</span>
-                                    {% else %}
-                                        -
-                                    {% endif %}
-                                </td>
-                                <td class="hide-sm">{{ p.service ?? '-' }}</td>
-                                <td>
-                                    {% if p.signature %}
-                                        <img class="sig-thumb" src="{{ asset(dossierSignatures ~ p.signature) }}" alt="Signature {{ p.nomComplet }}">
-                                    {% else %}
-                                        <span class="num">-</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                <div class="legend-retard">
-                    <span class="dot"></span>
-                    En rouge : participant arrive 15 minutes ou plus apres le debut de la reunion.
-                </div>
-            </div>
+        {% if inscritV104|default(false) %}
+        <section class="card">
+            <h2>Participants inscrits — rubriques et valeurs</h2>
+            {% include 'reunion/_participants_lecture_v104.html.twig' with {participantsLecture: participantsV104} only %}
+        </section>
+        {% else %}
+        <p class="card">Après votre inscription, vous pourrez consulter les participants et dérouler leurs rubriques et valeurs depuis cette page.</p>
         {% endif %}
 
     {% endif %}
