@@ -295,6 +295,9 @@ class Lots extends AbstractController
             'situation' => $situation,
         ];
 
+        $periodeInvalide=false;
+        try{$filtres+=\App\Service\Production\PeriodeProductionV105::valider($brut['production_debut']??'',$brut['production_fin']??'');}
+        catch(\DomainException $e){$erreurs[]=$e->getMessage();$periodeInvalide=true;$filtres['periode_invalide']=true;foreach(['production_debut','production_fin'] as $key)$filtres[$key]=is_string($brut[$key]??null)?mb_substr($brut[$key],0,10):'';}
         $total = $this->lots->compterFiltres($filtres);
         $pages = $tous ? 1 : max(1, (int) ceil($total / self::PAR_PAGE));
         if ($page > $pages) {
@@ -309,6 +312,7 @@ class Lots extends AbstractController
 
         // Filtres a conserver dans les liens (modifier, pagination).
         $lienFiltres = array_filter([
+            'production_debut'=>$filtres['production_debut'],'production_fin'=>$filtres['production_fin'],
             'affichage'=>$tous ? 'tous' : 'page',
             'campagne'=>$filtres['campagne'], 'sous_campagne'=>$filtres['sous_campagne'],
             'q' => $filtres['q'],
@@ -363,7 +367,7 @@ class Lots extends AbstractController
             'peutModifier' => $this->peutModifier(),
             'peutSupprimer' => $this->isGranted('ROLE_ADMIN'),
             'situations' => self::SITUATIONS,
-        ]);
+        ],new Response('', $periodeInvalide?422:200));
     }
 
     /**
@@ -430,6 +434,7 @@ class Lots extends AbstractController
     private function retour(array $donnees): array
     {
         $retour = [
+            'production_debut'=>$donnees['filtre_production_debut']??'','production_fin'=>$donnees['filtre_production_fin']??'',
             'affichage'=>($donnees['filtre_affichage']??'')==='tous' ? 'tous' : 'page',
             'campagne'=>$this->campagnes->filtre($donnees['filtre_campagne']??null), 'sous_campagne'=>$donnees['filtre_sous_campagne']??'',
             'q' => trim((string) ($donnees['filtre_q'] ?? '')),
@@ -459,6 +464,7 @@ class Lots extends AbstractController
     private function filtresDepuis(array $donnees): array
     {
         return [
+            'production_debut'=>$donnees['filtre_production_debut']??'','production_fin'=>$donnees['filtre_production_fin']??'',
             'affichage'=>($donnees['filtre_affichage']??'')==='tous' ? 'tous' : 'page',
             'campagne'=>$donnees['filtre_campagne']??null, 'sous_campagne'=>$donnees['filtre_sous_campagne']??'',
             'q' => (string) ($donnees['filtre_q'] ?? ''),

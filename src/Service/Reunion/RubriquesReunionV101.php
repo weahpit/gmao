@@ -17,7 +17,7 @@ final class RubriquesReunionV101 {
  public function invitations(Reunion $r): array {
   if(!$this->installe())return [];
   $rows=$this->em->getConnection()->fetchAllAssociative('SELECT id,email,nom,lignes,valide_le,corrige_le,revision FROM public.reunion_invitation_rubriques WHERE reunion_id=? ORDER BY nom,email',[(string)$r->getId()]);
-  foreach($rows as &$row)$row['lignes']=json_decode($row['lignes'],true,512,JSON_THROW_ON_ERROR);unset($row);return $rows;
+  foreach($rows as &$row)$row['lignes']=json_decode($row['lignes'],true,512,JSON_THROW_ON_ERROR);unset($row);return (new OrdrePassageV105($this->em,$this))->trier($rows);
  }
  public function inviter(Reunion $r): int {
   $db=$this->em->getConnection();if(!$db->isTransactionActive())throw new \LogicException('Invitation dans la transaction de création.');

@@ -82,7 +82,7 @@
         <div class="dc-alert dc-alert-error mb-3" role="alert">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
             <div>
-                <strong>Le lot n'a pas été enregistré.</strong>
+                <strong>Vérifiez les informations saisies.</strong>
                 <ul class="mb-0 mt-1 ps-3">
                     {% for erreur in erreurs %}<li>{{ erreur }}</li>{% endfor %}
                 </ul>
@@ -102,6 +102,7 @@
         <div class="dc-card-body">
             <form method="get" action="{{ path('production_lot') }}" class="dc-form-grid">
                 {% include 'campagnes/_filtres.html.twig' with {prefixe:'production'} %}
+{% include 'logistique/lots/_periode_production_v105.html.twig' %}
 <div class="dc-field"><label class="dc-label" for="production-affichage">Affichage des enregistrements</label><select name="affichage" id="production-affichage" class="dc-input form-select form-select-sm"><option value="page" {{ not tous ? 'selected' : '' }}>25 par page</option><option value="tous" {{ tous ? 'selected' : '' }}>Tous — sans pagination</option></select><small>Le mode Tous conserve vos filtres. Un grand volume peut ralentir l’affichage.</small></div>
                 <div class="dc-field span-2">
                     <label class="dc-label" for="f-q">Recherche libre</label>
@@ -184,7 +185,8 @@
         <input type="hidden" name="_token" value="{{ csrf_token('lot_selection') }}">
 <input type="hidden" name="filtre_q" value="{{ filtres.q }}"><input type="hidden" name="filtre_situation" value="{{ filtres.situation }}"><input type="hidden" name="filtre_page" value="{{ page }}">
 <input type="hidden" name="filtre_proprietaire" value="{{ filtres.proprietaire ? filtres.proprietaire.id : '' }}"><input type="hidden" name="filtre_produit" value="{{ filtres.produit ? filtres.produit.id : '' }}"><input type="hidden" name="filtre_magasin" value="{{ filtres.magasin ? filtres.magasin.id : '' }}">
-        <input type="hidden" name="filtre_affichage" value="{{ tous ? 'tous' : 'page' }}"><input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
+        <input type="hidden" name="filtre_production_debut" value="{{ filtres.production_debut|default('') }}"><input type="hidden" name="filtre_production_fin" value="{{ filtres.production_fin|default('') }}">
+<input type="hidden" name="filtre_affichage" value="{{ tous ? 'tous' : 'page' }}"><input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
         <span class="lot-bulk-info"><strong id="lot-check-count">0</strong> lot(s) sélectionné(s)</span>
         <div class="lot-campagne-masse">
             <label for="campagne-masse">Campagne cible</label><select id="campagne-masse" name="campagne_masse" class="dc-input"><option value="">Sélectionner une campagne</option>{% for c in campagnes %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</select>
@@ -346,7 +348,8 @@
                     <form method="post" action="{{ path('production_lot_enregistrer') }}" id="form-lot">
                         <input type="hidden" name="_token" value="{{ csrf_token('lot_enregistrer') }}">
                         <input type="hidden" name="lot_id" value="{{ lotEdition ? lotEdition.id : '' }}">
-                        <input type="hidden" name="filtre_affichage" value="{{ tous ? 'tous' : 'page' }}"><input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
+                        <input type="hidden" name="filtre_production_debut" value="{{ filtres.production_debut|default('') }}"><input type="hidden" name="filtre_production_fin" value="{{ filtres.production_fin|default('') }}">
+<input type="hidden" name="filtre_affichage" value="{{ tous ? 'tous' : 'page' }}"><input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
                         <input type="hidden" name="filtre_q" value="{{ filtres.q }}">
                         <input type="hidden" name="filtre_situation" value="{{ filtres.situation }}">
                         <input type="hidden" name="filtre_page" value="{{ page }}">
@@ -459,7 +462,8 @@
                               data-confirm="Supprimer définitivement le lot {{ lotEdition.numeroLot }} ?">
                             <input type="hidden" name="_token" value="{{ csrf_token('lot_supprimer') }}">
                             <input type="hidden" name="lot_id" value="{{ lotEdition.id }}">
-                            <input type="hidden" name="filtre_affichage" value="{{ tous ? 'tous' : 'page' }}"><input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
+                            <input type="hidden" name="filtre_production_debut" value="{{ filtres.production_debut|default('') }}"><input type="hidden" name="filtre_production_fin" value="{{ filtres.production_fin|default('') }}">
+<input type="hidden" name="filtre_affichage" value="{{ tous ? 'tous' : 'page' }}"><input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
                         <input type="hidden" name="filtre_q" value="{{ filtres.q }}">
                             <input type="hidden" name="filtre_situation" value="{{ filtres.situation }}">
                             <input type="hidden" name="filtre_page" value="{{ page }}">
@@ -484,7 +488,8 @@
             <div class="modal-body">
                 <input type="hidden" name="_token" value="{{ csrf_token('lot_scission') }}">
                 <input type="hidden" name="lot_id" id="scission-lot-id" value="">
-                <input type="hidden" name="filtre_affichage" value="{{ tous ? 'tous' : 'page' }}"><input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
+                <input type="hidden" name="filtre_production_debut" value="{{ filtres.production_debut|default('') }}"><input type="hidden" name="filtre_production_fin" value="{{ filtres.production_fin|default('') }}">
+<input type="hidden" name="filtre_affichage" value="{{ tous ? 'tous' : 'page' }}"><input type="hidden" name="filtre_campagne" value="{{ filtres.campagne }}"><input type="hidden" name="filtre_sous_campagne" value="{{ filtres.sous_campagne|default('') }}">
                         <input type="hidden" name="filtre_q" value="{{ filtres.q }}">
                 <input type="hidden" name="filtre_situation" value="{{ filtres.situation }}">
                 <input type="hidden" name="filtre_page" value="{{ page }}">

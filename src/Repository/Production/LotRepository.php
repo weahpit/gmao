@@ -173,6 +173,8 @@ class LotRepository extends ServiceEntityRepository
             ->leftJoin('l.code_proprio', 'pr')
             ->leftJoin('l.code_magasin', 'm');
 
+        if(!empty($filtres['periode_invalide']))$qb->andWhere('1 = 0');
+        else \App\Service\Production\PeriodeProductionV105::appliquer($qb,'l',$filtres);
         $campagne=$filtres['campagne']??'toutes';
         if($campagne==='sans') $qb->andWhere('l.campagne IS NULL');
         elseif($campagne==='aucune') $qb->andWhere('1 = 0');

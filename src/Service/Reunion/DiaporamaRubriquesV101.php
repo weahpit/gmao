@@ -38,9 +38,10 @@ final class DiaporamaRubriquesV101 {
   foreach($rows as $i=>$row){$s.='<a:tr h="'.$row['hauteur'].'">';foreach(['rubrique','valeur','observation','additif'] as $key)$s.=self::cellule((string)$row[$key],$i%2?'F1E5D5':'FFFCF6','382B23',false);$s.='</a:tr>';}
   return $s.'</a:tbl></a:graphicData></a:graphic></p:graphicFrame>';
  }
- public function generer(Reunion $reunion,array $invitations,string $logo): string {
+ public function generer(Reunion $reunion,array $invitations,string $logo,string $format='ppsx'): string {
+  if(!in_array($format,['pptx','ppsx'],true))throw new \DomainException('Format PowerPoint invalide.');
   $archive=class_exists(\ZipArchive::class)?\ZipArchive::class:ArchivePpsxV102::class;
-  $pages=self::pages($invitations);$image=is_file($logo)&&is_readable($logo)?@getimagesize($logo):false;if(!$image||!in_array($image[2],[IMAGETYPE_PNG,IMAGETYPE_JPEG],true))throw new \DomainException('Logo PNG/JPEG requis.');$ext=$image[2]===IMAGETYPE_PNG?'png':'jpeg';
+  $pages=array_merge(CouvertureReunionV105::pages($reunion),self::pages($invitations));if(count($pages)>500)throw new \DomainException('Le diaporama dépasse 500 pages, couverture incluse.');$image=is_file($logo)&&is_readable($logo)?@getimagesize($logo):false;if(!$image||!in_array($image[2],[IMAGETYPE_PNG,IMAGETYPE_JPEG],true))throw new \DomainException('Logo PNG/JPEG requis.');$ext=$image[2]===IMAGETYPE_PNG?'png':'jpeg';
   $dir=$this->racine.'/var/reunions-v101';if(!is_dir($dir)&&!@mkdir($dir,0770,true)&&!is_dir($dir))throw new \RuntimeException('Export indisponible.');$path=is_writable($dir)?@tempnam($dir,'ppsx_'):false;if($path===false)throw new \RuntimeException('Stockage du diaporama non accessible en écriture.');
   $base=new $archive();$z=new $archive();
   try{
@@ -51,17 +52,28 @@ final class DiaporamaRubriquesV101 {
    $ids='';$newrels='';$types='';if(!$z->addFile($logo,'ppt/media/logo-v101.'.$ext))throw new \DomainException('Le logo sélectionné est illisible.');
    foreach($pages as $n=>$page){$k=$n+1;$rid='rIdV101_'.$k;$ids.='<p:sldId id="'.(256+$k).'" r:id="'.$rid.'"/>';$newrels.='<Relationship Id="'.$rid.'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide'.$k.'.xml"/>';$types.='<Override PartName="/ppt/slides/slide'.$k.'.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>';
     $shape=self::filigrane();
+    if(!empty($page['couverture'])){
+     $shape.=self::texte(2,'CITRAC · RÉUNION'.($page['total']>1?' · Objet '.$page['suite'].'/'.$page['total']:''),500000,250000,9300000,500000,22,'795033',true);
+     $shape.=self::texte(3,(string)$reunion->getTitre(),500000,1050000,10800000,1500000,mb_strlen((string)$reunion->getTitre())>90?20:28,'513222',true);
+     $timezone=new \DateTimeZone('Africa/Abidjan');$date=static fn($d)=>$d?$d->setTimezone($timezone)->format('d/m/Y H:i'):'Non renseigné';
+     $facts='Début : '.$date($reunion->getDateDebut())."\n".'Fin prévue : '.$date($reunion->getDateFin())."\n".'Lieu : '.((string)$reunion->getLieu()?:'Non renseigné');
+     $shape.=self::texte(4,$facts,500000,2700000,10800000,1400000,16,'513222');
+     $shape.=self::texte(5,'OBJET DE LA RÉUNION',500000,4200000,10000000,320000,14,'795033',true);
+     $shape.=self::texte(7,$page['texte'],500000,4650000,10800000,1500000,18,'35281E');
+     $shape.=self::texte(6,'Horaires : Abidjan · Page '.$k.'/'.count($pages),500000,6400000,10800000,250000,12,'795033');
+    }else{
     $shape.=self::texte(2,mb_substr((string)$reunion->getTitre(),0,180),500000,250000,9900000,500000,24,'513222',true);
     $shape.=self::texte(3,$page['nom'],500000,900000,10800000,550000,30,'513222',true);
     $shape.=self::texte(4,'Rubriques / valeurs'.($page['total']>1?' — Suite '.$page['suite'].'/'.$page['total']:''),500000,1570000,7200000,350000,18,'795033',true);
     $shape.=self::tableau($page['lignes']);
     $shape.=self::texte(6,($page['valide']?'Participant : validé':'Participant : validation attendue').'  ·  Page '.$k.'/'.count($pages),500000,6400000,10800000,250000,12,'795033');
-    $lw=1000000;$lh=(int)($lw*$image[1]/$image[0]);if($lh>600000){$lh=600000;$lw=(int)($lh*$image[0]/$image[1]);}
+    }
+    $lw=!empty($page['couverture'])?1800000:1000000;$lh=(int)($lw*$image[1]/$image[0]);$limiteLogo=!empty($page['couverture'])?800000:600000;if($lh>$limiteLogo){$lh=$limiteLogo;$lw=(int)($lh*$image[0]/$image[1]);}
     $shape.='<p:pic><p:nvPicPr><p:cNvPr id="8" name="Logo société"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="'.(11600000-$lw).'" y="200000"/><a:ext cx="'.$lw.'" cy="'.$lh.'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
     $xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FAF5ED"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'.$shape.'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
     $z->addFromString('ppt/slides/slide'.$k.'.xml',$xml);$z->addFromString('ppt/slides/_rels/slide'.$k.'.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdLayout" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout7.xml"/><Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo-v101.'.$ext.'"/></Relationships>');
    }
-   $presentation=str_replace('</p:presentation>','</p:presentation>',$presentation);$presentation=str_replace('<p:sldSz','<p:sldIdLst>'.$ids.'</p:sldIdLst><p:sldSz',$presentation);$rels=str_replace('</Relationships>',$newrels.'</Relationships>',$rels);$ct=str_replace('application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml','application/vnd.openxmlformats-officedocument.presentationml.slideshow.main+xml',$ct);$imageType=str_contains($ct,'Extension="'.$ext.'"')?'':'<Default Extension="'.$ext.'" ContentType="image/'.($ext==='jpeg'?'jpeg':'png').'"/>';$ct=str_replace('</Types>',$imageType.$types.'</Types>',$ct);
+   $presentation=str_replace('</p:presentation>','</p:presentation>',$presentation);$presentation=str_replace('<p:sldSz','<p:sldIdLst>'.$ids.'</p:sldIdLst><p:sldSz',$presentation);$rels=str_replace('</Relationships>',$newrels.'</Relationships>',$rels);if($format==='ppsx')$ct=str_replace('application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml','application/vnd.openxmlformats-officedocument.presentationml.slideshow.main+xml',$ct);$imageType=str_contains($ct,'Extension="'.$ext.'"')?'':'<Default Extension="'.$ext.'" ContentType="image/'.($ext==='jpeg'?'jpeg':'png').'"/>';$ct=str_replace('</Types>',$imageType.$types.'</Types>',$ct);
    $z->addFromString('ppt/presentation.xml',$presentation);$z->addFromString('ppt/_rels/presentation.xml.rels',$rels);$z->addFromString('[Content_Types].xml',$ct);if(!$z->close())throw new \RuntimeException('Écriture du diaporama impossible.');$base->close();$content=@file_get_contents($path);if($content===false)throw new \RuntimeException('Export illisible.');return $content;
   }finally{if(is_file($path))@unlink($path);}
  }
