@@ -1,0 +1,11 @@
+{
+  "base": "V110",
+  "modifies": [
+    "templates/dashboard_role/index.html.twig",
+    "src/Controller/Dashboard/TableauDeBordRoleController.php"
+  ],
+  "ajoutes": [
+    "LISEZ-MOI-V111.md"
+  ],
+  "supprimes": []
+}

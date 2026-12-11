@@ -34,7 +34,7 @@ final class TableauDeBordRoleController extends AbstractController
     }
 
     #[Route('', name: 'tdb_role', methods: ['GET'])]
-    public function index(Request $request,\App\Service\Reunion\TableauMesReunionsV107 $mesReunions): Response
+    public function index(Request $request): Response
     {
         $utilisateur = $this->getUser();
         if (!$utilisateur instanceof User) {
@@ -95,10 +95,7 @@ final class TableauDeBordRoleController extends AbstractController
             $cartes[] = $carte;
         }
 
-        $mesReunionsCarte=false;foreach($cartes as $c)if($c['code']==='me_reunions'&&$c['visible']&&$c['actif'])$mesReunionsCarte=true;
-        $mesReunionsBloc=null;if(!$mesReunionsCarte){try{$mesReunionsBloc=$mesReunions->donnees($utilisateur);}catch(\Throwable $e){$mesReunionsBloc=['erreur'=>true];}}
         return $this->render('dashboard_role/index.html.twig', [
-            'mesReunionsBloc'=>$mesReunionsBloc,
             'role' => $role,
             'roleLibelle' => $definitionRole['libelle'],
             'roleIcone' => $definitionRole['icone'],

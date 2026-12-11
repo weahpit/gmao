@@ -44,8 +44,6 @@
 
     <script src="{{ asset('js/lucide-sprite.js') }}"></script>
     <script src="{{ asset('js/app.js') }}"></script>
-    <link rel="stylesheet" href="{{ asset('css/citrac/recherche-v109.css') }}">
-    <script defer src="{{ asset('js/citrac/recherche-v109.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/citrac/v88-interface.css') }}">
     <script src="{{ asset('js/citrac/v88-interface.js') }}?v=881"></script>
     {% block stylesheets %}{% endblock %}
@@ -402,15 +400,6 @@
     </div>
 
     <nav class="sidebar-nav">
-        {% set routeBureau = app.request.attributes.get('_route')|default('') %}
-        <div class="nav-section"><div class="nav-group {{ routeBureau starts with 'app_mes_reunions' or routeBureau starts with 'app_admin_reunions' ? 'open' : '' }}">
-            <button type="button" class="nav-item has-submenu"><i data-lucide="briefcase-business"></i><span class="nav-label">Bureau</span><i data-lucide="chevron-down" class="nav-chevron"></i></button>
-            <div class="nav-submenu"><details data-admin-subgroup {{ routeBureau starts with 'app_mes_reunions' or routeBureau starts with 'app_admin_reunions' ? 'open' : '' }}><summary class="nav-subitem">Mon espace</summary>
-                <a href="{{ path('app_mes_reunions_v104') }}" class="nav-subitem {{ routeBureau starts with 'app_mes_reunions' ? 'active' : '' }}"><span class="nav-label">Réunions · Mes participations et CR</span></a>
-                {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESP_AQ') or is_granted('ROLE_RESPONSABLE_RH') %}<a href="{{ path('app_admin_reunions') }}" class="nav-subitem {{ routeBureau starts with 'app_admin_reunions' ? 'active' : '' }}"><span class="nav-label">Réunions · Gestion CITRAC</span></a>{% endif %}
-            </details></div>
-        </div></div>
-
         <div class="nav-section">
             {# <span class="nav-section-title">Principal</span>#}
 
@@ -862,6 +851,12 @@
                 </a>
             </div>
         {% endif %}
+        {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') or is_granted('ROLE_RESP_AQ') or is_granted('ROLE_RESPONSABLE_RH') %}
+            <a href="{{ path('app_admin_reunions') }}" class="nav-item {{ app.request.attributes.get('_route') starts with 'app_admin_reunions' ? 'active' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-presentation preview-icon"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>
+                <span class="nav-label">Réunions CITRAC</span>
+            </a>
+        {% endif %}
         <div class="nav-section"><a href="{{ path('gmao_dossiers') }}" class="nav-item"><i data-lucide="wrench"></i><span class="nav-label">Mes demandes maintenance</span></a></div>
         {# ----------------------------- MESSAGERIE ----------------------------- #}
         <div class="nav-section">
@@ -937,13 +932,10 @@
             {% endblock %}
         </div>
         <div class="banner-actions">
-            <div class="search-bar recherche-v109" data-recherche-url="{{ path('app_recherche_v109') }}">
+            <div class="search-bar" onclick="document.getElementById('search-input').focus()">
                 <i data-lucide="search" class="search-icon"></i>
-                <label for="search-input" class="visually-hidden">Rechercher dans les modules autorisés</label>
-                <input id="search-input" type="search" placeholder="Rechercher dans les modules… (Ctrl+K)" class="search-input" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="recherche-resultats-v109">
+                <label for="search-input"></label><input id="search-input" type="text" placeholder="{{ 'header.rechercher'|trans }} (⌘K)" class="search-input">
                 <kbd class="search-kbd">⌘K</kbd>
-                <div id="recherche-resultats-v109" class="recherche-resultats-v109" role="listbox" aria-label="Résultats par module" hidden></div>
-                <span id="recherche-statut-v109" class="visually-hidden" role="status" aria-live="polite"></span>
             </div>
             <!-- Selecteur de langue FR / EN (langue memorisee en session) -->
             {% set langue_active = app.request.locale|default('fr') %}
