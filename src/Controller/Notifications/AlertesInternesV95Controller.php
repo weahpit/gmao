@@ -44,13 +44,16 @@ final class AlertesInternesV95Controller extends AbstractController
   if(!$this->isCsrfTokenValid('alerte_'.$id,$request->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.');
   $db=$this->em->getConnection();$r=$db->fetchAssociative('SELECT * FROM public.citrac_alerte_interne WHERE id=? AND user_id=?',[$id,(string)$u->getId()]);if(!$r)throw $this->createNotFoundException();
   $db->executeStatement('UPDATE public.citrac_alerte_interne SET lu_le=COALESCE(lu_le,?) WHERE id=? AND user_id=?',[(new \DateTimeImmutable('now',new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),$id,(string)$u->getId()]);
-  if(str_starts_with($r['code'],'REU_'))return $this->redirectToRoute('citrac_alerte_reunion',['id'=>$id],303);
+  if(str_starts_with($r['code'],'REU_'))return $this->meeting($id);
   return $this->redirectToRoute('app_notification_consulter',['code'=>$r['code']],303);
  }
  #[Route('/notifications/reunion/{id}',name:'citrac_alerte_reunion',methods:['GET'])]
  public function meeting(string $id): Response {
   $u=$this->user();if(!Uuid::isValid($id))throw $this->createNotFoundException();$r=$this->em->getConnection()->fetchAssociative("SELECT reference_id FROM public.citrac_alerte_interne WHERE id=? AND user_id=? AND code LIKE 'REU_%'",[$id,(string)$u->getId()]);if(!$r||!Uuid::isValid($r['reference_id']))throw $this->createNotFoundException();
   $meeting=$this->em->getRepository(Reunion::class)->find($r['reference_id']);if(!$meeting)throw $this->createNotFoundException('Réunion supprimée.');
+  if($this->isGranted('ROLE_ADMIN')||$this->isGranted('ROLE_RESP_AQ'))return $this->redirectToRoute('app_admin_reunions_detail',['id'=>(string)$meeting->getId()],303);
+  $presence=$this->em->getRepository(\App\Entity\Reunion\ParticipantReunion::class)->pourMonCompteReunion($u,(string)$meeting->getId());
+  if($presence)return $this->redirectToRoute('app_mes_reunions_detail_v104',['id'=>(string)$meeting->getId()],303);
   $response=$this->render('notifications/reunion_v95.html.twig',['reunion'=>$meeting]);$response->headers->set('Cache-Control','private, no-store');return $response;
  }
 }

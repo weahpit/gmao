@@ -1,0 +1,37 @@
+{
+  "version": "V109",
+  "base": "V108 cumulative",
+  "date": "2026-12-11",
+  "migration_nouvelle": null,
+  "fichiers_modifies": [
+    "src/Controller/Notifications/AlertesInternesV95Controller.php",
+    "templates/base.html.twig",
+    "templates/notifications/reunion_v95.html.twig"
+  ],
+  "fichiers_ajoutes": [
+    "CATALOGUE-RECHERCHE-V109.md",
+    "CONTROLES-V109.md",
+    "LISEZ-MOI-V109.md",
+    "public/css/citrac/recherche-v109.css",
+    "public/js/citrac/recherche-v109.js",
+    "src/Controller/Recherche/RechercheV109Controller.php",
+    "src/Service/Recherche/RechercheGlobaleV109.php",
+    "templates/recherche/fiche_v109.html.twig",
+    "tests/recherche/v109.php"
+  ],
+  "sha256": {
+    "src/Controller/Notifications/AlertesInternesV95Controller.php": "8559f965cfadcce04c49f0d3b75d6612dd8c92bf203a317b2cfaf682cc12f3ae",
+    "templates/base.html.twig": "21e30fb74cdf37b0c526432a8e168f89b389e6ff1f76ba9c14b05e25d1fa096e",
+    "templates/notifications/reunion_v95.html.twig": "3969ea3c256273d68b2f61fd0b0644392cf9487566560fb103e65f602115f198",
+    "CATALOGUE-RECHERCHE-V109.md": "ebb0f0f5a3a85dd577d80ec3495a87615536e5da9128199a22e24bc96abd969a",
+    "CONTROLES-V109.md": "7bc24f0a4346f48ead8619dcafa7309f3605a7b98356ac7cbad90c42b9e4f9e3",
+    "LISEZ-MOI-V109.md": "bcba62de205a1a830c25da0862abfd0ad2c6fe4aee2a7779ab41bdaaeaf0e0fe",
+    "public/css/citrac/recherche-v109.css": "97d9b5b199b289ce69353bc200b0deff5049a9ba5ad4ed75c81fe191a08ede2f",
+    "public/js/citrac/recherche-v109.js": "88e3b71d5c92904b39a301d19e3df4558fdfcc62c380f1ad5bb98db38991bebe",
+    "src/Controller/Recherche/RechercheV109Controller.php": "28127f927479332bff17966b39465c4df4d38bab87114b0d3625e912c6c66fa5",
+    "src/Service/Recherche/RechercheGlobaleV109.php": "cdf0af4361539c12ae061f1cfb8f514af94dd44b233bf9743168f71b9f81f5af",
+    "templates/recherche/fiche_v109.html.twig": "09594fe4b9082b12b0436426638905aca56a79f12ec971e1465fbae405271469",
+    "tests/recherche/v109.php": "a78929af17fe672267ea38f8a994c01d39341823e19ed8ac1d811e5932707bf2"
+  },
+  "validation": "PHP, PostgreSQL isolé, Twig et Chromium ; pas de validation Symfony/LWS/SMTP réel."
+}

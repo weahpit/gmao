@@ -1,0 +1,18 @@
+{
+  "base": "V109",
+  "modifies": [
+    "templates/base.html.twig",
+    "templates/recherche/fiche_v109.html.twig",
+    "public/css/citrac/recherche-v109.css",
+    "public/js/citrac/recherche-v109.js",
+    "src/Service/Reunion/PdfCompteRenduV106.php",
+    "src/Service/Recherche/RechercheGlobaleV109.php",
+    "src/Controller/Recherche/RechercheV109Controller.php"
+  ],
+  "ajoutes": [
+    "RAPPORT-TESTS-V110.md",
+    "LISEZ-MOI-V110.md",
+    "CATALOGUE-RECHERCHE-V110.md"
+  ],
+  "supprimes": []
+}
