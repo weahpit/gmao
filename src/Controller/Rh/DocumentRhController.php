@@ -33,6 +33,7 @@ final class DocumentRhController extends AbstractController
         private CandidatRepository $candidats,
         private StockageDocumentRh $stockage,
         private RhAcces $acces,
+        private \App\Service\Rh\ReferentielsRhV114 $referentiels,
     ) {}
 
     #[Route('', name: '', methods: ['GET'])]
@@ -61,7 +62,8 @@ final class DocumentRhController extends AbstractController
             'documents' => $documents,
             'categorie' => $categorie,
             'categories' => $categories,
-            'types' => DocumentRh::TYPES,
+            'types' => $this->referentiels->types(),
+            'peutGererTypes' => $this->acces->estRh(),
             'compteurs' => $this->documents->compterParCategorie(),
         ]);
     }
@@ -75,6 +77,7 @@ final class DocumentRhController extends AbstractController
 
         $document = (new DocumentRh())->setDeposePar($this->acces->utilisateur());
         $categories = $this->categoriesAutorisees();
+        $types = $this->referentiels->types();
         $donnees = [
             'categorie' => array_key_first($categories),
             'type' => 'contrat',
@@ -95,6 +98,8 @@ final class DocumentRhController extends AbstractController
                     $erreurs[] = 'Categorie de document non autorisee pour votre profil.';
                 }
 
+                $type = (string) ($donnees['type'] ?? 'autre');
+                if(!array_key_exists($type,$types))$erreurs[]='Type de pièce inconnu. Ajoutez-le depuis les référentiels RH.';
                 $titre = trim((string) ($donnees['titre'] ?? ''));
                 if ($titre === '') {
                     $erreurs[] = 'Le titre du document est obligatoire.';
@@ -124,7 +129,8 @@ final class DocumentRhController extends AbstractController
                 if ($erreurs === []) {
                     $document
                         ->setCategorie($categorie)
-                        ->setType((string) ($donnees['type'] ?? 'autre'))
+                        ->setType($type)
+                        ->setTypeLibelle(isset(DocumentRh::TYPES[$type]) ? null : $types[$type])
                         ->setTitre($titre)
                         ->setEmploye($employe)
                         ->setCandidat($candidat);
@@ -149,7 +155,8 @@ final class DocumentRhController extends AbstractController
         return $this->render('rh/documents/form.html.twig', [
             'donnees' => $donnees,
             'categories' => $categories,
-            'types' => DocumentRh::TYPES,
+            'types' => $this->referentiels->types(),
+            'peutGererTypes' => $this->acces->estRh(),
             'employes' => $this->employes->findActifs(),
             'candidats' => $this->candidats->findTous(),
             'erreurs' => $erreurs,

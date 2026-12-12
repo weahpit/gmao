@@ -17,6 +17,7 @@
 
     <form method="post" enctype="multipart/form-data" class="p-3" style="background:#fff; border:1px solid #e9ded5; border-radius:14px; max-width:900px;">
         <input type="hidden" name="_token" value="{{ csrf_token('rh_candidature') }}">
+        <div class="mb-3"><label class="form-label" for="postulant">Sélectionner un postulant libre (facultatif)</label><select id="postulant" name="postulant" class="form-select form-select-sm"><option value="">Nouveau candidat : remplir les champs ci-dessous</option>{% for c in postulants %}<option value="{{ c.id }}" {{ donnees.postulant|default('') == (c.id ~ '') ? 'selected' : '' }}>{{ c.nomComplet }} — {{ c.telephone }} {{ c.email }}{% if c.posteRecherche %} — {{ c.posteRecherche }}{% endif %}</option>{% endfor %}</select><div class="form-text">Si un postulant est sélectionné, son dossier et ses pièces sont réutilisés sans modification. Les champs d’identité ci-dessous ne sont pas nécessaires. Libre = aucune candidature en cours ou retenue.</div><a href="{{ path('rh_vivier_new') }}">+ Enregistrer un postulant sans recrutement</a></div>
         <div class="row g-2">
             <div class="col-12 col-md-6">
                 <label class="form-label small mb-1" for="offre">Offre *</label>
@@ -24,7 +25,7 @@
                     <option value="">Choisir une offre publiee...</option>
                     {% for o in offres %}<option value="{{ o.id }}" {{ o.id == donnees.offre ? 'selected' : '' }}>{{ o.reference }} — {{ o.intitule }}</option>{% endfor %}
                 </select>
-                {% if offres is empty %}<div class="form-text">Aucune offre publiee : validez et publiez une offre d'abord.</div>{% endif %}
+                {% if offres is empty %}<div class="form-text">Aucune offre publiée : vous pouvez enregistrer le postulant dans le vivier sans recrutement.</div>{% endif %}
             </div>
             <div class="col-12 col-md-6">
                 <label class="form-label small mb-1" for="cv">CV</label>
@@ -32,11 +33,11 @@
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label small mb-1" for="nom">Nom *</label>
-                <input id="nom" name="nom" value="{{ donnees.nom }}" class="form-control form-control-sm" required>
+                <input id="nom" name="nom" value="{{ donnees.nom }}" class="form-control form-control-sm">
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label small mb-1" for="prenoms">Prenoms *</label>
-                <input id="prenoms" name="prenoms" value="{{ donnees.prenoms }}" class="form-control form-control-sm" required>
+                <input id="prenoms" name="prenoms" value="{{ donnees.prenoms }}" class="form-control form-control-sm">
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label small mb-1" for="telephone">Telephone</label>

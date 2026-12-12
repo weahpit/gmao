@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+{% block title %}Référentiels RH — CITRAC{% endblock %}
+{% block body %}<div class="container-fluid py-3"><h1 class="h4">{{ famille == 'piece' ? 'Types de pièces' : 'Structures personnalisées' }}</h1>
+{% for type,messages in app.flashes %}{% for message in messages %}<div class="alert alert-{{ type }}">{{ message }}</div>{% endfor %}{% endfor %}
+{% for e in erreurs %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+<form method="post" class="card card-body mb-3"><input type="hidden" name="_token" value="{{ csrf_token('rh_reference_' ~ famille) }}"><label for="libelle">Nouveau libellé</label><input id="libelle" name="libelle" class="form-control" maxlength="120" required value="{{ libelle }}"><button class="btn btn-cacao mt-2" type="submit">Ajouter</button></form>
+<ul class="list-group mb-3">{% for code,label in references %}<li class="list-group-item">{{ label }}</li>{% else %}<li class="list-group-item">Aucune référence personnalisée.</li>{% endfor %}</ul>
+<a class="btn btn-outline-secondary" href="{{ famille == 'piece' ? path('rh_documents_new') : path('rh_employes') }}">Retour</a></div>{% endblock %}

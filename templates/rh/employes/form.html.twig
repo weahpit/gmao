@@ -65,6 +65,8 @@
             </div>
             <div class="col-6 col-md-3">
                 <label class="form-label small mb-1" for="structure">Structure *</label><select id="structure" name="structure" class="form-select form-select-sm" required>{% for code,label in {'CITRAC':'CITRAC','IVCAO':'IVCAO','AUTRES':'Autres'} %}<option value="{{ code }}" {{ donnees.structure|default('CITRAC') == code ? 'selected' }}>{{ label }}</option>{% endfor %}</select>
+                <div class="mt-2"><label class="form-label small" for="structure_autre">Si Autres : saisir ou sélectionner la structure</label><input class="form-control form-control-sm" id="structure_autre" name="structure_autre" list="structures-autres" maxlength="120" value="{{ donnees.structure_autre|default('') }}" placeholder="Nom de la structure"><datalist id="structures-autres">{% for code,label in structuresAutres|default({}) %}<option value="{{ label }}"></option>{% endfor %}</datalist><div class="form-text">Une nouvelle structure sera disponible pour les prochains dossiers.</div><a href="{{ path('rh_referentiels_v114',{famille:'structure'}) }}">Gérer les structures personnalisées</a></div>
+
                 <label class="form-label small mb-1" for="nationalite">Nationalite</label>
                 <input id="nationalite" name="nationalite" value="{{ donnees.nationalite }}" class="form-control form-control-sm">
             </div>

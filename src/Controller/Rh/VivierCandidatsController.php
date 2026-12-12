@@ -34,6 +34,7 @@ final class VivierCandidatsController extends AbstractController
                     $id=(string)$r->request->get('offre');$offre=Uuid::isValid($id)?$this->em->find(OffreEmploi::class,Uuid::fromString($id)):null;
                     if(!$offre||$offre->getStatut()!==OffreEmploi::PUBLIEE)throw new \InvalidArgumentException('Choisissez une offre publiée.');
                     $ex=$this->em->getRepository(Candidature::class)->findOneBy(['candidat'=>$c,'offre'=>$offre]);
+                    if(!$ex && $this->em->getRepository(Candidature::class)->createQueryBuilder('a')->select('COUNT(a.id)')->where('a.candidat = :c AND a.statut <> :refusee')->setParameter('c',$c)->setParameter('refusee',Candidature::REFUSEE)->getQuery()->getSingleScalarResult()>0)throw new \InvalidArgumentException('Ce postulant participe déjà à un recrutement.');
                     if(!$ex){$ex=(new Candidature())->setReference($this->references->candidature())->setCandidat($c)->setOffre($offre)->setDateSoumission(new \DateTimeImmutable('today'))->setStatut(Candidature::RECUE)->setObservations('Dossier issu du vivier / accueil spontané. '.$c->getObservationsAccueil());$this->em->persist($ex);$this->em->flush();}
                     return $this->redirectToRoute('rh_recrutement_candidature',['id'=>$ex->getId()]);
                 }

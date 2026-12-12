@@ -40,7 +40,7 @@ final class ContratRhController extends AbstractController
     {
         $this->acces->exigerRh();
 
-        $statut = (string) $request->query->get('statut', '');
+        $statut = (string) $request->query->get('statut', Contrat::EN_COURS);
         $type = (string) $request->query->get('type', '');
 
         $qb = $this->contrats->createQueryBuilder('c')

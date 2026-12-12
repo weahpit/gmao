@@ -51,6 +51,7 @@ final class EmployeRhController extends AbstractController
         private ReferencesRh $references,
         private StockageDocumentRh $stockage,
         private RhAcces $acces,
+        private \App\Service\Rh\ReferentielsRhV114 $referentiels,
     ) {}
 
     #[Route('', name: '', methods: ['GET'])]
@@ -59,7 +60,7 @@ final class EmployeRhController extends AbstractController
         $this->acces->exigerRh();
 
         $terme = trim((string) $request->query->get('q', ''));
-        $statut = (string) $request->query->get('statut', '');
+        $statut = (string) $request->query->get('statut', Employe::STATUT_ACTIF);
         $serviceId = (string) $request->query->get('service', '');
 
         $service = null;
@@ -134,6 +135,7 @@ final class EmployeRhController extends AbstractController
             'statuts' => Employe::STATUTS,
             'sexes' => Employe::SEXES,
             'situations' => Employe::SITUATIONS,
+            'structuresAutres' => $this->referentiels->liste('structure'),
             'estCreation' => true,
         ]);
     }
@@ -184,6 +186,7 @@ final class EmployeRhController extends AbstractController
             'sexe' => $employe->getSexe(),
             'situation' => $employe->getSituationMatrimoniale(),
             'structure' => $employe->getStructure(),
+            'structure_autre' => $employe->getStructureAutre(),
             'nationalite' => $employe->getNationalite(),
             'telephone' => $employe->getTelephone(),
             'email' => $employe->getEmail(),
@@ -238,6 +241,7 @@ final class EmployeRhController extends AbstractController
             'statuts' => Employe::STATUTS,
             'sexes' => Employe::SEXES,
             'situations' => Employe::SITUATIONS,
+            'structuresAutres' => $this->referentiels->liste('structure'),
             'estCreation' => false,
         ]);
     }
@@ -493,6 +497,7 @@ final class EmployeRhController extends AbstractController
             'sexe' => 'M',
             'situation' => 'celibataire',
             'structure' => 'CITRAC',
+            'structure_autre' => '',
             'nationalite' => 'Ivoirienne',
             'telephone' => '',
             'email' => '',
@@ -518,6 +523,9 @@ final class EmployeRhController extends AbstractController
 
         $structure = $donnees['structure'] ?? ($creation ? 'CITRAC' : $employe->getStructure());
         if(!is_string($structure)||!isset(Employe::STRUCTURES[$structure]))$erreurs[]='Choisissez CITRAC, IVCAO ou Autres comme structure.';
+        $structureAutre = $donnees['structure_autre'] ?? ($creation ? '' : $employe->getStructureAutre());
+        if($structure==='AUTRES' && array_key_exists('structure',$donnees) && (!is_string($structureAutre)||trim($structureAutre)===''||mb_strlen($structureAutre)>120||preg_match('/[\x00-\x1F\x7F]/u',$structureAutre)))$erreurs[]='Saisissez ou sélectionnez la structure (120 caractères maximum).';
+        if($structure==='AUTRES'&&is_string($structureAutre)&&in_array(mb_strtoupper(trim($structureAutre)),['CITRAC','IVCAO','AUTRES'],true))$erreurs[]='Sélectionnez CITRAC ou IVCAO dans le choix principal ; sinon saisissez un nom personnalisé.';
         $matricule = trim((string) ($donnees['matricule'] ?? ''));
         $nom = trim((string) ($donnees['nom'] ?? ''));
         $prenoms = trim((string) ($donnees['prenoms'] ?? ''));
@@ -551,7 +559,11 @@ final class EmployeRhController extends AbstractController
             return $erreurs;
         }
 
+        if($structure==='AUTRES' && is_string($structureAutre) && trim($structureAutre)!=='') {
+            $structureAutre=$this->referentiels->ajouter('structure',$structureAutre)->getLibelle();
+        }
         $employe
+            ->setStructureAutre($structure==='AUTRES' ? ($structureAutre?:null) : null)
             ->setStructure($structure)
             ->setMatricule($matricule !== '' ? $matricule : null)
             ->setNom($nom)

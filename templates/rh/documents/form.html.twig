@@ -33,6 +33,7 @@
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label" for="type">Type de pièce</label>
+                {% if peutGererTypes %}<div class="small mb-1"><a href="{{ path('rh_referentiels_v114',{famille:'piece'}) }}" target="_blank" rel="noopener">+ Ajouter un type de pièce</a> — puis recharger ce formulaire avant la saisie.</div>{% endif %}
                 <select class="form-select" id="type" name="type">
                     {% for cle, libelle in types %}
                         <option value="{{ cle }}" {{ donnees.type|default('') == cle ? 'selected' }}>{{ libelle }}</option>

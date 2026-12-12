@@ -284,6 +284,7 @@ final class RecrutementRhController extends AbstractController
             'donnees' => $donnees,
             'erreurs' => $erreurs,
             'offres' => $this->offres->findPubliees(),
+            'postulants' => $this->postulantsLibres(),
             'estCreation' => true,
         ]);
     }
@@ -450,12 +451,21 @@ final class RecrutementRhController extends AbstractController
         $erreurs = [];
 
         $offre = $this->offres->find((string) ($donnees['offre'] ?? ''));
+        $candidatSelectionne=null;$candidatId=(string)($donnees['postulant']??'');
+        if($candidatId!=='') {
+            if(!\Symfony\Component\Uid\Uuid::isValid($candidatId))return ['Postulant invalide.'];
+            $candidatSelectionne=$this->em->find(Candidat::class,\Symfony\Component\Uid\Uuid::fromString($candidatId));
+            if(!$candidatSelectionne)return ['Postulant introuvable.'];
+            if($this->em->getRepository(Candidature::class)->createQueryBuilder('a')->select('COUNT(a.id)')->where('a.candidat = :c AND a.statut <> :refusee')->setParameter('c',$candidatSelectionne)->setParameter('refusee',Candidature::REFUSEE)->getQuery()->getSingleScalarResult()>0)return ['Ce postulant participe déjà à un recrutement.'];
+            if($offre && $this->candidatures->findOneBy(['offre'=>$offre,'candidat'=>$candidatSelectionne]))return ['Ce candidat possède déjà une candidature pour cette offre.'];
+            foreach(['nom','prenoms','email','telephone','adresse','diplomes','experiences'] as $champ){$getter='get'.ucfirst($champ);$donnees[$champ]=$candidatSelectionne->$getter();}
+        }
         $nom = trim((string) ($donnees['nom'] ?? ''));
         $prenoms = trim((string) ($donnees['prenoms'] ?? ''));
         $email = trim((string) ($donnees['email'] ?? ''));
         $telephone = trim((string) ($donnees['telephone'] ?? ''));
 
-        if ($offre === null) {
+        if ($offre === null || $offre->getStatut() !== OffreEmploi::PUBLIEE) {
             $erreurs[] = 'Choisissez l\'offre a laquelle le candidat postule.';
         }
         if ($nom === '' || $prenoms === '') {
@@ -472,8 +482,8 @@ final class RecrutementRhController extends AbstractController
             return $erreurs;
         }
 
-        $candidat = $candidature->getCandidat() ?? new Candidat();
-        $candidat
+        $candidat = $candidatSelectionne ?? $candidature->getCandidat() ?? new Candidat();
+        if($candidatSelectionne===null)$candidat
             ->setNom($nom)
             ->setPrenoms($prenoms)
             ->setEmail($email ?: null)
@@ -508,6 +518,12 @@ final class RecrutementRhController extends AbstractController
         }
 
         return [];
+    }
+
+    private function postulantsLibres(): array {
+        return $this->em->getRepository(Candidat::class)->createQueryBuilder('c')
+            ->where('NOT EXISTS (SELECT a.id FROM App\\Entity\\Rh\\Candidature a WHERE a.candidat = c AND a.statut <> :refusee)')
+            ->setParameter('refusee',Candidature::REFUSEE)->orderBy('c.nom','ASC')->addOrderBy('c.prenoms','ASC')->getQuery()->getResult();
     }
 
     private function date(mixed $valeur): ?\DateTimeInterface

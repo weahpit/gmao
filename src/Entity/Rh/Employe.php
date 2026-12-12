@@ -29,7 +29,11 @@ class Employe
     #[ORM\Column(length: 10, options: ['default'=>'CITRAC'])]
     private string $structure = 'CITRAC';
     public function getStructure(): string {return $this->structure;}
-    public function getStructureLibelle(): string {return self::STRUCTURES[$this->structure];}
+    #[ORM\Column(length:120, nullable:true)]
+    private ?string $structureAutre = null;
+    public function getStructureAutre(): ?string {return $this->structureAutre;}
+    public function setStructureAutre(?string $v): self {$v=$v===null?null:trim($v);if($v!==null&&mb_strlen($v)>120)throw new \DomainException('Structure : 120 caractères maximum.');$this->structureAutre=$v?:null;return $this;}
+    public function getStructureLibelle(): string {return $this->structure==='AUTRES' ? ($this->structureAutre ?: 'Autres') : self::STRUCTURES[$this->structure];}
     public function setStructure(string $v): self {if(!isset(self::STRUCTURES[$v]))throw new \DomainException('Structure employé invalide.');$this->structure=$v;return $this;}
     public const STATUT_ACTIF = 'actif';
     public const STATUT_SUSPENDU = 'suspendu';

@@ -53,6 +53,11 @@ class DocumentRh
     #[ORM\Column(length: 40)]
     private string $type = 'autre';
 
+    #[ORM\Column(length:120, nullable:true)]
+    private ?string $typeLibelle = null;
+    public function setTypeLibelle(?string $v): static {if($v!==null&&mb_strlen($v)>120)throw new \InvalidArgumentException('Libellé trop long.');$this->typeLibelle=$v;return $this;}
+    public function getTypeLibellePersonnalise(): ?string {return $this->typeLibelle;}
+
     #[ORM\Column(length: 200)]
     private ?string $titre = null;
 
@@ -118,14 +123,15 @@ class DocumentRh
 
     public function setType(string $type): static
     {
-        $this->type = isset(self::TYPES[$type]) ? $type : 'autre';
+        $this->type = isset(self::TYPES[$type]) || preg_match('/^V114_[a-f0-9]{24}$/D',$type) ? $type : 'autre';
+        $this->typeLibelle = null;
 
         return $this;
     }
 
     public function getTypeLibelle(): string
     {
-        return self::TYPES[$this->type] ?? $this->type;
+        return self::TYPES[$this->type] ?? $this->typeLibelle ?? $this->type;
     }
 
     public function getTitre(): ?string
