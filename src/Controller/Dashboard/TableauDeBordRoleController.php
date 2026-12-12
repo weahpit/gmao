@@ -258,6 +258,9 @@ final class TableauDeBordRoleController extends AbstractController
             return $ordreA <=> $ordreB;
         });
 
+        // Priorité Direction, même si une ancienne préférence plaçait le récapitulatif après les autres gadgets.
+        $prioritaire=array_values(array_filter($definitions,static fn($g)=>$g['code']==='dg_apurement_v97'));
+        if($prioritaire)$definitions=array_merge($prioritaire,array_values(array_filter($definitions,static fn($g)=>$g['code']!=='dg_apurement_v97')));
         return $definitions;
     }
 
@@ -279,6 +282,7 @@ final class TableauDeBordRoleController extends AbstractController
             return;
         }
 
+        if($role==='DIRECTION'&&($code==='dg_apurement_v97'||$codes[$cible]==='dg_apurement_v97')){$this->addFlash('info','Le récapitulatif d’apurement des CV reste en première position.');return;}
         [$codes[$position], $codes[$cible]] = [$codes[$cible], $codes[$position]];
         $this->preferences->enregistrerOrdre($utilisateur, $role, $codes);
     }

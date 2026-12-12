@@ -1,4 +1,4 @@
-# CITRAC GMAO — V99 cumulative
+# CITRAC PROCESS — V99 cumulative
 
 Base : dernière archive CitracGmao.zip transmise, incluant V98. Mise à jour par fusion avec l’installation existante, sans suppression de fichiers.
 

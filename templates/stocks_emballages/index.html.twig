@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ {'entrees':'Entrées','sortie':'Sortie','inventaire':'Inventaire','consultation':'Consultation'}[page_module] }} — Palettes et Sacherie{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/stocks-emballages.css') }}"><link rel="stylesheet" href="{{ asset('css/MvtsStocks/table.css') }}"><link rel="stylesheet" href="{{ asset('css/stocks-emballages-pdr.css') }}"><link rel="stylesheet" href="{{ asset('css/stocks-emballages-rubriques.css') }}?v=66">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/stocks-emballages.css') }}"><link rel="stylesheet" href="{{ asset('css/MvtsStocks/table.css') }}"><link rel="stylesheet" href="{{ asset('css/stocks-emballages-pdr.css') }}"><link rel="stylesheet" href="{{ asset('css/stocks-emballages-rubriques.css') }}?v=66"><link rel="stylesheet" href="{{ asset('css/citrac/modules-sm-v113.css') }}?v=113">{% endblock %}
 {% block breadcrumb %}<span class="breadcrumb-item">Gestion du stock</span><span class="breadcrumb-sep">/</span><span class="breadcrumb-item">Palettes et Sacherie</span><span class="breadcrumb-sep">/</span><span class="breadcrumb-item">{{ {'entrees':'Entrées','sortie':'Sortie','inventaire':'Inventaire','consultation':'Consultation'}[page_module] }}</span>{% endblock %}
 {% block body %}
-<div class="se-page se-pdr se-rubriques" data-page="{{ page_module }}">
+<div class="se-page se-pdr se-rubriques module-sm-v113" data-page="{{ page_module }}">
     <header class="page-header">
     <div><h1 class="page-title">{{ {'entrees':'Entrées','sortie':'Sortie','inventaire':'Inventaire','consultation':'Consultation'}[page_module] }} — Palettes et Sacherie</h1><p class="stock-counter">Gestion du stock · Propriétaire et catégorie · Nombre d’unités</p></div>
     <nav class="table-actions" aria-label="Palettes et Sacherie">{% for code,label in {'entrees':'Entrées','sortie':'Sortie','inventaire':'Inventaire','consultation':'Consultation'} %}<a class="btn {{ page_module == code ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('app_stocks_emballages_' ~ code) }}" {% if page_module == code %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>

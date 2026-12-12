@@ -1,4 +1,4 @@
-# CITRAC GMAO — V110 cumulative
+# CITRAC PROCESS — V110 cumulative
 
 Cette version prolonge V109 sans supprimer les fonctionnalités ni les migrations précédentes. Ce document prévaut pour les changements V110.
 

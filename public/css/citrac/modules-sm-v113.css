@@ -1,0 +1,58 @@
+/* V113 — style SM : compact, lisible, inspiré des tableaux Stocks/Magasin.
+   Périmètre limité aux quatre modules ; aucune variable globale modifiée. */
+.module-sm-v113{--sm-blue:#2563eb;--sm-soft:#eff6ff;--sm-border:#d4dbe6;--sm-text:#212424;--sm-muted:#64748b;color:var(--sm-text);font-size:13px;line-height:1.5;max-width:1440px;margin:0 auto;padding:16px 14px 32px;box-sizing:border-box}
+.module-sm-v113 :is(.it-header,.gm-header){background:linear-gradient(115deg,#172554,#1e40af);border-radius:12px;padding:18px 20px;box-shadow:0 4px 14px #17255412;color:#fff;margin-bottom:16px}
+.module-sm-v113 :is(.it-header,.gm-header) h1{font-size:23px;line-height:1.3;margin:4px 0 8px;color:#fff}
+.module-sm-v113 :is(.it-header,.gm-header) p{font-size:13px;color:#dbeafe;margin:0}
+.module-sm-v113 :is(.it-eyebrow,.gm-eyebrow){font-size:11px;letter-spacing:.08em;color:#dbeafe}
+.module-sm-v113 :is(.it-nav,.gm-nav,.rc-toolbar,.table-actions){display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:16px}
+.module-sm-v113 :is(.it-card,.gm-card,.rc-card,.rc-panel,.se-panel){border:1px solid var(--sm-border);background:#fff;border-radius:12px;padding:16px;margin:14px 0;box-shadow:0 3px 12px #0f172a08;min-width:0}
+.module-sm-v113 :is(.it-card,.gm-card,.rc-card,.rc-panel,.se-panel) :is(h2,h3){font-size:16px;line-height:1.35;color:#1e3a5f;margin:0 0 12px}
+.module-sm-v113 :is(.it-button,.gm-btn,.rc-btn,.btn,.it-nav a,.gm-nav a){font-size:12px;line-height:1.5;padding:7px 11px;min-height:32px;box-sizing:border-box;border-radius:7px;text-decoration:none}
+.module-sm-v113 :is(.it-button,.gm-btn,.rc-btn,.it-nav a,.gm-nav a){background:#fff;border:1px solid #cbd5e1;color:#1e40af}
+.module-sm-v113 :is(.it-button-primary,.gm-btn-primary,.rc-primary,.it-nav a.active,.gm-nav a.active){background:#2563eb;border-color:#2563eb;color:#fff}
+.module-sm-v113 :is(.it-button-light,.gm-btn-light){background:#fff;color:#1e40af;border-color:#dbeafe}
+.module-sm-v113 :is(.it-note,.gm-note,.rc-note,.se-note){font-size:12px;line-height:1.6;color:var(--sm-muted)}
+.module-sm-v113 :is(.it-table,.gm-table,.rc-table,.se-table){font-size:12px;width:100%;border-collapse:collapse}
+.module-sm-v113 :is(.it-table,.gm-table,.rc-table,.se-table) :is(td,th){padding:9px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top;overflow-wrap:anywhere}
+.module-sm-v113 :is(.it-table,.gm-table,.rc-table,.se-table) th{background:#eff6ff;color:#1e3a5f;font-size:11px;font-weight:700}
+.module-sm-v113 :is(.it-scroll,.gm-scroll,.rc-scroll,.se-table-wrap){max-width:100%;overflow:auto}
+.module-sm-v113 :is(.it-form-grid,.gm-form-grid,.gm-form,.se-form){gap:12px}
+.module-sm-v113 label{font-size:12px;line-height:1.5}
+.module-sm-v113 :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){font-size:13px;border-radius:7px;padding:8px 10px;border:1px solid #cbd5e1;min-height:34px;box-sizing:border-box;background:#fff;color:#212424;max-width:100%}
+.module-sm-v113 :is(input[type=checkbox],input[type=radio]){accent-color:#2563eb}
+.module-sm-v113 :is(input,select,textarea,button,a):focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.module-sm-v113 :is(.it-kpi,.gm-kpi,.se-kpi){border:1px solid #d4dbe6;border-radius:10px;padding:16px;background:#f8fafc}
+.module-sm-v113 :is(.it-kpi,.gm-kpi,.se-kpi) strong{font-size:25px;color:#1e3a5f}
+.module-sm-v113 .rc-toolbar{background:#eff6ff;border:1px solid #d4dbe6;border-radius:12px;padding:12px}
+.module-sm-v113 .page-title{font-size:22px;color:#1e3a5f}
+.module-sm-v113 .se-rub-head{background:#eff6ff;color:#1e3a5f}
+/* Les couleurs métier des alertes, badges, urgences et états sont conservées. */
+@media(max-width:700px){.module-sm-v113{padding:12px 8px 24px}.module-sm-v113 :is(.it-header,.gm-header){padding:16px}.module-sm-v113 :is(.it-header,.gm-header) h1{font-size:20px}.module-sm-v113 :is(.it-card,.gm-card,.rc-card,.rc-panel,.se-panel){padding:12px}.module-sm-v113 :is(.it-button,.gm-btn,.rc-btn,.btn){min-height:36px}}
+@media print{.module-sm-v113{padding:0;max-width:none}.module-sm-v113 :is(.it-card,.gm-card,.rc-card,.rc-panel,.se-panel){box-shadow:none}}
+
+/* Interfaces historiques de maintenance : même densité SM. */
+.main-content.module-sm-v113 :is(.table-card,.card,.panel){border-radius:12px;padding:14px}
+.main-content.module-sm-v113 :is(.table,table){font-size:13px}
+.main-content.module-sm-v113 :is(.table,table) :is(th,td){padding:8px 10px}
+.module-sm-v113 .gm-danger{background:#f9e7e4;color:#9b3226;border-color:#ebc7c1}
+.module-sm-v113 .gm-btn:not(.gm-btn-outline):not(.gm-btn-light):not(.gm-danger){background:#2563eb;border-color:#2563eb;color:#fff}
+.module-sm-v113 :is(.rc-heading h1,h1){font-size:23px}
+
+/* Priorité sur les anciens bandeaux de modules et rubriques. */
+.module-sm-v113.gm-module .gm-header{background:linear-gradient(115deg,#dbeafe,#eff6ff)!important;color:#1e3a5f!important;padding:18px 20px!important}
+.module-sm-v113.gm-module .gm-header :is(h1,p,.gm-eyebrow){color:#1e3a5f!important}
+.module-sm-v113.gm-module .gm-kpis article{padding:16px;background:#f8fafc;border-color:#d4dbe6}
+.module-sm-v113.se-page.se-pdr.se-rubriques .se-rub-head{background:#eff6ff;color:#1e3a5f!important;padding:12px 16px}
+.module-sm-v113.se-page.se-pdr.se-rubriques .se-rub-head :is(h2,.se-rub-icon){color:#1e3a5f!important}
+.module-sm-v113.se-page.se-pdr.se-rubriques .page-header{padding:18px 20px!important}
+.module-sm-v113.se-page.se-pdr.se-rubriques .page-title{font-size:23px}
+.module-sm-v113.se-page.se-pdr.se-rubriques .table-actions .btn{padding:7px 11px!important;font-size:12px}
+
+.module-sm-v113.se-page.se-pdr.se-rubriques .se-form label,.module-sm-v113.se-page.se-pdr.se-rubriques .se-decision label{font-size:13px;gap:6px}
+.module-sm-v113.se-page.se-pdr.se-rubriques :is(.se-form,.se-decision) .modern-input{min-height:34px;font-size:13px;line-height:1.5;padding:7px 10px}
+.module-sm-v113.se-page.se-pdr.se-rubriques :is(.btn-submit-stock-primary,.btn-submit-stock-danger){min-height:34px;padding:7px 12px;font-size:13px}
+.module-sm-v113.se-page.se-pdr.se-rubriques .modern-table{font-size:12px}
+.module-sm-v113.se-page.se-pdr.se-rubriques .modern-table :is(th,td){padding:9px 10px}
+.module-sm-v113.se-page.se-pdr.se-rubriques .se-note{font-size:12px}
+.module-sm-v113.se-page.se-pdr.se-rubriques .se-kpi strong{font-size:25px}

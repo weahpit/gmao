@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/gmao-module.css') }}">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/gmao-module.css') }}"><link rel="stylesheet" href="{{ asset('css/citrac/modules-sm-v113.css') }}?v=113">{% endblock %}
 {% block body %}
-<div class="gm-module">
+<div class="gm-module module-sm-v113">
 <header class="gm-header"><div><span class="gm-eyebrow">CITRAC · GMAO</span><h1>{% block gmao_title %}Maintenance{% endblock %}</h1><p>Équipements, interventions et traçabilité opérationnelle</p></div><a class="gm-btn gm-btn-light" href="{{ path('gmao_nouvelle') }}">+ Signaler une demande</a></header>
 <nav class="gm-nav" aria-label="Maintenance">
 {% set onglets = {'gmao_dashboard':'Pilotage','gmao_dossiers':'Dossiers','gmao_equipements':'Équipements','gmao_planning':'Planning','gmao_preventif':'Préventif'} %}

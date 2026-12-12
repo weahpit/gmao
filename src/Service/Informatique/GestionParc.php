@@ -8,7 +8,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class GestionParc
 {
-    public function __construct(private EntityManagerInterface $em, private AccesParc $acces,private LocalisationParc $localisations,private PhotosMateriel $photos,private NumerotationInventaireV99 $numerotation) {}
+    public function __construct(private EntityManagerInterface $em, private AccesParc $acces,private LocalisationParc $localisations,private PhotosMateriel $photos,private NumerotationInventaireV99 $numerotation,private EtatsParcV113 $etatsParc) {}
     public static function texte(array $v,string $f,int $max,bool $requis=false): string {
         if(isset($v[$f])&&!is_scalar($v[$f]))throw new \DomainException('Champ invalide : '.$f.'.');
         $s=trim((string)($v[$f]??''));if(mb_strlen($s)>$max||($requis&&$s===''))throw new \DomainException($f.' : obligatoire ou trop long ('.$max.' caractères maximum).');return $s;
@@ -86,7 +86,7 @@ final class GestionParc
             $this->em->refresh($m,LockMode::PESSIMISTIC_WRITE);if($m->getEtat()==='REFORME')throw new \DomainException('Matériel réformé : aucune nouvelle opération autorisée.');
             $active=$this->active($m);
             if($action==='affecter'){
-                if($active||$m->getEtat()!=='DISPONIBLE')throw new \DomainException('Affectation impossible : matériel indisponible ou déjà affecté.');
+                if($active||!in_array($m->getEtat(),['DISPONIBLE','FONCTIONNEL'],true))throw new \DomainException('Affectation impossible : matériel indisponible ou déjà affecté.');
                  $u=$this->reference(\App\Entity\Rh\Employe::class,self::texte($v,'employe',36,true));$this->em->refresh($u,LockMode::PESSIMISTIC_READ);
                 if($u->getStatut()!==\App\Entity\Rh\Employe::STATUT_ACTIF || ($u->getDateSortie() && $u->getDateSortie()<=new \DateTimeImmutable('today')))throw new \DomainException('Choisir un employé RH actif, non sorti.');$service=$this->reference(Services::class,self::texte($v,'service',36),true);
                 [$zone,$local]=$this->localisations->resoudre($v,true);$motif=self::texte($v,'motif',2000,true);
@@ -98,7 +98,7 @@ final class GestionParc
                 [$zone,$local]=$this->localisations->resoudre($v,true);$motif=self::texte($v,'motif',2000,true);$active->setFin(new \DateTimeImmutable())->setRetour($motif);$m->setEtat('DISPONIBLE')->setZonePlan($zone)->setLocalisation($local);$this->trace($m,'RESTITUTION',['beneficiaire'=>$active->getBeneficiaire(),'motif'=>$motif,'localisation'=>$m->getLocalisation(),'zone_plan'=>(string)$zone?->getId()]);return;
             }
             if($action==='etat'){
-                $etat=self::texte($v,'etat',20,true);if(!in_array($etat,['DISPONIBLE','MAINTENANCE','REFORME'],true))throw new \DomainException('État invalide.');
+                $etat=self::texte($v,'etat',20,true);if($etat==='AFFECTE'||!array_key_exists($etat,$this->etatsParc->liste()))throw new \DomainException('État invalide.');
                 if($active)throw new \DomainException('Restituez d’abord le matériel affecté.');
                 if($etat===$m->getEtat())throw new \DomainException('Le matériel est déjà dans cet état.');
                 if($etat==='REFORME'){

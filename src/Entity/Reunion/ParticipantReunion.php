@@ -98,6 +98,15 @@ class ParticipantReunion
         $this->createdAt = new \DateTimeImmutable();
     }
 
+    #[ORM\Column(length: 150, nullable: true)]
+    private ?string $structure = null;
+    #[ORM\Column(options: ['default'=>false])]
+    private bool $externe = false;
+    public function getStructure(): ?string {return $this->structure;}
+    public function setStructure(?string $v): static {$this->structure=$v;return $this;}
+    public function isExterne(): bool {return $this->externe;}
+    public function setExterne(bool $v): static {$this->externe=$v;return $this;}
+
     public function getId(): ?Uuid { return $this->id; }
 
     public function getReunion(): ?Reunion { return $this->reunion; }

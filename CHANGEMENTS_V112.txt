@@ -1,0 +1,25 @@
+V112 — différences par rapport au dernier ZIP fourni
+
+MODIFIÉS
+src/Controller/Reunion/AdminReunionController.php
+src/Controller/Reunion/PresenceReunionController.php
+src/Entity/Reunion/ParticipantReunion.php
+src/Service/Reunion/ConsultationParticipantsV104.php
+src/Service/Reunion/EnvoiCompteRenduReunion.php
+templates/reunion/admin_detail.html.twig
+templates/reunion/presence.html.twig
+templates/reunion/presence_recu.html.twig
+
+AJOUTÉS
+src/Command/DiffusionReunionV112Command.php
+src/Controller/Reunion/DiffusionReunionV112Controller.php
+src/Migrations/Version20261211190000.php
+src/Service/Reunion/DiffusionReunionV112.php
+src/Service/Reunion/TraiterDiffusionV112.php
+src/Service/Reunion/TransportWhatsAppV112.php
+templates/reunion/_diffusion_v112.html.twig
+templates/reunion/_presence_liste_v112.html.twig
+templates/reunion/_whatsapp_v112.html.twig
+templates/reunion/whatsapp_v112.html.twig
+
+Aucun fichier de la base fournie supprimé.

@@ -1,4 +1,4 @@
-# CITRAC GMAO — V99.1 : accès Maintenance
+# CITRAC PROCESS — V99.1 : accès Maintenance
 
 Cette mise à jour cumulative conserve V99. Le correctif d’accès porte seulement sur GmaoController et AppCustomAuthenticator.
 

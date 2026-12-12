@@ -138,8 +138,8 @@ class RegistreGadgets
                 'icone' => 'briefcase',
                 'accroche' => "Vue consolidee de l'activite de l'entreprise.",
                 'gadgets' => [
-                    ['code'=>'dg_avancement_v5','libelle'=>'Avancement des dossiers','description'=>'Même pourcentage que le tableau général ; documents transmis et jalons opérationnels.','type'=>'barres','largeur'=>6,'calcul'=>static fn()=>$d->avancementDossiers()],
                     ['code'=>'dg_apurement_v97','libelle'=>'Récapitulatif d’apurement des CV','description'=>'Même tableau que la page Apurement CV : formules, exécutions, OT et solde des déblocages (kg).','type'=>'apurement','largeur'=>12,'calcul'=>static fn()=>$d->recapApurementCv()],
+                    ['code'=>'dg_avancement_v5','libelle'=>'Avancement des dossiers','description'=>'Même pourcentage que le tableau général ; documents transmis et jalons opérationnels.','type'=>'barres','largeur'=>6,'calcul'=>static fn()=>$d->avancementDossiers()],
                     ['code'=>'dg_cv_v5','libelle'=>'Consommation des CV','description'=>'Déblocage : solde à consommer ; chaque exécution : poids imputé par les formules. Le solde baisse quand la consommation augmente (kg).','type'=>'barres','largeur'=>12,'calcul'=>static fn()=>$d->volumeCvParDeblocage(12)],
                     ['code' => 'st_dechargement', 'libelle' => 'Cacao decharge', 'description' => 'Poids net par jour (quatorze jours).', 'type' => 'aire', 'largeur' => 12, 'calcul' => static fn () => $d->dechargementParJour(14)],
                     ['code' => 'dg_effectif', 'libelle' => 'Effectif actif', 'description' => 'Employes en activite.', 'type' => 'chiffre', 'largeur' => 3, 'calcul' => static fn () => $d->effectifActif()],

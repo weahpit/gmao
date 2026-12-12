@@ -1,0 +1,42 @@
+V113 — différences avec le dernier CitracGmao.zip fourni
+
+MODIFIÉS
+public/css/plan-position-v85.css
+public/js/table-pagination.js
+src/Controller/Dashboard/TableauDeBordRoleController.php
+src/Controller/Informatique/GestionPlansController.php
+src/Controller/Informatique/ParcController.php
+src/Controller/Informatique/PlanParcController.php
+src/Controller/Rh/EmployeRhController.php
+src/Controller/Rh/StatistiquesDirectionV100Controller.php
+src/Entity/Rh/Employe.php
+src/Service/Dashboard/DonneesTableauDeBord.php
+src/Service/Dashboard/OptionsGraphique.php
+src/Service/Dashboard/RegistreGadgets.php
+src/Service/Informatique/GestionParc.php
+src/Service/Informatique/GestionPlans.php
+templates/base.html.twig
+templates/dashboard_role/index.html.twig
+templates/gmao/layout.html.twig
+templates/informatique/detail.html.twig
+templates/informatique/layout.html.twig
+templates/informatique/plans/position.html.twig
+templates/reclamations/layout.html.twig
+templates/rh/employes/fiche.html.twig
+templates/rh/employes/form.html.twig
+templates/rh/employes/index.html.twig
+templates/rh/statistiques_direction_v100.html.twig
+templates/stocks_emballages/index.html.twig
+
+AJOUTÉS
+INSTALLATION_V113.md
+VERIFICATIONS_V113.md
+public/css/citrac/modules-sm-v113.css
+public/css/citrac/navigation-v113.css
+src/Migrations/Version20261212120000.php
+src/Service/Informatique/EtatsParcV113.php
+templates/dashboard_role/_navigation_v113.html.twig
+templates/informatique/etats_v113.html.twig
+
+Aucun fichier de la base fourni supprimé.
+Les scripts de tests, aperçus et dépendances de recette ne sont pas inclus.

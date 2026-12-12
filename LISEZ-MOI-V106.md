@@ -1,4 +1,4 @@
-# CITRAC GMAO — V106 cumulative
+# CITRAC PROCESS — V106 cumulative
 
 Cette archive conserve V105 et les correctifs V104/V103. Elle corrige l’enregistrement d’une réunion et ajoute un compte rendu professionnel généré, distinct du PDF chargé manuellement.
 

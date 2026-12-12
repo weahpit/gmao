@@ -71,6 +71,7 @@ final class EnvoiCompteRenduReunion
      */
     public function envoyer(Reunion $reunion, ?array $destinataires = null, string $messageLibre = ''): array
     {
+        if($destinataires===null)return ['envoyes'=>0,'echecs'=>0,'message'=>'Sélectionnez explicitement les participants présents avant tout envoi.'];
         if (!$reunion->getCompteRendu()) {
             return ['envoyes' => 0, 'echecs' => 1, 'message' => 'Aucun compte rendu PDF n\'est charge pour cette reunion.'];
         }

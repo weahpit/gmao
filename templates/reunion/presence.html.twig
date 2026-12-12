@@ -119,6 +119,15 @@
                                        placeholder="Ex : 07 00 00 00 00" inputmode="tel" autocomplete="tel" required>
                             </div>
 
+                            <div class="full">
+                                <label for="externe">Votre structure</label>
+                                <select id="externe" name="externe"><option value="0" {{ not ancien.externe|default(false) ? 'selected' }}>CITRAC</option><option value="1" {{ ancien.externe|default(false) ? 'selected' }}>Autre structure</option></select>
+                                <label for="structure">Nom de la structure extérieure (obligatoire si externe)</label>
+                                <input id="structure" name="structure" maxlength="150" value="{{ ancien.structure|default('') }}" placeholder="Entreprise, organisme, partenaire…">
+                                <label for="qualite">Fonction / qualité (facultatif)</label>
+                                <input id="qualite" name="qualite" maxlength="120" value="{{ ancien.qualite|default('') }}">
+                                <p class="aide">Aucun compte utilisateur n’est nécessaire. Le service CITRAC ne concerne que les participants internes.</p>
+                            </div>
                             <div>
                                 <label for="service">Service <span class="opt">(facultatif)</span></label>
                                 <select id="service" name="service">
@@ -130,8 +139,8 @@
                             </div>
 
                             <div>
-                                <label for="email">Email <span class="opt">(facultatif)</span></label>
-                                <input type="text" id="email" name="email" value="{{ ancien.email|default('') }}"
+                                <label for="email">Email <span class="req">*</span></label>
+                                <input type="email" required maxlength="180" id="email" name="email" value="{{ ancien.email|default('') }}"
                                        placeholder="Ex : nom.prenoms@citrac.ci" inputmode="email" autocomplete="email">
                             </div>
 
@@ -182,11 +191,11 @@
 
         {% if inscritV104|default(false) %}
         <section class="card">
-            <h2>Participants inscrits — rubriques et valeurs</h2>
-            {% include 'reunion/_participants_lecture_v104.html.twig' with {participantsLecture: participantsV104} only %}
+            <h2>Liste de présence — CITRAC et structures extérieures</h2>
+            {% include 'reunion/_presence_liste_v112.html.twig' with {participantsLecture: participantsV104} only %}
         </section>
         {% else %}
-        <p class="card">Après votre inscription, vous pourrez consulter les participants et dérouler leurs rubriques et valeurs depuis cette page.</p>
+        <p class="card">Après votre inscription, vous pourrez consulter la liste de présence depuis ce navigateur. Les emails, contacts et signatures ne sont pas affichés aux autres participants.</p>
         {% endif %}
 
     {% endif %}

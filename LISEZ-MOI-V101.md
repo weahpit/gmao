@@ -1,4 +1,4 @@
-# CITRAC GMAO — V101 cumulative
+# CITRAC PROCESS — V101 cumulative
 
 Base : V100. Cette archive contient les évolutions cumulatives ; elle est à fusionner avec votre installation existante, pas à utiliser comme remplacement complet.
 

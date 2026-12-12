@@ -1,4 +1,4 @@
-# CITRAC GMAO — V107 cumulative
+# CITRAC PROCESS — V107 cumulative
 
 V107 conserve V106 : création sans destinataire, compte rendu généré indépendant, publication et téléchargement privé, ainsi que V105/V104.
 

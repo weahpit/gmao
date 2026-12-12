@@ -1,4 +1,4 @@
-# CITRAC GMAO — V103 cumulative
+# CITRAC PROCESS — V103 cumulative
 
 ## Export PPSX des rubriques de réunion
 

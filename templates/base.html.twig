@@ -44,6 +44,8 @@
 
     <script src="{{ asset('js/lucide-sprite.js') }}"></script>
     <script src="{{ asset('js/app.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset('css/citrac/recherche-v109.css') }}">
+    <script defer src="{{ asset('js/citrac/recherche-v109.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/citrac/v88-interface.css') }}">
     <script src="{{ asset('js/citrac/v88-interface.js') }}?v=881"></script>
     {% block stylesheets %}{% endblock %}
@@ -376,6 +378,7 @@
     <link rel="stylesheet" href="{{ asset('css/citrac/notifications-v95.css') }}">
     <link rel="stylesheet" href="{{ asset('css/citrac/theme-motif-v97.css') }}?v=97">
     <link rel="stylesheet" href="{{ asset('css/citrac/maintenance-elegante-v99.css') }}?v=104">
+    <link rel="stylesheet" href="{{ asset('css/citrac/modules-sm-v113.css') }}?v=113">
     <link rel="stylesheet" href="{{ asset('css/citrac/reunions-espace-v104.css') }}?v=104">
     <link rel="stylesheet" href="{{ asset('css/citrac/saisies-v99.css') }}?v=99">
 </head>
@@ -932,10 +935,13 @@
             {% endblock %}
         </div>
         <div class="banner-actions">
-            <div class="search-bar" onclick="document.getElementById('search-input').focus()">
+            <div class="search-bar recherche-v109" data-recherche-url="{{ path('app_recherche_v109') }}">
                 <i data-lucide="search" class="search-icon"></i>
-                <label for="search-input"></label><input id="search-input" type="text" placeholder="{{ 'header.rechercher'|trans }} (⌘K)" class="search-input">
+                <label for="search-input" class="visually-hidden">Rechercher dans les modules autorisés</label>
+                <input id="search-input" type="search" placeholder="Rechercher dans les modules… (Ctrl+K)" class="search-input" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="recherche-resultats-v109">
                 <kbd class="search-kbd">⌘K</kbd>
+                <div id="recherche-resultats-v109" class="recherche-resultats-v109" role="listbox" aria-label="Résultats par module" hidden></div>
+                <span id="recherche-statut-v109" class="visually-hidden" role="status" aria-live="polite"></span>
             </div>
             <!-- Selecteur de langue FR / EN (langue memorisee en session) -->
             {% set langue_active = app.request.locale|default('fr') %}
@@ -952,7 +958,7 @@
     </header>
 
     <!-- Main Content -->
-    <main class="main-content">
+    <main class="main-content{% if app.request.attributes.get('_controller') matches '/^App.Controller.Maintenance./' and 'GmaoController' not in app.request.attributes.get('_controller') %} module-sm-v113{% endif %}">
         {% for label, messages in app.flashes %}
             {% for message in messages %}
                 <div class="flash flash-{{ label }}">
@@ -1291,7 +1297,7 @@
 {% endif %}
 {# Pagination automatique de tous les tableaux de contenu.
    Exclure un tableau : data-pagination="off" ou class="no-pagination". #}
-<script src="{{ asset('js/table-pagination.js') ~ '?v=85' }}"></script>
+<script src="{{ asset('js/table-pagination.js') ~ '?v=113' }}"></script>
 {% block javascripts %}{% endblock %}
 </body>
 </html>

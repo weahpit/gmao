@@ -141,6 +141,8 @@ final class AdminReunionController extends AbstractController
         ParticipantReunionRepository $participants,
         EnvoiCompteRenduReunion $envoiCompteRendu,
         \App\Service\Reunion\CompteRenduGenereV106 $crGenere,
+        \App\Service\Reunion\DiffusionReunionV112 $diffusion,
+        \App\Service\Reunion\TransportWhatsAppV112 $whatsapp,
     ): Response
     {
         $reunion = $repo->find($id);
@@ -151,7 +153,13 @@ final class AdminReunionController extends AbstractController
 
         $lienRelatif = $this->generateUrl('app_presence_reunion', ['jeton' => $reunion->getJeton()]);
 
-        return $this->render('reunion/admin_detail.html.twig', [
+        $response=$this->render('reunion/admin_detail.html.twig', [
+            'diffusionInstallee'=>$diffusion->installe(),
+            'contactsV112'=>$diffusion->contacts($reunion),
+            'utilisateursV112'=>$diffusion->utilisateurs(),
+            'historiqueV112'=>$diffusion->historique($reunion),
+            'whatsappConfigure'=>$whatsapp->configure(),
+            'demandeV112'=>bin2hex(random_bytes(16)),
             'reunion'      => $reunion,
             'qrImage'      => $reunion->isOuverte() ? $this->qrDe($reunion, 400) : null,
             'participants' => $participants->findParReunion($reunion),
@@ -162,6 +170,7 @@ final class AdminReunionController extends AbstractController
             'invitationsRubriques'=>$this->rubriques->invitations($reunion),
             'crGenere'=>$crGenere->informations($reunion),'crGenereInstalle'=>$crGenere->installe(),
         ]);
+        $response->headers->set('Cache-Control','private, no-store');return $response;
     }
 
     /** Ouverture / suspension des inscriptions. */
@@ -344,58 +353,13 @@ final class AdminReunionController extends AbstractController
     }
 
 
-    /** Envoi du compte rendu par email aux participants. */
+    /** Ancienne URL compatible : bascule vers l’écran de sélection V112, sans diffusion implicite. */
     #[Route('/{id}/compte-rendu/envoyer', name: 'app_admin_reunions_cr_envoyer', methods: ['POST'])]
-    public function envoyerCompteRendu(
-        string $id,
-        Request $request,
-        ReunionRepository $repo,
-        EnvoiCompteRenduReunion $envoiCompteRendu,
-    ): Response {
-        $reunion = $repo->find($id);
-        if (!$reunion) {
-            throw $this->createNotFoundException('Reunion introuvable.');
-        }
-        $this->rubriques->autoriser($reunion,true);
-        $mutationDb=$this->em->getConnection();$mutationDb->beginTransaction();
-        try {
-        $this->em->refresh($reunion,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->rubriques->autoriser($reunion,true);
-
-        $retour = $this->redirectToRoute('app_admin_reunions_detail', ['id' => $reunion->getId()]);
-
-        if (!$this->isCsrfTokenValid('reunion_cr_envoi_' . $reunion->getId(), (string) $request->request->get('_token'))) {
-            $this->addFlash('danger', 'Session expiree, merci de reessayer.');
-
-            return $retour;
-        }
-
-        if ($reunion->isOuverte()) {
-            $this->addFlash('danger', 'La reunion n\'est pas terminee : cloturez-la avant d\'envoyer le compte rendu.');
-
-            return $retour;
-        }
-
-        if (!$reunion->getCompteRendu()) {
-            $this->addFlash('danger', 'Chargez d\'abord le compte rendu au format PDF.');
-
-            return $retour;
-        }
-
-        $destinataires = $envoiCompteRendu->destinataires($reunion);
-        if ($destinataires === []) {
-            $this->addFlash('danger', 'Aucun participant n\'a renseigne d\'adresse email : l\'envoi est impossible.');
-
-            return $retour;
-        }
-
-        $messageLibre = trim((string) $request->request->get('message', ''));
-        $resultat = $envoiCompteRendu->envoyer($reunion, $destinataires, $messageLibre);
-
-        $this->addFlash($resultat['echecs'] > 0 ? 'danger' : 'success', $resultat['message']);
-
-        return $retour;
-    
-        }catch(\Throwable $e){if($mutationDb->isTransactionActive())$mutationDb->rollBack();throw $e;}finally{if($mutationDb->isTransactionActive())$mutationDb->commit();}
+    public function envoyerCompteRendu(string $id,Request $request,ReunionRepository $repo): Response {
+        $r=$repo->find($id);if(!$r)throw $this->createNotFoundException();$this->rubriques->autoriser($r,false);
+        if(!$this->isCsrfTokenValid('reunion_cr_envoi_'.$id,$request->request->getString('_token')))throw $this->createAccessDeniedException();
+        $this->addFlash('warning','Sélectionnez les présents dans « Clôture et diffusion » ; aucun mail n’a été envoyé automatiquement.');
+        return $this->redirectToRoute('app_admin_reunions_detail',['id'=>$id],303);
     }
 
     /** Suppression réservée à l’administrateur ; CSRF avant toute transaction. */
@@ -442,7 +406,7 @@ final class AdminReunionController extends AbstractController
 
         $fh = fopen('php://temp', 'r+');
         fwrite($fh, "\xEF\xBB\xBF");
-        fputcsv($fh, ['N°', 'Nom', 'Prenoms', 'Service', 'Qualite', 'Telephone', 'Email', 'Signature', 'Enregistre le'], ';');
+        fputcsv($fh, ['N°', 'Nom', 'Prenoms', 'Externe', 'Structure', 'Service', 'Qualite', 'Telephone', 'Email', 'Signature', 'Enregistre le'], ';');
 
         $i = 0;
         foreach ($participants->findParReunion($reunion) as $p) {
@@ -452,6 +416,8 @@ final class AdminReunionController extends AbstractController
                 $i,
                 $p->getNom(),
                 $p->getPrenoms(),
+                $p->isExterne()?'Oui':'Non',
+                $p->getStructure()??'',
                 $p->getService() ?? '',
                 $p->getQualite() ?? '',
                 $p->getTelephone() ?? '',

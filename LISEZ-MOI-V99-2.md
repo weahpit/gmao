@@ -1,4 +1,4 @@
-# CITRAC GMAO — V99.2 : accès Réclamations Clients
+# CITRAC PROCESS — V99.2 : accès Réclamations Clients
 
 Version cumulative : conserve V99 et le correctif Maintenance V99.1.
 

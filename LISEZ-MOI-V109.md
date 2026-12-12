@@ -1,4 +1,4 @@
-# CITRAC GMAO — V109 cumulative
+# CITRAC PROCESS — V109 cumulative
 
 V109 conserve V108 et les versions précédentes. Deux évolutions : notifications de réunion vers les détails et recherche globale par rôle.
 

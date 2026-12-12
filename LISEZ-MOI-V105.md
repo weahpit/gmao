@@ -1,4 +1,4 @@
-# CITRAC GMAO — V105 cumulative
+# CITRAC PROCESS — V105 cumulative
 
 Cette version conserve V104 et ses correctifs précédents : notifications lues, suppression Admin, consultation des inscrits, Maintenance bleue, historique personnel, pagination des tableaux et filigranes cacao.
 

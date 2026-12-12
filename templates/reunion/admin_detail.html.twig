@@ -36,6 +36,7 @@
         {% endfor %}
     {% endfor %}
 
+    {% include 'reunion/_whatsapp_v112.html.twig' %}
     <div class="row g-3">
         <div class="col-lg-5">
 
@@ -43,13 +44,7 @@
             <div class="p-3 mb-3" style="background:#fff; border:1px solid #e9ded5; border-radius:14px;">
                 <h6>Code d’accès : <strong>{{ reunion.codeAcces }}</strong></h6>
                 <p class="small">Le lien et le QR ne dispensent pas de saisir ce code.</p>
-                {% if peutModifierReunion %}<form method="post" action="{{ path('app_admin_reunions_whatsapp', {id: reunion.id}) }}" class="mb-3">
-                    <input type="hidden" name="_token" value="{{ csrf_token('reunion_whatsapp_' ~ reunion.id) }}">
-                    <label for="whatsappTelephone">Numéro WhatsApp avec indicatif pays</label>
-                    <input id="whatsappTelephone" type="tel" name="telephone" class="form-control" placeholder="+225…" required maxlength="30">
-                    <button class="btn btn-success mt-2">Partager sur WhatsApp</button>
-                    <small class="d-block">WhatsApp s’ouvre avec le lien et le code ; confirmez vous-même l’envoi.</small>
-                </form>{% endif %}
+
                 <h6 class="mb-2" style="color:#7a4c33; font-weight:700;">Lien d'enregistrement (hors session)</h6>
                 <div class="input-group">
                     <input type="text" class="form-control" readonly id="lienPublic"
@@ -151,46 +146,7 @@
             </div>
 
 
-            {# ---------- Envoi du compte rendu par email ---------- #}
-            {% if reunion.compteRendu %}
-                <div class="p-3 mt-3" style="background:#fff; border:1px solid #e9ded5; border-radius:14px;">
-                    <h6 class="mb-2" style="color:#7a4c33; font-weight:700;">Envoi du compte rendu par email</h6>
-
-                    {% if destinatairesCompteRendu|length > 0 %}
-                        <p class="small mb-2">
-                            <span class="badge" style="background:#f5e8dd; color:#7a4c33;">{{ destinatairesCompteRendu|length }} destinataire{{ destinatairesCompteRendu|length > 1 ? 's' }}</span>
-                            <span class="text-muted">participant(s) ayant laisse une adresse email.</span>
-                        </p>
-                    {% else %}
-                        <div class="alert alert-warning py-2 px-3 small mb-2">
-                            Aucun participant n'a renseigne d'adresse email : l'envoi n'est pas encore possible.
-                        </div>
-                    {% endif %}
-
-                    {% if reunion.compteRenduEnvoyeLe %}
-                        <p class="text-muted small mb-2">
-                            Dernier envoi : {{ reunion.compteRenduEnvoyeLe|date('d/m/Y a H:i') }}{% if reunion.compteRenduEnvoyeA %} - {{ reunion.compteRenduEnvoyeA }} destinataire{{ reunion.compteRenduEnvoyeA > 1 ? 's' }}{% endif %}
-                        </p>
-                    {% endif %}
-
-                    {% if not reunion.ouverte %}
-                        {% if peutModifierReunion %}<form method="post" action="{{ path('app_admin_reunions_cr_envoyer', {id: reunion.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('reunion_cr_envoi_' ~ reunion.id) }}">
-                            <label class="form-label mb-1 small">Message d'accompagnement (facultatif)</label>
-                            <textarea name="message" rows="2" class="form-control form-control-sm mb-2"
-                                      placeholder="Ex. : Bonjour, veuillez trouver ci-joint le compte rendu de notre reunion."></textarea>
-                            <button class="btn btn-sm btn-cacao w-100" {{ destinatairesCompteRendu|length == 0 ? 'disabled' }}>
-                                {{ reunion.compteRenduEnvoyeLe ? 'Renvoyer le compte rendu aux participants' : 'Envoyer le compte rendu aux participants' }}
-                            </button>
-                            <small class="text-muted d-block mt-1">
-                                Un seul email avec le PDF en piece jointe ; les adresses ne sont pas divulguees entre participants.
-                            </small>
-                        </form>{% endif %}
-                    {% else %}
-                        <p class="text-muted small mb-0">La reunion doit etre cloturee avant l'envoi du compte rendu.</p>
-                    {% endif %}
-                </div>
-            {% endif %}
+            {% include 'reunion/_diffusion_v112.html.twig' %}
             {% if reunion.objet %}
                 <div class="p-3 mt-3" style="background:#fff; border:1px solid #e9ded5; border-radius:14px;">
                     <h6 class="mb-1" style="color:#7a4c33; font-weight:700;">Objet</h6>
@@ -241,7 +197,7 @@
                                     {{ p.instantArrivee ? p.instantArrivee|date('d/m H:i') : '-' }}
                                 </td>
                                 <td class="small"{% if p.enRetard %} style="color:#b71c1c;"{% endif %}>
-                                    {{ p.service ?? '-' }}
+                                    {% if p.externe %}<strong>{{ p.structure }}</strong><div class="text-muted">Structure extérieure</div>{% else %}{{ p.service ?? '-' }}{% endif %}
                                     {% if p.qualite %}<div class="text-muted">{{ p.qualite }}</div>{% endif %}
                                 </td>
                                 <td class="small"{% if p.enRetard %} style="color:#b71c1c;"{% endif %}>

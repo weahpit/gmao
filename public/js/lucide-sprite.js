@@ -1,5 +1,5 @@
 /* ============================================================
-   CITRAC GMAO — Icônes Lucide (sprite autonome, hors-ligne)
+   CITRAC PROCESS — Icônes Lucide (sprite autonome, hors-ligne)
    Rend tous les éléments <i data-lucide="nom"> en SVG.
    Aucune dépendance, aucun CDN requis.
    Usage : inclure ce fichier puis appeler lucideRender()

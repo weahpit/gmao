@@ -50,7 +50,7 @@
         <table class="table table-sm align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Matricule</th><th>Nom</th><th>Service</th><th>Poste</th><th>Embauche</th><th>Statut</th><th></th>
+                    <th>Matricule</th><th>Nom</th><th>Structure</th><th>Service</th><th>Poste</th><th>Embauche</th><th>Statut</th><th></th>
                 </tr>
             </thead>
             <tbody>
@@ -68,6 +68,7 @@
                         </span>
                         <div class="small text-muted">{{ employe.email ? employe.email : '' }}</div>
                     </td>
+                    <td>{{ employe.structureLibelle }}</td>
                     <td>{{ employe.service ? employe.service.libelle : '-' }}</td>
                     <td>{{ employe.poste ? employe.poste.libelle : '-' }}</td>
                     <td>{{ employe.dateEmbauche ? employe.dateEmbauche|date('d/m/Y') : '-' }}</td>
@@ -75,7 +76,7 @@
                     <td class="text-end"><a href="{{ path('rh_employes_fiche', {id: employe.id}) }}" class="btn btn-sm btn-outline-secondary">Fiche</a></td>
                 </tr>
             {% else %}
-                <tr><td colspan="7" class="text-center text-muted py-4">Aucun employe ne correspond a la recherche.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-4">Aucun employe ne correspond a la recherche.</td></tr>
             {% endfor %}
             </tbody>
         </table>

@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block title %}RH — Statistiques Direction{% endblock %}
-{% block body %}<link rel="stylesheet" href="{{ asset('css/citrac/rh-direction-v102.css') }}"><main class="rh-v102">
-{% include 'dashboard_role/_onglets_direction_v100.html.twig' with {actif:'rh'} %}
+{% block body %}<link rel="stylesheet" href="{{ asset('css/citrac/navigation-v113.css') }}?v=113"><link rel="stylesheet" href="{{ asset('css/citrac/rh-direction-v102.css') }}"><main class="rh-v102">
+{% include 'dashboard_role/_navigation_v113.html.twig' with {actifDirection:'rh'} %}
 <header class="rh-hero"><div><p class="rh-kicker">CITRAC · Direction & Administration</p><h1>RH · Pilotage des équipes</h1><p>Indicateurs agrégés et répartitions · actualisés {{ actualise }}</p></div><form method="get" class="rh-filtres-sm"><label for="rh-annee">Année</label><input id="rh-annee" name="annee" type="number" value="{{ annee }}" min="2000" max="{{ anneeCourante+1 }}" required><button>Afficher</button></form></header>
 <p class="rh-note">Effectif et contrats : situation actuelle. Mouvements, absences, formations et candidatures : année {{ annee }}. Aucun salaire individuel ni détail médical affiché.</p>
 {% for alerte in alertes %}<div class="rh-alerte" role="alert">{{ alerte }}</div>{% endfor %}

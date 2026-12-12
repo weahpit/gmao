@@ -63,7 +63,7 @@ final class GestionPlansController extends AbstractController {
   $this->acces($r->isMethod('POST'));if(!$this->disponible())return $this->absent();$zone=$this->objet(ZonePlan::class,$id);$plan=$zone->getPlan();
   if($r->isMethod('POST')){
    $this->csrf($r,'it_position_'.$id);
-   try{$this->gestionPlans->deplacerRectangle($zone,$r->request->all());$this->addFlash('success','Position du local enregistrée. Les matériels et affectations restent inchangés.');}
+   try{$this->gestionPlans->deplacerRectangle($zone,$r->request->all());$this->addFlash('success','Position et taille du local enregistrées. Les matériels et affectations restent inchangés.');}
    catch(\Throwable $e){$this->echec($e);}
    return $this->redirectToRoute('parc_it_plans_local_position',['id'=>$id],303);
   }

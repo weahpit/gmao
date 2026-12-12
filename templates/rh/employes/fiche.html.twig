@@ -49,6 +49,7 @@
                 </form>
                 {% endif %}
                 <dl class="row small mb-0">
+                    <dt class="col-5 text-muted fw-normal">Structure</dt><dd class="col-7">{{ employe.structureLibelle }}</dd>
                     <dt class="col-5 text-muted fw-normal">Statut</dt><dd class="col-7">{{ employe.statutLibelle }}</dd>
                     <dt class="col-5 text-muted fw-normal">Sexe</dt><dd class="col-7">{{ employe.sexeLibelle }}</dd>
                     <dt class="col-5 text-muted fw-normal">Age</dt><dd class="col-7">{{ employe.age is not null ? employe.age ~ ' ans' : '-' }}</dd>

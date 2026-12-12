@@ -67,16 +67,17 @@ final class GestionPlans {
   });
  }
  public function deplacerRectangle(ZonePlan $zone,array $v): void {
-  $x=self::position($v,'x');$y=self::position($v,'y');$attendu=GestionParc::texte($v,'rectangle_attendu',100,true);
-  $this->transaction(function()use($zone,$x,$y,$attendu){
+  $x=self::position($v,'x');$y=self::position($v,'y');$w=isset($v['largeur'])?self::position($v,'largeur',true):null;$h=isset($v['hauteur'])?self::position($v,'hauteur',true):null;$attendu=GestionParc::texte($v,'rectangle_attendu',100,true);
+  $this->transaction(function()use($zone,$x,$y,$w,$h,$attendu){
    $plan=$zone->getPlan();$this->em->refresh($plan,LockMode::PESSIMISTIC_WRITE);if($plan->isArchive())throw new \DomainException('Réactivez le plan avant de positionner ses locaux.');
    $this->em->refresh($zone,LockMode::PESSIMISTIC_WRITE);if((string)$zone->getPlan()->getId()!==(string)$plan->getId())throw new \DomainException('Le plan du local a changé : rechargez la page.');
    $avant=implode(',',[$zone->getX(),$zone->getY(),$zone->getLargeur(),$zone->getHauteur()]);
    if($attendu!==$avant)throw new \DomainException('La position ou la taille a été modifiée dans une autre session : rechargez la page avant de recommencer.');
-   if($x+$zone->getLargeur()>10000 || $y+$zone->getHauteur()>10000)throw new \DomainException('Le local dépasse les limites du plan.');
-   if($x===$zone->getX() && $y===$zone->getY())throw new \DomainException('Position inchangée : déplacez le local avant d’enregistrer.');
-   $zone->setX($x)->setY($y);
-   $this->journal('POSITION_LOCAL',$zone->getCode(),['zone_id'=>(string)$zone->getId(),'plan_id'=>(string)$plan->getId(),'local'=>$zone->getLocalisationComplete(),'avant'=>$avant,'apres'=>implode(',',[$x,$y,$zone->getLargeur(),$zone->getHauteur()]),'motif'=>'Placement graphique du rectangle, sans déplacement des matériels']);
+   $w??=$zone->getLargeur();$h??=$zone->getHauteur();
+   if($x+$w>10000 || $y+$h>10000)throw new \DomainException('Le local dépasse les limites du plan.');
+   if($x===$zone->getX() && $y===$zone->getY() && $w===$zone->getLargeur() && $h===$zone->getHauteur())throw new \DomainException('Rectangle inchangé : déplacez ou redimensionnez le local avant d’enregistrer.');
+   $zone->setX($x)->setY($y)->setLargeur($w)->setHauteur($h);
+   $this->journal('POSITION_LOCAL',$zone->getCode(),['zone_id'=>(string)$zone->getId(),'plan_id'=>(string)$plan->getId(),'local'=>$zone->getLocalisationComplete(),'avant'=>$avant,'apres'=>implode(',',[$x,$y,$zone->getLargeur(),$zone->getHauteur()]),'motif'=>'Placement / redimensionnement graphique du rectangle, sans déplacement des matériels']);
   });
  }
  public function supprimerZone(ZonePlan $zone): void {

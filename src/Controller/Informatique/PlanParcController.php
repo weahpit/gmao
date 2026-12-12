@@ -10,7 +10,7 @@ use Symfony\Component\Uid\Uuid;
 use Psr\Log\LoggerInterface;
 #[Route('/maintenance/informatique',name:'parc_it_')]
 final class PlanParcController extends AbstractController {
-    public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private LocalisationParc $localisations,private LoggerInterface $logger) {}
+    public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private LocalisationParc $localisations,private LoggerInterface $logger,private \App\Service\Informatique\EtatsParcV113 $etatsParc) {}
     private function autoriser(bool $ecriture=false): void {
         $this->denyAccessUnlessGranted($ecriture?'IS_AUTHENTICATED_FULLY':'IS_AUTHENTICATED_REMEMBERED');$this->acces->exiger($ecriture?$this->acces->gestion():$this->acces->lecture());
     }
@@ -58,7 +58,7 @@ final class PlanParcController extends AbstractController {
         if($q!=='')$qb->andWhere('LOWER(m.designation) LIKE :q OR LOWER(m.numeroInventaire) LIKE :q OR LOWER(m.numeroSerie) LIKE :q')->setParameter('q','%'.mb_strtolower($q).'%');
         $total=(int)(clone $qb)->select('COUNT(m.id)')->getQuery()->getSingleScalarResult();$pages=max(1,(int)ceil($total/25));$page=min($pages,max(1,$r->query->getInt('page',1)));
         $materiels=$qb->orderBy('m.designation','ASC')->addOrderBy('m.id','ASC')->setMaxResults(25)->setFirstResult(($page-1)*25)->getQuery()->getResult();
-        $response=$this->render('informatique/plan.html.twig',compact('plans','plan','zones','selection','horsPlan','q','effectifs','beneficiaires','surPlan','sansZone','total','pages','page','materiels')+['gestion'=>$this->acces->gestion(),'etats'=>Materiel::ETATS]);
+        $response=$this->render('informatique/plan.html.twig',compact('plans','plan','zones','selection','horsPlan','q','effectifs','beneficiaires','surPlan','sansZone','total','pages','page','materiels')+['gestion'=>$this->acces->gestion(),'etats'=>$this->etatsParc->liste()]);
         $response->headers->set('Cache-Control','private, no-store');return $response;
     }
     #[Route('/materiel/{id}/localiser',name:'localiser',methods:['POST'])]

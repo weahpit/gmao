@@ -1,4 +1,4 @@
-# CITRAC GMAO — V96
+# CITRAC PROCESS — V96
 
 Mise à jour cumulative sur V95. Fusionner avec votre installation : ce ZIP n’est pas une installation Symfony autonome et ne contient pas vos fichiers d’environnement, secrets SMTP, configuration serveur ni toutes les dépendances installées.
 

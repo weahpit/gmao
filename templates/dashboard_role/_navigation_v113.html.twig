@@ -1,0 +1,5 @@
+<nav class="tdb-roles tdb-navigation-v113 mb-3" aria-label="Mes tableaux de bord">
+<span class="text-muted small">Mes tableaux de bord :</span>
+{% for cle,libelle in roles %}<form method="post" action="{{ path('tdb_role_changer') }}"><input type="hidden" name="_token" value="{{ csrf_token('tdb_role') }}"><input type="hidden" name="role" value="{{ cle }}"><button type="submit" class="tdb-chip{{ actifDirection|default('general')!='rh' and cle==role|default('') ? ' active' }}">{{ libelle }}</button></form>{% endfor %}
+{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_DG') %}<a href="{{ path('direction_statistiques_rh') }}" class="tdb-chip{{ actifDirection|default('general')=='rh' ? ' active' }}" {{ actifDirection|default('general')=='rh' ? 'aria-current="page"' }}>{{ roles.RH is defined ? 'RH · Direction' : 'RH' }}</a>{% endif %}
+</nav>

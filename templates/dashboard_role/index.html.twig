@@ -140,11 +140,11 @@
 </style>
 {% endblock %}
 
-{% block body %}
+{% block body %}<link rel="stylesheet" href="{{ asset('css/citrac/navigation-v113.css') }}?v=113">
 <link rel="stylesheet" href="{{ asset('css/citrac/operations-logistiques.css') }}">
 <link rel="stylesheet" href="{{ asset('css/citrac/apurement-cv.css') }}">
 <div class="container-fluid py-3">
-{% include 'dashboard_role/_onglets_direction_v100.html.twig' with {actif:'general'} %}
+
 
     <div class="page-header tdb-hero d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3"
          style="--tdb-accent: {{ roleCouleur }}; --tdb-soft: {{ roleCouleurDouce }};">
@@ -170,18 +170,7 @@
         {% endfor %}
     {% endfor %}
 
-    {% if roles|length > 1 %}
-        <div class="tdb-roles mb-3">
-            <span class="text-muted small">Mes tableaux de bord :</span>
-            {% for cle, libelle in roles %}
-                <form method="post" action="{{ path('tdb_role_changer') }}" class="d-inline">
-                    <input type="hidden" name="_token" value="{{ csrf_token('tdb_role') }}">
-                    <input type="hidden" name="role" value="{{ cle }}">
-                    <button type="submit" class="tdb-chip{{ cle == role ? ' active' }}">{{ libelle }}</button>
-                </form>
-            {% endfor %}
-        </div>
-    {% endif %}
+    {% include 'dashboard_role/_navigation_v113.html.twig' with {actifDirection:'general'} %}
 
     {# ------------------------------------------------------------------
        Panneau de personnalisation : chaque gadget peut etre affiche ou

@@ -183,6 +183,7 @@ final class EmployeRhController extends AbstractController
             'date_naissance' => $employe->getDateNaissance()?->format('Y-m-d'),
             'sexe' => $employe->getSexe(),
             'situation' => $employe->getSituationMatrimoniale(),
+            'structure' => $employe->getStructure(),
             'nationalite' => $employe->getNationalite(),
             'telephone' => $employe->getTelephone(),
             'email' => $employe->getEmail(),
@@ -435,6 +436,7 @@ final class EmployeRhController extends AbstractController
             'lignes' => [
                 ['Matricule', (string) $employe->getMatricule()],
                 ['Nom et prenoms', $employe->getNomComplet()],
+                ['Structure', $employe->getStructureLibelle()],
                 ['Date de naissance', $employe->getDateNaissance()?->format('d/m/Y') ?? '-'],
                 ['Sexe', $employe->getSexeLibelle()],
                 ['Situation matrimoniale', $employe->getSituationLibelle()],
@@ -490,6 +492,7 @@ final class EmployeRhController extends AbstractController
             'date_naissance' => '',
             'sexe' => 'M',
             'situation' => 'celibataire',
+            'structure' => 'CITRAC',
             'nationalite' => 'Ivoirienne',
             'telephone' => '',
             'email' => '',
@@ -513,6 +516,8 @@ final class EmployeRhController extends AbstractController
     {
         $erreurs = [];
 
+        $structure = $donnees['structure'] ?? ($creation ? 'CITRAC' : $employe->getStructure());
+        if(!is_string($structure)||!isset(Employe::STRUCTURES[$structure]))$erreurs[]='Choisissez CITRAC, IVCAO ou Autres comme structure.';
         $matricule = trim((string) ($donnees['matricule'] ?? ''));
         $nom = trim((string) ($donnees['nom'] ?? ''));
         $prenoms = trim((string) ($donnees['prenoms'] ?? ''));
@@ -547,6 +552,7 @@ final class EmployeRhController extends AbstractController
         }
 
         $employe
+            ->setStructure($structure)
             ->setMatricule($matricule !== '' ? $matricule : null)
             ->setNom($nom)
             ->setPrenoms($prenoms)

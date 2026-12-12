@@ -1,4 +1,4 @@
-# CITRAC GMAO — V98 (correctifs sur V97)
+# CITRAC PROCESS — V98 (correctifs sur V97)
 
 Fusionner avec l'installation existante (ne rien supprimer), vider le cache Symfony, Ctrl+F5.
 

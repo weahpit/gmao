@@ -39,6 +39,8 @@ final class PresenceReunionController extends AbstractController
         #[Autowire('%reunion_comptes_rendus%')] private string $dossierComptesRendus,
     ) {}
 
+    private function prive(Response $r): Response {$r->headers->set('Cache-Control','private, no-store');$r->headers->set('X-Content-Type-Options','nosniff');return $r;}
+
     private function genererQr(?Reunion $reunion): ?string
     {
         if (!$reunion) {
@@ -118,12 +120,12 @@ final class PresenceReunionController extends AbstractController
             ], new Response('', 404));
         }
 
-        return $this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
+        return $this->prive($this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
             'participants' => [],
             'envoye'       => false,
             'erreurs'      => [],
             'ancien'       => [],
-        ]));
+        ])));
     }
 
     #[Route('/presence/reunion/{jeton}/signer', name: 'app_presence_reunion_signer', methods: ['POST'])]
@@ -154,6 +156,9 @@ final class PresenceReunionController extends AbstractController
 
         $ancien = [
             'nomComplet'  => $nomComplet,
+            'externe' => $request->request->getString('externe')==='1',
+            'structure' => trim($request->request->getString('structure')),
+            'qualite' => trim($request->request->getString('qualite')),
             'serviceId'   => trim((string) $request->request->get('service', '')),
             'telephone'   => trim((string) $request->request->get('telephone', '')),
             'email'       => trim((string) $request->request->get('email', '')),
@@ -161,12 +166,12 @@ final class PresenceReunionController extends AbstractController
 
         // Seule une reunion ouverte accepte de nouvelles presences.
         if (!$reunion->isOuverte()) {
-            return $this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
+            return $this->prive($this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
                 'participants' => [],
                 'envoye'       => false,
                 'erreurs'      => ['La reunion n\'est plus ouverte aux inscriptions.'],
                 'ancien'       => $ancien,
-            ]), new Response('', 403));
+            ]), new Response('', 403)));
         }
 
         $erreurs = [];
@@ -186,7 +191,11 @@ final class PresenceReunionController extends AbstractController
             $erreurs[] = 'Le numero de telephone doit contenir au moins 8 chiffres.';
         }
 
-        // Adresse email (facultative, mais verifiee si elle est saisie).
+        if(mb_strlen($nomSaisi)>100||mb_strlen($prenomsSaisis)>150||mb_strlen($tel)>40||mb_strlen($ancien['email'])>180||mb_strlen($ancien['structure'])>150||mb_strlen($ancien['qualite'])>120)$erreurs[]='Un champ dépasse la longueur autorisée.';
+        if($ancien['externe']&&$ancien['structure']==='')$erreurs[]='Indiquez votre structure extérieure.';
+        // Un email est nécessaire pour la diffusion après clôture.
+        if(trim($ancien['email'])==='')$erreurs[]='Indiquez votre email pour recevoir les mails de la réunion.';
+
         $email = mb_strtolower($ancien['email']);
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $erreurs[] = 'L\'adresse email saisie n\'est pas valide.';
@@ -194,7 +203,7 @@ final class PresenceReunionController extends AbstractController
 
         // Service : un seul menu deroulant, choisi dans la liste des services.
         $serviceLibelle = '';
-        if ($ancien['serviceId'] !== '') {
+        if (!$ancien['externe'] && $ancien['serviceId'] !== '' && \Symfony\Component\Uid\Uuid::isValid($ancien['serviceId'])) {
             $service = $this->em->getRepository(Services::class)->find($ancien['serviceId']);
             if ($service) {
                 $serviceLibelle = (string) $service->getLibelle();
@@ -203,7 +212,7 @@ final class PresenceReunionController extends AbstractController
 
         // Signature manuscrite : image PNG transmise en base64 par le canvas.
         $signatureB64 = (string) $request->request->get('signature_data', '');
-        if (!preg_match('#^data:image/png;base64,#', $signatureB64)) {
+        if (strlen($signatureB64)>450000||!preg_match('#^data:image/png;base64,#', $signatureB64)) {
             $erreurs[] = 'La signature est obligatoire : tracez-la dans le cadre prevu.';
         }
 
@@ -216,7 +225,7 @@ final class PresenceReunionController extends AbstractController
         $nomFichierSignature = null;
         if ($erreurs === []) {
             $binaire = base64_decode(substr($signatureB64, strlen('data:image/png;base64,')), true);
-            if ($binaire === false || strlen($binaire) < 100) {
+            if ($binaire === false || strlen($binaire)<100||strlen($binaire)>300000||!($image=@getimagesizefromstring($binaire))||$image[2]!==IMAGETYPE_PNG||$image[0]>2400||$image[1]>1200) {
                 $erreurs[] = 'La signature est vide ou illisible.';
             } else {
                 $dossier = $this->getParameter('kernel.project_dir') . '/public/' . $this->dossierSignatures;
@@ -232,12 +241,12 @@ final class PresenceReunionController extends AbstractController
         }
 
         if ($erreurs !== []) {
-            return $this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
+            return $this->prive($this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
                 'participants' => [],
                 'envoye'       => false,
                 'erreurs'      => $erreurs,
                 'ancien'       => $ancien,
-            ]), new Response('', 422));
+            ]), new Response('', 422)));
         }
 
         $participant = new ParticipantReunion();
@@ -254,6 +263,9 @@ final class PresenceReunionController extends AbstractController
             ->setService($serviceLibelle !== '' ? $serviceLibelle : null)
             ->setTelephone($tel)
             ->setEmail($email !== '' ? $email : null)
+            ->setExterne($ancien['externe'])
+            ->setStructure($ancien['externe']?$ancien['structure']:null)
+            ->setQualite($ancien['qualite']!==''?$ancien['qualite']:null)
             ->setSignature($nomFichierSignature)
             ->setIp($request->getClientIp());
 
@@ -261,13 +273,13 @@ final class PresenceReunionController extends AbstractController
         $this->em->flush();
         $this->consultation->enregistrer($reunion,$participant);
 
-        return $this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
+        return $this->prive($this->render('reunion/presence.html.twig', array_merge($this->contexte($reunion), [
             'participants' => [],
             'envoye'       => true,
             'erreurs'      => [],
             'ancien'       => [],
             'dernier'      => $participant,
-        ]));
+        ])));
     }
 
     /**

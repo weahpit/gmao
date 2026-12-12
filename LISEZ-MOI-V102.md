@@ -1,4 +1,4 @@
-# CITRAC GMAO — V102
+# CITRAC PROCESS — V102
 
 Base : le projet actualisé `CitracGmao.zip` transmis le 11 décembre 2026. Les fichiers de ce projet sont conservés ; seules les corrections listées dans le manifeste sont appliquées. Le guide V102 prévaut sur les anciennes notices pour ces corrections.
 

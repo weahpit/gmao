@@ -1,0 +1,20 @@
+<section class="card p-3 mt-3" id="diffusion-cloture-v112">
+<h2 class="h5">Clôture et diffusion aux présents</h2>
+<p class="small text-muted">AQ/Admin : cochez uniquement les personnes ayant participé. Les emails sont visibles ici seulement. Aucun participant n’est sélectionné automatiquement.</p>
+{% if not diffusionInstallee %}<p class="alert alert-warning">Appliquez la migration V112.</p>{% else %}
+<form method="post" action="{{ path('reunion_cloture_diffusion_v112',{id:reunion.id}) }}">
+<input type="hidden" name="_token" value="{{ csrf_token('diffusion_v112_' ~ reunion.id) }}"><input type="hidden" name="demande" value="{{ demandeV112 }}">
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Présent à retenir</th><th>Email</th></tr></thead><tbody>
+{% for p in participants %}<tr><td><label><input type="checkbox" name="participants[]" value="{{ p.id }}" {{ not p.email ? 'disabled' }}> {{ p.nomComplet }}</label><div class="small text-muted">{{ p.externe ? p.structure : p.service }} · {{ p.instantArrivee ? p.instantArrivee|date('d/m/Y H:i','Africa/Abidjan') : 'Heure non renseignée' }}</div></td><td>{{ p.email ?: 'Email manquant — renseignez-le ci-dessous' }}</td></tr>{% else %}<tr><td colspan="2">Aucune présence enregistrée.</td></tr>{% endfor %}
+</tbody></table></div>
+<label class="form-label" for="messageClotureV112">Message d’accompagnement</label><textarea id="messageClotureV112" name="message" maxlength="4000" rows="3" class="form-control mb-2"></textarea>
+<p><label><input type="checkbox" name="joindre_cr" value="1"> Joindre un compte rendu déjà publié</label></p>
+<label for="versionCrV112">Version du PDF</label><select id="versionCrV112" name="version_cr" class="form-select mb-2"><option value="genere">CR généré (publié)</option><option value="charge">PDF chargé (publié)</option></select>
+{% if not reunion.cloturee %}<p class="small">Fermez d’abord les inscriptions vers Relecture. Ce bouton clôture la réunion et programme les mails en une opération.</p>{% endif %}
+<button class="btn btn-primary" {{ participants|length == 0 ? 'disabled' }}>{{ reunion.cloturee ? 'Programmer les mails aux présents sélectionnés' : 'Clôturer et programmer les mails sélectionnés' }}</button>
+<p class="small text-muted mt-2">Envoi individuel par la file de diffusion : les emails ne sont pas partagés entre participants. Sans PDF coché, un mail de clôture est envoyé. Une nouvelle soumission après rechargement peut programmer un nouvel envoi.</p>
+</form>
+<details class="mt-3"><summary>Renseigner / corriger un email de participant</summary>{% for p in participants %}<form method="post" action="{{ path('reunion_email_v112',{id:reunion.id,participant:p.id}) }}" class="border-bottom py-2"><input type="hidden" name="_token" value="{{ csrf_token('email_v112_' ~ p.id) }}"><label for="email-{{ p.id }}">{{ p.nomComplet }}</label><input id="email-{{ p.id }}" type="email" name="email" required maxlength="180" value="{{ p.email }}" class="form-control"><button class="btn btn-sm btn-outline-primary mt-1">Enregistrer l’email</button></form>{% endfor %}</details>
+<details class="mt-3"><summary>Historique des envois (100 derniers)</summary><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Canal</th><th>Destinataire</th><th>État</th></tr></thead><tbody>{% for m in historiqueV112 %}<tr><td>{{ m.canal }}</td><td>{{ m.nom }}<br>{{ m.destinataire }}</td><td>{{ m.statut }}<br>{{ m.cree_le }}</td></tr>{% else %}<tr><td colspan="3">Aucun message programmé.</td></tr>{% endfor %}</tbody></table></div><p class="small">ACCEPTE = accepté par le transport, pas une preuve de livraison. INDETERMINE = vérifier le fournisseur avant de programmer un nouvel envoi.</p></details>
+{% endif %}
+</section>

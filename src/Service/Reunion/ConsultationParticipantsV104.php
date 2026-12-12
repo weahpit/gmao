@@ -22,7 +22,7 @@ final class ConsultationParticipantsV104 {
   }
   $result=[];foreach($this->em->getRepository(ParticipantReunion::class)->findParReunion($r) as $p){
    $lignes=[];foreach($invitations[mb_strtolower(trim((string)$p->getEmail()))]??[] as $ligne)$lignes[]=['rubrique'=>(string)($ligne['rubrique']??''),'valeur'=>(string)($ligne['valeur']??''),'observation'=>(string)($ligne['observation']??''),'additif'=>(string)($ligne['additif']??'')];
-   $result[]=['nom'=>$p->getNomComplet(),'service'=>$p->getService(),'arrivee'=>$p->getInstantArrivee(),'retard'=>$p->getRetardMinutes(),'lignes'=>$lignes];
+   $result[]=['nom'=>$p->getNomComplet(),'structure'=>$p->getStructure(),'externe'=>$p->isExterne(),'service'=>$p->getService(),'arrivee'=>$p->getInstantArrivee(),'retard'=>$p->getRetardMinutes(),'lignes'=>$lignes];
   }return $result;
  }
 }

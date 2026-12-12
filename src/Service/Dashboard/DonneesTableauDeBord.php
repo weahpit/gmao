@@ -1567,7 +1567,8 @@ class DonneesTableauDeBord
     public static function graphiqueApurementCv(array $groupes, int $limite = 8): array
     {
         $categories = []; $restants = []; $utilises = []; $clusters = []; $total = 0;
-        foreach (array_slice($groupes, 0, max(1, $limite)) as $g) {
+        foreach (array_slice($groupes, 0, max(1, $limite)) as $rang => $g) {
+            if($rang>0){$categories[]='';$restants[]=null;$utilises[]=null;$clusters[]=['title'=>'','cols'=>1];}
             $categories[] = 'Déblocage ' . $g['numero'];
             $restants[] = $g['restant'] / 1000; $utilises[] = null;
             foreach ($g['executions'] as $e) {

@@ -64,6 +64,7 @@
                 </select>
             </div>
             <div class="col-6 col-md-3">
+                <label class="form-label small mb-1" for="structure">Structure *</label><select id="structure" name="structure" class="form-select form-select-sm" required>{% for code,label in {'CITRAC':'CITRAC','IVCAO':'IVCAO','AUTRES':'Autres'} %}<option value="{{ code }}" {{ donnees.structure|default('CITRAC') == code ? 'selected' }}>{{ label }}</option>{% endfor %}</select>
                 <label class="form-label small mb-1" for="nationalite">Nationalite</label>
                 <input id="nationalite" name="nationalite" value="{{ donnees.nationalite }}" class="form-control form-control-sm">
             </div>

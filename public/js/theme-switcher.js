@@ -1,5 +1,5 @@
 /* ============================================================
-   CITRAC GMAO — Sélecteur de thème de couleurs
+   CITRAC PROCESS — Sélecteur de thème de couleurs
    ------------------------------------------------------------
    - Mémorise le choix de l'utilisateur dans localStorage.
    - Applique le thème sur <html data-theme="..."> ; les couleurs

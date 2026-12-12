@@ -1,4 +1,4 @@
-# CITRAC GMAO — V95
+# CITRAC PROCESS — V95
 
 Mise à jour cumulative sur V94, conservant les fonctions précédentes et la configuration des notifications e-mail. Le ZIP est une **mise à jour à fusionner**, pas une installation Symfony autonome : la configuration, bin/console, les dépendances serveur et les fichiers d’environnement de votre installation restent nécessaires.
 

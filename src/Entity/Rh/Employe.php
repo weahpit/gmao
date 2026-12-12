@@ -25,6 +25,12 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Index(columns: ['code_pointage'], name: 'idx_employe_code_pointage')]
 class Employe
 {
+    public const STRUCTURES = ['CITRAC'=>'CITRAC','IVCAO'=>'IVCAO','AUTRES'=>'Autres'];
+    #[ORM\Column(length: 10, options: ['default'=>'CITRAC'])]
+    private string $structure = 'CITRAC';
+    public function getStructure(): string {return $this->structure;}
+    public function getStructureLibelle(): string {return self::STRUCTURES[$this->structure];}
+    public function setStructure(string $v): self {if(!isset(self::STRUCTURES[$v]))throw new \DomainException('Structure employé invalide.');$this->structure=$v;return $this;}
     public const STATUT_ACTIF = 'actif';
     public const STATUT_SUSPENDU = 'suspendu';
     public const STATUT_SORTI = 'sorti';

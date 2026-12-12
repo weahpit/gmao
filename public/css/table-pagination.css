@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------
-   Pagination des tableaux - CITRAC GMAO
+   Pagination des tableaux - CITRAC PROCESS
    Feuille dediee : elle ne touche a aucun autre style de l'application.
    Pour desactiver la pagination : retirer le <link> dans base.html.twig
    ou poser data-pagination="off" sur le tableau concerne.

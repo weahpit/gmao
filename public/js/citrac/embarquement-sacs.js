@@ -1,5 +1,5 @@
 /* =====================================================================
- *  CITRAC GMAO - Nouvel embarquement : sacs et disponibilite des lots
+ *  CITRAC PROCESS - Nouvel embarquement : sacs et disponibilite des lots
  * ---------------------------------------------------------------------
  *  Complement de operations-logistiques.js (qui n'est pas modifie).
  *

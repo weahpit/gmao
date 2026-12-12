@@ -13,7 +13,7 @@ use Symfony\Component\Uid\Uuid;
 #[Route('/maintenance/informatique',name:'parc_it_')]
 final class ParcController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionParc $gestion,private LoggerInterface $logger,private \Symfony\Component\HttpFoundation\RequestStack $requests,private \App\Service\Informatique\LocalisationParc $localisations,private \App\Service\Informatique\NumerotationInventaireV99 $numerotation) {}
+    public function __construct(private EntityManagerInterface $em,private AccesParc $acces,private GestionParc $gestion,private LoggerInterface $logger,private \Symfony\Component\HttpFoundation\RequestStack $requests,private \App\Service\Informatique\LocalisationParc $localisations,private \App\Service\Informatique\NumerotationInventaireV99 $numerotation,private \App\Service\Informatique\EtatsParcV113 $etatsParc) {}
     private function lecture(): void {
         // La consultation accepte une session « Se souvenir de moi » ; les écritures
         // restent soumises à une authentification complète et aux droits métier.
@@ -48,6 +48,12 @@ final class ParcController extends AbstractController
         if(!$e instanceof \DomainException)$messages[]='Référence technique : '.$code.'.';
         foreach($messages as $message)$this->addFlash('danger',$message);return $messages;
     }
+    #[Route('/etats',name:'etats',methods:['GET','POST'],priority:30)]
+    public function etats(Request $r): Response {
+        $this->lecture();$this->acces->exiger($this->acces->gestion());if(!$this->present())return $this->absent();
+        if($r->isMethod('POST')){$this->csrf($r,'it_etats_v113');try{$this->etatsParc->ajouter($r->request->get('libelle'));$this->addFlash('success','Nouvel état ajouté au parc.');}catch(\DomainException $e){$this->addFlash('danger',$e->getMessage());}return $this->redirectToRoute('parc_it_etats',[],303);}
+        $response=$this->render('informatique/etats_v113.html.twig',['etats'=>$this->etatsParc->liste(),'installe'=>$this->etatsParc->installe(),'gestion'=>true]);$response->headers->set('Cache-Control','private, no-store');return $response;
+    }
     #[Route('/numerotation',name:'numerotation',methods:['GET'],priority:30)]
     public function numerotation(Request $r): Response {
         $this->lecture();$this->acces->exiger($this->acces->gestion());if(!$this->present())return $this->absent();
@@ -59,7 +65,7 @@ final class ParcController extends AbstractController
         $q=mb_substr(trim((string)$r->query->get('q','')),0,100);$etat=(string)$r->query->get('etat','');$categorie=(string)$r->query->get('categorie','');
         $qb=$this->em->getRepository(Materiel::class)->createQueryBuilder('m')->leftJoin('m.service','s')->addSelect('s')->leftJoin('m.equipement','e')->addSelect('e');
         if($q!=='')$qb->andWhere('LOWER(m.designation) LIKE :q OR LOWER(m.numeroInventaire) LIKE :q OR LOWER(m.numeroSerie) LIKE :q OR LOWER(m.localisation) LIKE :q')->setParameter('q','%'.mb_strtolower($q).'%');
-        if(isset(Materiel::ETATS[$etat]))$qb->andWhere('m.etat=:etat')->setParameter('etat',$etat);else $etat='';
+        if(array_key_exists($etat,$this->etatsParc->liste()))$qb->andWhere('m.etat=:etat')->setParameter('etat',$etat);else $etat='';
         if(isset(Materiel::CATEGORIES[$categorie]))$qb->andWhere('m.categorie=:cat')->setParameter('cat',$categorie);else $categorie='';
         $z=$r->query->getString('zone_plan');if($z!==''){if(!Uuid::isValid($z))throw $this->createNotFoundException();$qb->andWhere('m.zonePlan=:zone')->setParameter('zone',Uuid::fromString($z));}
         if($r->query->getString('hors_plan')==='1')$qb->andWhere('m.zonePlan IS NULL');
@@ -74,17 +80,17 @@ final class ParcController extends AbstractController
         $garanties=$this->em->getRepository(Materiel::class)->createQueryBuilder('m')->where('m.finGarantie BETWEEN :debut AND :fin')->andWhere("m.etat <> 'REFORME'")->setParameter('debut',$aujourdhui)->setParameter('fin',$limite)->orderBy('m.finGarantie','ASC')->setMaxResults(10)->getQuery()->getResult();
         $licences=$this->em->getRepository(Licence::class)->createQueryBuilder('l')->where('l.expiration <= :limite')->setParameter('limite',$limite)->orderBy('l.expiration','ASC')->setMaxResults(10)->getQuery()->getResult();
         $cout=$this->em->createQuery('SELECT COALESCE(SUM(m.coutAchat),0) FROM App\\Entity\\Informatique\\Materiel m')->getSingleScalarResult();
-        return $this->render('informatique/dashboard.html.twig',compact('stats','garanties','licences','cout')+['etats'=>Materiel::ETATS,'gestion'=>$this->acces->gestion()]);
+        return $this->render('informatique/dashboard.html.twig',compact('stats','garanties','licences','cout')+['etats'=>$this->etatsParc->liste(),'gestion'=>$this->acces->gestion()]);
     }
     #[Route('/materiels',name:'materiels',methods:['GET'])]
     public function materiels(Request $r): Response {
         $this->lecture();if(!$this->present())return $this->absent();[$qb,$q,$etat,$categorie]=$this->query($r);$total=(int)(clone $qb)->select('COUNT(m.id)')->getQuery()->getSingleScalarResult();$pages=max(1,(int)ceil($total/25));$page=min($pages,max(1,(int)$r->query->get('page',1)));
-        $materiels=$qb->orderBy('m.designation','ASC')->addOrderBy('m.id','ASC')->setMaxResults(25)->setFirstResult(($page-1)*25)->getQuery()->getResult();return $this->render('informatique/materiels.html.twig',compact('materiels','total','pages','page','q','etat','categorie')+['zonePlanFiltre'=>$r->query->getString('zone_plan'),'horsPlanFiltre'=>$r->query->getString('hors_plan'),'etats'=>Materiel::ETATS,'categories'=>Materiel::CATEGORIES,'gestion'=>$this->acces->gestion()]);
+        $materiels=$qb->orderBy('m.designation','ASC')->addOrderBy('m.id','ASC')->setMaxResults(25)->setFirstResult(($page-1)*25)->getQuery()->getResult();return $this->render('informatique/materiels.html.twig',compact('materiels','total','pages','page','q','etat','categorie')+['zonePlanFiltre'=>$r->query->getString('zone_plan'),'horsPlanFiltre'=>$r->query->getString('hors_plan'),'etats'=>$this->etatsParc->liste(),'categories'=>Materiel::CATEGORIES,'gestion'=>$this->acces->gestion()]);
     }
     #[Route('/export.csv',name:'csv',methods:['GET'])]
     public function csv(Request $r): Response {
-        $this->lecture();if(!$this->present())return $this->absent();[$qb]=$this->query($r);
-        $response=new StreamedResponse(function()use($qb){$fh=fopen('php://output','wb');fwrite($fh,"\xEF\xBB\xBF");$ecrire=static function(array $v)use($fh){$v=array_map(static function($x){$s=(string)$x;return preg_match('/^[\s]*[=+@-]/u',$s)?"'".$s:$s;},$v);fputcsv($fh,$v,';','"','');};$ecrire(['Inventaire','Désignation','Catégorie','Série','État','Service','Localisation','Zone plan','Achat','Garantie','Coût FCFA']);foreach($qb->orderBy('m.numeroInventaire','ASC')->getQuery()->toIterable() as $m)$ecrire([$m->getNumeroInventaire(),$m->getDesignation(),Materiel::CATEGORIES[$m->getCategorie()]??$m->getCategorie(),$m->getNumeroSerie(),Materiel::ETATS[$m->getEtat()]??$m->getEtat(),$m->getService()?->getLibelle(),$m->getLocalisation(),$m->getZonePlan()?->getCode(),$m->getDateAchat()?->format('d/m/Y'),$m->getFinGarantie()?->format('d/m/Y'),$m->getCoutAchat()]);fclose($fh);});
+        $this->lecture();if(!$this->present())return $this->absent();[$qb]=$this->query($r);$etats=$this->etatsParc->liste();
+        $response=new StreamedResponse(function()use($qb,$etats){$fh=fopen('php://output','wb');fwrite($fh,"\xEF\xBB\xBF");$ecrire=static function(array $v)use($fh){$v=array_map(static function($x){$s=(string)$x;return preg_match('/^[\s]*[=+@-]/u',$s)?"'".$s:$s;},$v);fputcsv($fh,$v,';','"','');};$ecrire(['Inventaire','Désignation','Catégorie','Série','État','Service','Localisation','Zone plan','Achat','Garantie','Coût FCFA']);foreach($qb->orderBy('m.numeroInventaire','ASC')->getQuery()->toIterable() as $m)$ecrire([$m->getNumeroInventaire(),$m->getDesignation(),Materiel::CATEGORIES[$m->getCategorie()]??$m->getCategorie(),$m->getNumeroSerie(),$etats[$m->getEtat()]??$m->getEtat(),$m->getService()?->getLibelle(),$m->getLocalisation(),$m->getZonePlan()?->getCode(),$m->getDateAchat()?->format('d/m/Y'),$m->getFinGarantie()?->format('d/m/Y'),$m->getCoutAchat()]);fclose($fh);});
         $response->headers->set('Content-Type','text/csv; charset=UTF-8');$response->headers->set('Content-Disposition','attachment; filename="parc-informatique-'.date('Ymd').'.csv"');$response->headers->set('Cache-Control','private, no-store');$response->headers->set('X-Content-Type-Options','nosniff');return $response;
     }
     #[Route('/materiel/nouveau',name:'nouveau',methods:['GET','POST'],priority:10)]
@@ -128,7 +134,7 @@ final class ParcController extends AbstractController
         $installations=$this->em->getRepository(Installation::class)->findBy(['materiel'=>$m],['installedAt'=>'DESC']);
         $qb=$this->em->getRepository(Journal::class)->createQueryBuilder('j')->where('j.materiel=:m')->setParameter('m',$m);$total=(int)(clone $qb)->select('COUNT(j.id)')->getQuery()->getSingleScalarResult();$pages=max(1,(int)ceil($total/30));$page=min($pages,max(1,(int)$r->query->get('page',1)));$journal=$qb->orderBy('j.createdAt','DESC')->addOrderBy('j.id','DESC')->setFirstResult(($page-1)*30)->setMaxResults(30)->getQuery()->getResult();
         $dossiers=$this->em->getRepository(\App\Entity\Gmao\Dossier::class)->findBy(['equipement'=>$m->getEquipement()],['createdAt'=>'DESC'],20);
-        $gestion=$this->acces->gestion();return $this->render('informatique/detail.html.twig',compact('m','affectation','historique','installations','journal','dossiers','gestion','total','pages','page')+['zonesPlan'=>$gestion?$this->localisations->zones():[],'etats'=>Materiel::ETATS,'categories'=>Materiel::CATEGORIES,'employes'=>$gestion?$this->em->getRepository(\App\Entity\Rh\Employe::class)->createQueryBuilder('ep')->select('ep.id,ep.nom,ep.prenoms,ep.matricule')->where('ep.statut=:actif')->andWhere('ep.dateSortie IS NULL OR ep.dateSortie>:jour')->setParameter('actif','actif')->setParameter('jour',new \DateTimeImmutable('today'))->orderBy('ep.nom','ASC')->addOrderBy('ep.prenoms','ASC')->getQuery()->getArrayResult():[],'services'=>$gestion?$this->em->getRepository(Services::class)->findBy([],['libelle'=>'ASC']):[],'licences'=>$gestion?$this->em->getRepository(Licence::class)->findBy([],['logiciel'=>'ASC']):[]]);
+        $gestion=$this->acces->gestion();return $this->render('informatique/detail.html.twig',compact('m','affectation','historique','installations','journal','dossiers','gestion','total','pages','page')+['zonesPlan'=>$gestion?$this->localisations->zones():[],'etats'=>$this->etatsParc->liste(),'categories'=>Materiel::CATEGORIES,'employes'=>$gestion?$this->em->getRepository(\App\Entity\Rh\Employe::class)->createQueryBuilder('ep')->select('ep.id,ep.nom,ep.prenoms,ep.matricule')->where('ep.statut=:actif')->andWhere('ep.dateSortie IS NULL OR ep.dateSortie>:jour')->setParameter('actif','actif')->setParameter('jour',new \DateTimeImmutable('today'))->orderBy('ep.nom','ASC')->addOrderBy('ep.prenoms','ASC')->getQuery()->getArrayResult():[],'services'=>$gestion?$this->em->getRepository(Services::class)->findBy([],['libelle'=>'ASC']):[],'licences'=>$gestion?$this->em->getRepository(Licence::class)->findBy([],['logiciel'=>'ASC']):[]]);
     }
     #[Route('/materiel/{id}/action',name:'action',methods:['POST'])]
     public function action(string $id,Request $r): Response {

@@ -1,5 +1,5 @@
 /*!
- * Pagination automatique des tableaux - CITRAC GMAO
+ * Pagination automatique des tableaux - CITRAC PROCESS
  * ------------------------------------------------------------------
  * Tous les tableaux de contenu de l'application recoivent une pagination
  * (10 / 25 / 50 / Tout) sans modifier les gabarits page par page.
@@ -333,7 +333,7 @@
         refreshAll: refreshAll
     };
 })();
-/* V85 — déplacement graphique uniquement ; sauvegarde par formulaire POST natif. */
+/* V113 — position et redimensionnement, sauvegarde POST native. */
 (function () {
  'use strict';
  function init() {
@@ -342,38 +342,42 @@
    editor.dataset.positionReady='1';
    const canvas=editor.querySelector('[data-position-canvas]'),room=editor.querySelector('[data-position-room]'),form=editor.querySelector('[data-position-form]');
    if(!canvas||!room||!form||room.disabled)return;
-   const x=form.elements.namedItem('x'),y=form.elements.namedItem('y'),status=editor.querySelector('[data-position-status]');
-   const initial=[Number(x.value)*100,Number(y.value)*100],limit=[10000-Number(room.dataset.width),10000-Number(room.dataset.height)];
-   let point=initial.slice(),drag=null;
-   const clamp=(n,max)=>Math.min(max,Math.max(0,Math.round(n)));
-   function apply(a,b) {
-    point=[clamp(a,limit[0]),clamp(b,limit[1])];
-    x.value=(point[0]/100).toFixed(2);y.value=(point[1]/100).toFixed(2);
-    room.style.left=(point[0]/100)+'%';room.style.top=(point[1]/100)+'%';
-    const pending=point[0]!==initial[0]||point[1]!==initial[1];
-    status.classList.toggle('is-pending',pending);
-    status.textContent=(pending?'Position à enregistrer':'Position enregistrée')+' : X '+x.value+' % · Y '+y.value+' %.';
+   const fields=['x','y','largeur','hauteur'].map(name=>form.elements.namedItem(name)),status=editor.querySelector('[data-position-status]'),handle=editor.querySelector('[data-position-resize]');
+   if(fields.some(f=>!f)||!handle||!status)return;
+   const initial=fields.map(f=>Math.round(Number(f.value)*100));let point=initial.slice(),drag=null;
+   const clamp=(n,min,max)=>Math.min(max,Math.max(min,Math.round(n)));
+   function apply(values,resize) {
+    let [x,y,w,h]=values;
+    if(resize){x=point[0];y=point[1];w=clamp(w,1,10000-x);h=clamp(h,1,10000-y);}
+    else {w=clamp(w,1,10000);h=clamp(h,1,10000);x=clamp(x,0,10000-w);y=clamp(y,0,10000-h);}
+    point=[x,y,w,h];fields.forEach((f,i)=>f.value=(point[i]/100).toFixed(2));
+    fields[0].max=((10000-w)/100).toFixed(2);fields[1].max=((10000-h)/100).toFixed(2);
+    ['left','top','width','height'].forEach((prop,i)=>room.style[prop]=(point[i]/100)+'%');
+    const pending=point.some((v,i)=>v!==initial[i]);status.classList.toggle('is-pending',pending);
+    status.textContent=(pending?'Rectangle à enregistrer':'Rectangle enregistré')+' : X '+fields[0].value+' % · Y '+fields[1].value+' % · taille '+fields[2].value+' % × '+fields[3].value+' %.';
    }
    room.addEventListener('pointerdown',function(e){
-    if(e.button!==0||!e.isPrimary)return;
+    if(e.button!==0||!e.isPrimary||drag)return;
     const bounds=canvas.getBoundingClientRect();if(!bounds.width||!bounds.height)return;
-    room.focus({preventScroll:true});drag={id:e.pointerId,cx:e.clientX,cy:e.clientY,position:point.slice(),width:bounds.width,height:bounds.height};
-    room.setPointerCapture(e.pointerId);room.classList.add('is-dragging');e.preventDefault();
+    const resize=!!e.target.closest('[data-position-resize]');(resize?handle:room).focus({preventScroll:true});
+    drag={id:e.pointerId,cx:e.clientX,cy:e.clientY,position:point.slice(),width:bounds.width,height:bounds.height,resize:resize};
+    room.setPointerCapture(e.pointerId);room.classList.add(resize?'is-resizing':'is-dragging');e.preventDefault();
    });
    room.addEventListener('pointermove',function(e){
-    if(!drag||drag.id!==e.pointerId)return;
-    apply(drag.position[0]+(e.clientX-drag.cx)/drag.width*10000,drag.position[1]+(e.clientY-drag.cy)/drag.height*10000);e.preventDefault();
+    if(!drag||drag.id!==e.pointerId)return;const d=drag.position.slice(),dx=(e.clientX-drag.cx)/drag.width*10000,dy=(e.clientY-drag.cy)/drag.height*10000;
+    if(drag.resize){d[2]+=dx;d[3]+=dy;}else{d[0]+=dx;d[1]+=dy;}apply(d,drag.resize);e.preventDefault();
    });
-   function finish(e,cancel){if(!drag||drag.id!==e.pointerId)return;const old=drag;drag=null;if(cancel)apply(old.position[0],old.position[1]);room.classList.remove('is-dragging');if(room.hasPointerCapture(e.pointerId))room.releasePointerCapture(e.pointerId);}
+   function finish(e,cancel){if(!drag||drag.id!==e.pointerId)return;const old=drag;drag=null;if(cancel)apply(old.position,false);room.classList.remove('is-dragging','is-resizing');if(room.hasPointerCapture(e.pointerId))room.releasePointerCapture(e.pointerId);}
    room.addEventListener('pointerup',e=>finish(e,false));room.addEventListener('pointercancel',e=>finish(e,true));room.addEventListener('lostpointercapture',e=>finish(e,false));
    room.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&drag){const old=drag;finish({pointerId:old.id},true);e.preventDefault();return;}
+    if(e.key==='Escape'&&drag){finish({pointerId:drag.id},true);e.preventDefault();return;}
     const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},d=directions[e.key];if(!d||e.ctrlKey||e.altKey||e.metaKey)return;
-    const step=e.shiftKey?100:10;apply(point[0]+d[0]*step,point[1]+d[1]*step);e.preventDefault();
+    const step=e.shiftKey?100:10,resize=e.target===handle,v=point.slice(),start=resize?2:0;v[start]+=d[0]*step;v[start+1]+=d[1]*step;apply(v,resize);e.preventDefault();
    });
-   [x,y].forEach(input=>input.addEventListener('input',()=>{if(x.value!==''&&y.value!==''&&Number.isFinite(Number(x.value))&&Number.isFinite(Number(y.value)))apply(Number(x.value)*100,Number(y.value)*100);}));
-   editor.querySelector('[data-position-reset]').addEventListener('click',()=>apply(initial[0],initial[1]));
-   form.addEventListener('submit',function(e){if(drag){e.preventDefault();status.textContent='Terminez le déplacement avant d’enregistrer.';return;}if(point[0]===initial[0]&&point[1]===initial[1]){e.preventDefault();status.textContent='Position inchangée : déplacez le local avant d’enregistrer.';}});
+   fields.slice(0,2).forEach(input=>input.addEventListener('input',()=>{if(fields.slice(0,2).every(f=>f.value!==''&&Number.isFinite(Number(f.value))))apply(fields.map(f=>Number(f.value)*100),false);}));
+   editor.querySelector('[data-position-reset]').addEventListener('click',()=>{if(drag)finish({pointerId:drag.id},true);apply(initial,false);});
+   form.addEventListener('submit',function(e){if(drag){e.preventDefault();status.textContent='Terminez le geste avant d’enregistrer.';return;}if(point.every((v,i)=>v===initial[i])){e.preventDefault();status.textContent='Rectangle inchangé : déplacez ou redimensionnez le local avant d’enregistrer.';}});
+   apply(initial,false);
   });
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

@@ -1,4 +1,4 @@
-/* CITRAC GMAO — App JS */
+/* CITRAC PROCESS — App JS */
 
 /**
  * Replace an <i data-lucide="name"> placeholder with an inline SVG

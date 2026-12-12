@@ -1,4 +1,4 @@
-# CITRAC GMAO — V94
+# CITRAC PROCESS — V94
 
 Cette mise à jour est construite exclusivement à partir de votre archive actualisée, avec restauration des fichiers Choices déjà livrés en V92 (absents de cette nouvelle archive). Elle se fusionne avec le projet installé : ne remplacez pas intégralement public/ ni la configuration de production.
 

@@ -1,4 +1,4 @@
-# CITRAC GMAO — V108 cumulative
+# CITRAC PROCESS — V108 cumulative
 
 Cette version contient V107 et les correctifs antérieurs. Ce document remplace les indications V107 sur l’authentification de l’ordre et du CR généré.
 

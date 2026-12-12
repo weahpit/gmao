@@ -1,4 +1,4 @@
-# CITRAC GMAO — V97
+# CITRAC PROCESS — V97
 
 Mise à jour cumulative sur V96. Fusionner le contenu avec votre installation existante : l’archive ne remplace pas votre environnement Symfony, vos dépendances, vos données ni vos secrets SMTP.
 
