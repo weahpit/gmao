@@ -400,7 +400,7 @@
                                         <option value="{{ m.id }}" {{ (valeurs.magasin ~ '') == (m.id ~ '') ? 'selected' }}>{{ m.libelle }}</option>
                                     {% endfor %}
                                 </select>
-                                <span class="help" id="magasin-aide">Choisi automatiquement : fèves au magasin des fèves, beurre / masse / tourteau au magasin des produits finis.</span>
+                                <span class="help" id="magasin-aide">Proposé selon le produit si laissé vide ; vous pouvez choisir un autre emplacement.</span>
                             </div>
 
                             <div class="dc-field span-2">
@@ -408,12 +408,18 @@
                                 <input id="date_prod" name="date_prod" type="date" required class="dc-input"
                                        value="{{ valeurs.date_prod }}" {{ peutModifier ? '' : 'readonly' }}>
                             </div>
+                            <div class="dc-field span-2">
+                                <label class="dc-label" for="poids_net_dispo">Tonnage disponible (kg)</label>
+                                <input id="poids_net_dispo" name="poids_net_dispo" type="number" step="0.001" min="0" class="dc-input"
+                                       value="{{ valeurs.poids_net_dispo|default('') }}" placeholder="PN TH par défaut à la création" {{ peutModifier ? '' : 'readonly' }}>
+                                <span class="help">Stock restant modifiable, entre 0 et le PN TH. 1 tonne = 1 000 kg. Une correction ne réécrit pas les mouvements historiques.</span>
+                            </div>
                             <div class="p-2 dc-form-grid" style="background: #fff6cb;border-radius: 10px;border: 1px solid lightgrey;">
                             <div class="dc-field">
                                 <label class="dc-label" for="pn_th">PN théorique (kg)</label>
                                 <input id="pn_th" name="pn_th" type="number" step="0.001" min="0" class="dc-input"
                                        value="{{ valeurs.pn_th }}" placeholder="0" {{ peutModifier ? '' : 'readonly' }}>
-                                <span class="help">Rempli depuis le produit si laissé vide.</span>
+                                <span class="help">Référence proposée depuis le produit ; votre saisie reste prioritaire.</span>
                             </div>
 
                             <div class="dc-field">
@@ -537,8 +543,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!produit || !produit.selectedOptions.length) { return; }
         var option = produit.selectedOptions[0];
         var valeurs = { pn_th: option.dataset.pn, pb_th: option.dataset.pb, nb_sacs: option.dataset.sacs };
-        var entierNouveau={{ lotEdition is null ? 'true' : 'false' }}, reference=/f[eèéê]ves?|masse|beurre|tourteau/i.test(option.textContent||'');
-        ['pn_th','pb_th'].forEach(function(cle){if(!cibles[cle])return;if(entierNouveau&&reference){cibles[cle].value=valeurs[cle]||'';cibles[cle].readOnly=true;cibles[cle].dataset.auto='1';}else{cibles[cle].readOnly={{ peutModifier ? 'false' : 'true' }};}});
+        ['pn_th','pb_th','nb_sacs'].forEach(function(cle){if(cibles[cle])cibles[cle].readOnly={{ peutModifier ? 'false' : 'true' }};});
 
         Object.keys(cibles).forEach(function (cle) {
             var champ = cibles[cle];
@@ -574,7 +579,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function appliquerEmplacement() {
-        if (!produit || !magasin || !produit.selectedOptions.length) { return; }
+        if (!produit || !magasin || !produit.selectedOptions.length || magasin.value) { return; }
         var option = produit.selectedOptions[0];
         if (!option || !option.value) {
             if (magasinAide) { magasinAide.textContent = aideInitiale; }
@@ -595,7 +600,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (trouve) {
             magasin.value = trouve.value;
             if (magasinAide) {
-                magasinAide.textContent = 'Emplacement imposé automatiquement : ' + trouve.textContent + '.';
+                magasinAide.textContent = 'Emplacement proposé : ' + trouve.textContent + '.';
             }
         } else if (magasinAide) {
             magasinAide.textContent = 'Magasin « ' + attendu.libelle + ' » introuvable : créez-le ou choisissez un emplacement.';

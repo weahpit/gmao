@@ -85,13 +85,14 @@ final class GestionLotService
         }
         // Emplacement deduit du produit : les feves vont au magasin des feves,
         // le beurre / la masse / le tourteau au magasin des produits finis.
-        // Le choix automatique prime sur la liste deroulante pour eviter les
-        // erreurs de rangement.
+        // Un emplacement saisi est respecté ; le défaut ne sert que si absent.
         [$magasinAttendu, $magasinAuto] = $produit instanceof Produit
             ? $this->emplacementDuProduit($produit)
             : [null, null];
 
-        if (null !== $magasinAuto) {
+        if ($magasin instanceof Magasin) {
+            // V116 : respecter l'emplacement explicitement choisi.
+        } elseif (null !== $magasinAuto) {
             $magasin = $magasinAuto;
         } elseif (null !== $magasinAttendu) {
             $erreurs[] = sprintf(
@@ -103,8 +104,7 @@ final class GestionLotService
         }
 
         // Poids net theorique : valeur saisie, sinon valeur par defaut du produit.
-        $referencePoids=$produit instanceof Produit ? PoidsTheoriquesV115::pour($produit->getLibelle()):null;
-        $pn = $creation && $referencePoids ? $referencePoids['pn'] : $this->nombre($donnees['pn_th'] ?? null);
+        $pn = $this->nombre($donnees['pn_th'] ?? null);
         if (null === $pn && $produit instanceof Produit) {
             $pn = $this->nombre($produit->getPoidsNetDefault());
         }
@@ -129,7 +129,7 @@ final class GestionLotService
         }
 
         // Poids brut : valeur saisie, sinon poids net + tare x sacs.
-        $pb = $creation && $referencePoids ? $referencePoids['pb'] : $this->nombre($donnees['pb_th'] ?? null);
+        $pb = $this->nombre($donnees['pb_th'] ?? null);
         if(null===$pb&&$produit instanceof Produit)$pb=$produit->getPoidsBrutDefault();
         if (null === $pb && null !== $pn) {
             $pb = $pn + ($nbSacs ?? 0) * $tare;
@@ -137,6 +137,17 @@ final class GestionLotService
         if (null !== $pb && $pb < 0) {
             $erreurs[] = 'Le poids brut ne peut pas être négatif.';
         }
+
+        // V116 : stock disponible distinct du PN initial, jamais recalculé implicitement.
+        $disponible = $this->nombre($donnees['poids_net_dispo'] ?? null);
+        foreach (['pn_th'=>'PN TH', 'pb_th'=>'PB TH', 'nb_sacs'=>'Nombre de sacs', 'poids_net_dispo'=>'Tonnage disponible'] as $cle=>$label) {
+            $brut=$donnees[$cle]??null;
+            if ($brut!==null && $brut!=='' && $this->nombre($brut)===null) $erreurs[]=$label.' : valeur numérique finie requise.';
+        }
+        if (null === $disponible) $disponible=$creation ? $pn : ($lot->getPoidsNetDispo() ?? $pn);
+        if (null !== $disponible && ($disponible < 0 || (null !== $pn && $disponible > $pn))) $erreurs[]='Le tonnage disponible doit être compris entre 0 et le PN TH (kg).';
+        if (null !== $pb && null !== $pn && $pb < $pn) $erreurs[]='Le PB TH ne peut pas être inférieur au PN TH.';
+        if ($produit instanceof Produit && $proprio instanceof Proprietaire && $produit->getCodeProprio() !== $proprio) $erreurs[]='Le produit ne correspond pas au propriétaire sélectionné.';
 
         // Qualite selon la nature du produit :
         //  - feves : Grade 1, Grade 2 ou Sous-grade (jamais C / NC) ;
@@ -168,12 +179,12 @@ final class GestionLotService
         $lot->setPbTht(null !== $pb ? round($pb, 3) : null);
         $lot->setNbSacs(null !== $nbSacs ? round($nbSacs, 3) : null);
         $lot->setQualite($qualite);
+        $lot->setPoidsNetDispo(null !== $disponible ? round($disponible, 3) : null);
 
         if ($creation) {
             $lot->setCreatedAt(new \DateTimeImmutable());
             $lot->setCreatedBy($utilisateur);
             $lot->setScission(false);
-            $lot->setPoidsNetDispo(round((float) $pn, 3));
         } else {
             $lot->setUpdatedAt(new \DateTimeImmutable());
             $lot->setUpdatedBy($utilisateur);
@@ -386,6 +397,6 @@ final class GestionLotService
             $valeur = str_replace([' ', ','], ['', '.'], $valeur);
         }
 
-        return is_numeric($valeur) ? (float) $valeur : null;
+        return is_numeric($valeur) && is_finite((float)$valeur) ? (float) $valeur : null;
     }
 }
