@@ -7,15 +7,17 @@ use Symfony\Component\Routing\Attribute\Route;
 final class JournalAuditV99Controller extends AbstractController
 {
  public function __construct(private EntityManagerInterface $em) {}
+ #[Route('/administration/activites',name:'citrac_activites',methods:['GET'])]
  #[Route('/administration/journal-audit',name:'citrac_journal_audit',methods:['GET'])]
  public function index(Request $r): Response {
   if(!$this->isGranted('ROLE_ADMIN')&&!$this->isGranted('ROLE_DG'))throw $this->createAccessDeniedException('Journal réservé à l’administrateur et à la Direction.');
   $db=$this->em->getConnection();
   if(!$db->fetchOne("SELECT to_regclass('public.citrac_activite')::text") || !$db->fetchOne("SELECT to_regprocedure('public.citrac_audit_v99()')::text"))return $this->render('audit/index_v99.html.twig',['installation'=>false,'lignes'=>[],'total'=>0,'pages'=>1,'page'=>1,'filtres'=>[],'modules'=>[]],new Response('',503));
-  $filtres=['module'=>mb_substr(trim($r->query->getString('module')),0,80),'action'=>$r->query->getString('action'),'objet'=>mb_substr(trim($r->query->getString('objet')),0,100),'du'=>$r->query->getString('du'),'au'=>$r->query->getString('au')];
+  $filtres=['acteur'=>mb_substr(trim($r->query->getString('acteur')),0,180),'module'=>mb_substr(trim($r->query->getString('module')),0,80),'action'=>$r->query->getString('action'),'objet'=>mb_substr(trim($r->query->getString('objet')),0,100),'du'=>$r->query->getString('du'),'au'=>$r->query->getString('au')];
   $where=[];$params=[];
+  if($filtres['acteur']!==''){$where[]='acteur ILIKE ?';$params[]='%'.$filtres['acteur'].'%';}
   if($filtres['module']!==''){$where[]='module=?';$params[]=$filtres['module'];}
-  if(in_array($filtres['action'],['CREATION','MODIFICATION','SUPPRESSION'],true)){$where[]='action=?';$params[]=$filtres['action'];}else $filtres['action']='';
+  if(in_array($filtres['action'],['CREATION','MODIFICATION','SUPPRESSION','LECTURE','OPERATION','CONNEXION','DECONNEXION','ECHEC_CONNEXION','ACCES_REFUSE','ERREUR'],true)){$where[]='action=?';$params[]=$filtres['action'];}else $filtres['action']='';
   if($filtres['objet']!==''){$where[]="(entite ILIKE ? OR reference_id ILIKE ?)";$params[]='%'.$filtres['objet'].'%';$params[]='%'.$filtres['objet'].'%';}
   foreach(['du','au'] as $key){$date=\DateTimeImmutable::createFromFormat('!Y-m-d',$filtres[$key]);if(!$date||$date->format('Y-m-d')!==$filtres[$key]){$filtres[$key]='';continue;}$where[]=$key==='du'?'cree_le >= ?':'cree_le < ?';$params[]=($key==='au'?$date->modify('+1 day'):$date)->format('Y-m-d H:i:s');}
   $sql=$where?' WHERE '.implode(' AND ',$where):'';$total=(int)$db->fetchOne('SELECT COUNT(*) FROM public.citrac_activite'.$sql,$params);$pages=max(1,(int)ceil($total/50));$page=min($pages,max(1,$r->query->getInt('page',1)));

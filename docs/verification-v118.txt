@@ -1,0 +1,15 @@
+PASS TOKEN_PARSE 595 PHP files 8.4.28
+PASS V116 manual creation/update: PN/PB/sacs/remaining/metadata/location; invalid, negative, over-PN and nonfinite remaining rejected; linked lot blocked.\nPASS V115 actual PHP: canonical four product weights/new lots; historical stock preserved; BV IVCAO beans only, strict dates/order; exact money/null/limits; transaction save; wrong owner and lot rejected; stock reservation; closed dossier gate; PDF tables/CSV fields; migration/rollback guard.
+PASS V117 PHP: presence signal/session hashing/identity change/inactivity bound; metadata allowlist/no session secret; targeted logout; migration rollback guard.
+PASS V118 PHP: public IP validation IPv4/IPv6, country normalization, notification recording/feed query, migration rollback guard.
+
+PASS V118 SQL: IP/country persisted; notice feed sequence/order/self exclusion/private fields.
+PASS PostgreSQL/PGlite: V99/V117 migrations; all accounts and 3 states; multiple sessions/targeted logout; name/status filters; presence excluded from triggers; production audit and rollback atomic.
+
+PASS 90 base named-route references match route attributes (including controller name prefixes); legacy aliases defined; one global heartbeat and script.
+
+PASS syntax: 92 public JavaScript files.
+
+PASS V118 Twig.js 4 renders: colored badges/counters, public IP/country columns; journal expanded actions/author filter, presence three states and installation warnings.
+
+PASS V118 Chromium: colored indicators; IP/country/counters preserved after refresh; baseline then two public name-only toasts; escaped text, dismissal, auto-expiry, deduplication; one heartbeat despite duplicate script; 15/30-second polling; mobile containment; no JS errors.

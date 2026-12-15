@@ -1,0 +1,11 @@
+PASS TOKEN_PARSE 593 PHP files 8.4.28
+PASS V116 manual creation/update: PN/PB/sacs/remaining/metadata/location; invalid, negative, over-PN and nonfinite remaining rejected; linked lot blocked.\nPASS V115 actual PHP: canonical four product weights/new lots; historical stock preserved; BV IVCAO beans only, strict dates/order; exact money/null/limits; transaction save; wrong owner and lot rejected; stock reservation; closed dossier gate; PDF tables/CSV fields; migration/rollback guard.
+PASS V117 PHP: presence signal/session hashing/identity change/inactivity bound; metadata allowlist/no session secret; targeted logout; migration rollback guard.
+
+PASS PostgreSQL/PGlite: V99/V117 migrations; all accounts and 3 states; multiple sessions/targeted logout; name/status filters; presence excluded from triggers; production audit and rollback atomic.
+
+PASS JavaScript syntax: 92 public scripts.
+
+PASS Twig.js 4 renders: journal expanded actions/author filter, presence three states and installation warnings.
+
+PASS Chromium: heartbeat POST/token/inactivity age; 30-second refresh; escaped user data; journal details; bureau/mobile containment; no JavaScript errors.

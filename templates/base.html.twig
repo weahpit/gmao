@@ -716,7 +716,7 @@
             **************************************************************************************************#}
 
         {% if 'ROLE_DG' in app.user.roles or  'ROLE_ADMIN' in app.user.roles %}
-            {% if is_granted('ROLE_DG') and not is_granted('ROLE_ADMIN') %}<a href="{{ path('citrac_journal_audit') }}" class="nav-item"><span class="nav-label">Journal d’audit · toutes les saisies</span></a><a href="{{ path('admin_notifications_email') }}" class="nav-item"><span class="nav-label">Notifications par e-mail</span></a>{% endif %}
+            {% if is_granted('ROLE_DG') and not is_granted('ROLE_ADMIN') %}<a href="{{ path('citrac_journal_audit') }}" class="nav-item"><span class="nav-label">Journal de toutes les activités</span></a><a href="{{ path('citrac_presence') }}" class="nav-subitem"><span class="nav-label">Présence des utilisateurs</span></a><a href="{{ path('admin_notifications_email') }}" class="nav-item"><span class="nav-label">Notifications par e-mail</span></a>{% endif %}
 
             <div class="nav-section">
                 {#<span class="nav-section-title">Espace de Validations</span>#}
@@ -888,7 +888,9 @@
                                 <a href="{{ path('app_menu') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_menu' ? 'active' }}"><span class="nav-label">Menus</span></a>
                                 <a href="{{ path('app_admin_db_manager') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_admin_db_manager' ? 'active' }}"><span class="nav-label">Paramètres</span></a>
                                 <a href="{{ path('admin_mise_a_jour_lws_v84') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'admin_mise_a_jour_lws_v84' ? 'active' }}"><span class="nav-label">Migrations Système</span></a>
-                                <a href="{{ path('citrac_journal_audit') }}" class="nav-subitem"><span class="nav-label">Journal d’audit · toutes les saisies</span></a>
+                                
+                                
+                                <a href="{{ path('citrac_journal_audit') }}" class="nav-subitem"><span class="nav-label">Journal de toutes les activités</span></a><a href="{{ path('citrac_presence') }}" class="nav-subitem"><span class="nav-label">Présence des utilisateurs</span></a>
                                 <a href="{{ path('app_gestion_journal_mvt') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'app_gestion_journal_mvt' ? 'active' }}"><span class="nav-label">Journal d’audit des mouvements</span></a>
                             </div></details>
                         <details class="nav-admin-subgroup" data-admin-subgroup><summary class="nav-subitem"><span class="nav-label">Données</span><span class="admin-chevron" aria-hidden="true">▾</span></summary><div class="nav-admin-links">
@@ -1298,6 +1300,8 @@
 {# Pagination automatique de tous les tableaux de contenu.
    Exclure un tableau : data-pagination="off" ou class="no-pagination". #}
 <script src="{{ asset('js/table-pagination.js') ~ '?v=113' }}"></script>
+{% if app.user %}<div id="citrac-presence-signal" hidden data-url="{{ path('citrac_presence_signal') }}" data-token="{{ csrf_token('presence_v117') }}" data-notices-url="{{ path('citrac_presence_notifications') }}"></div><script src="{{ asset('js/citrac/presence-v117.js') }}?v=118" defer></script>{% endif %}
+<link rel="stylesheet" href="{{ asset('css/citrac/presence-v118.css') }}?v=118">
 {% block javascripts %}{% endblock %}
 </body>
 </html>
