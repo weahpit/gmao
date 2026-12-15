@@ -1,0 +1,10 @@
+PASS TOKEN_PARSE 589 PHP files 8.4.28
+PASS V115 actual PHP: canonical four product weights/new lots; historical stock preserved; BV IVCAO beans only, strict dates/order; exact money/null/limits; transaction save; wrong owner and lot rejected; stock reservation; closed dossier gate; PDF tables/CSV fields; migration/rollback guard.
+
+PASS JavaScript syntax: 91 files.
+
+PASS Twig.js: 17 templates compiled; 5 rendered pages; BV conditional, four fields grouped once, read-only values, production reference attributes checked.
+
+PASS Chromium: owner-only products; owner+product lots; auto net/sacs; incompatible selected lot invalid; BV conditional enabled/disabled; canonical PN/PB production auto/read-only; no page errors; mobile contained.
+
+PASS isolated PostgreSQL/PGlite: V115 up/down/up; existing values preserved; NULL accepted; exact numeric scale; negative taxes, reversed dates and overflow rejected. Not a live deployment test.

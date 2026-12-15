@@ -50,8 +50,9 @@ final class FicheDossierPdf
                 ['Rapports joints', $this->texte(implode("\n",array_column($suivi->getRapportsFichiers(),'nom')))],
                 ['Contrat AFRICAO', $this->texte($suivi->getContratAfricao())],
                 ['Port de destination', $this->texte($suivi->getPortDestination())],
-                ['Montant', $this->texte($suivi->getMontant()).' '.$this->texte($suivi->getTypeMontant())],
+                ...($data['bvApplicable'] ? [['Date d’obtention BV',$this->texte($suivi->getDateObtentionBv())],['Date de péremption BV',$this->texte($suivi->getDatePeremptionBv())]] : []),
             ], [30,70]);
+            $tableaux[]=$this->tableau('Valeurs et Taxes',['Rubrique','Valeur'],[['Type de montant',$this->texte($suivi->getTypeMontant())],['Montant',$this->texte($suivi->getMontant())],['DUS',$this->texte($suivi->getDus())],['Autres Taxes',$this->texte($suivi->getAutresTaxes())]],[30,70]);
             foreach ($suivi->getConteneurs() as $index=>$tc) {
                 if (empty($tc['lots'])) $lignes[] = [(string) ($index+1), $tc['tc']??'', ($tc['typeTc']??'').' / '.($tc['plomb']??''), 'Aucun lot', '', '', ''];
                 foreach ($tc['lots']??[] as $lot) $lignes[] = [(string) ($index+1), $tc['tc']??'', ($tc['typeTc']??'').' / '.($tc['plomb']??'').(!empty($tc['vrac'])?' / Vrac':''), $lot['numero']??'', $this->texte($lot['nbCartons']??0), $this->texte($lot['qteExporter']??0), $this->texte($lot['pbExporter']??null)];

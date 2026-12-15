@@ -248,7 +248,7 @@ class Produit
 
     public function getPoidsNetDefault(): ?float
     {
-        return $this->poidsNetDefault;
+        return \App\Service\Production\PoidsTheoriquesV115::pour($this->libelle)['pn'] ?? $this->poidsNetDefault;
     }
 
     public function setPoidsNetDefault(?float $poidsNetDefault): static
@@ -272,7 +272,7 @@ class Produit
 
     public function getPoidsBrutDefault(): ?float
     {
-        return $this->poidsBrutDefault;
+        return \App\Service\Production\PoidsTheoriquesV115::pour($this->libelle)['pb'] ?? $this->poidsBrutDefault;
     }
 
     public function setPoidsBrutDefault(?float $poidsBrutDefault): static

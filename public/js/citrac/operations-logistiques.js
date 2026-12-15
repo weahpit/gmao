@@ -29,7 +29,8 @@
  function choices(select,tc,l){
   select.replaceChildren(new Option('Choisir le lot',''));
   byId.forEach(stock=>{
-   if(stock.id!==l.id && (stock.produit!==document.getElementById('produit').value || grams(remaining(stock.id,l).pn)<=0 || (tc.lots||[]).some(other=>other!==l&&other.id===stock.id))) return;
+   if(stock.produit!==document.getElementById('produit').value || stock.proprietaire!==document.getElementById('proprietaire').value)return;
+   if(stock.id!==l.id && (grams(remaining(stock.id,l).pn)<=0 || (tc.lots||[]).some(other=>other!==l&&other.id===stock.id))) return;
    const rest=remaining(stock.id,l);
    const o=new Option(`${stock.numero} — ${rest.pn.toLocaleString('fr-FR',{maximumFractionDigits:3})} kg disponibles`,stock.id);
    o.selected=stock.id===l.id;select.add(o);
@@ -40,8 +41,9 @@
   rows.forEach(({tc,l,select,sac,kg,info})=>{
    choices(select,tc,l);const rest=remaining(l.id,l), after=remaining(l.id,null), stock=byId.get(l.id);
    sac.value=String(l.nbCartons??0);sac.max=rest.sacs;kg.max=rest.pn;
+   const incompatible=!!l.id&&(!stock||stock.produit!==document.getElementById('produit').value||stock.proprietaire!==document.getElementById('proprietaire').value);
    const bad=!!l.id&&!tc.vrac&&(!(Number(stock?.pnReference)>0)||!(Number(stock?.colisReference)>0));
-   kg.setCustomValidity(bad?'Renseignez le poids net initial et le nombre d’emballages du lot.':l.id&&Number(l.qteExporter)<=0?'Saisissez un poids net charge superieur a zero.':'');
+   kg.setCustomValidity(incompatible?'Retirez ce lot : il ne correspond plus au propriétaire et au produit sélectionnés.':bad?'Renseignez le poids net initial et le nombre d’emballages du lot.':l.id&&Number(l.qteExporter)<=0?'Saisissez un poids net charge superieur a zero.':'');
    info.textContent=l.id?`${Number(stock?.poidsNetEmballage || (Number(stock?.pnReference)/Number(stock?.colisReference))).toLocaleString('fr-FR',{maximumFractionDigits:4})} kg nets / emballage — ${after.sacs} emballages / ${after.pn.toLocaleString('fr-FR',{maximumFractionDigits:3})} kg restants apres les chargements saisis`:'Sélectionnez un lot';
   });
  }
@@ -74,10 +76,17 @@
  document.getElementById('export-add-tc').addEventListener('click',()=>{tcs.push({tc:'',typeTc:'Tc20',plomb:'',lots:[]});render();sync();});
  document.getElementById('export-add-formule').addEventListener('click',()=>{affectations.push({id:'',volume:''});renderFormules();sync();});
  form.addEventListener('submit',()=>sync());
- document.getElementById('produit').addEventListener('change',()=>{render();documents();});document.getElementById('client').addEventListener('change',documents);
- document.getElementById('proprietaire').addEventListener('change',()=>{const id=document.getElementById('proprietaire').value;const p=document.getElementById('produit');Array.from(p.options).forEach(o=>{o.disabled=!!o.value&&o.dataset.proprietaire&&o.dataset.proprietaire!==id;});if(p.selectedOptions[0]?.disabled)p.value='';render();renderFormules();documents();});
+ document.getElementById('produit').addEventListener('change',()=>{filtrerProduits();render();sync();documents();});document.getElementById('client').addEventListener('change',documents);
+ function filtrerProduits(){
+  const id=document.getElementById('proprietaire').value,p=document.getElementById('produit');
+  Array.from(p.options).forEach(o=>{const exclu=!!o.value&&(!id||o.dataset.proprietaire!==id);o.disabled=exclu;o.hidden=exclu;});
+  if(p.selectedOptions[0]?.disabled)p.value='';
+  const bv=!!id&&p.selectedOptions[0]?.dataset.bv==='1';
+  document.querySelectorAll('[data-bv-field]').forEach(zone=>{zone.hidden=!bv;zone.querySelectorAll('input').forEach(c=>{c.disabled=!bv;});});
+ }
+ document.getElementById('proprietaire').addEventListener('change',()=>{filtrerProduits();render();renderFormules();sync();documents();});
  document.addEventListener('citrac:formule-creee',e=>{const f=e.detail;const option=new Option(f.libelle,f.id);option.dataset.volume=f.volume;option.dataset.proprietaire=f.proprietaire;document.getElementById('export-formule-options').content.append(option);affectations.push({id:f.id,volume:''});renderFormules();sync();});
  let docRequest;
  async function documents(){const produit=document.getElementById('produit').value,client=document.getElementById('client').value,host=document.getElementById('export-doc-liste');host.replaceChildren();if(!produit||!client)return;docRequest?.abort();docRequest=new AbortController();try{const url=new URL(form.dataset.documentsUrl,location.href);url.searchParams.set('produit',produit);url.searchParams.set('client',client);if(form.dataset.dossier)url.searchParams.set('dossier',form.dataset.dossier);const resp=await fetch(url,{signal:docRequest.signal,credentials:'same-origin'});if(!resp.ok)throw Error('Lecture des documents impossible.');const d=await resp.json();document.getElementById('export-doc-modele').textContent=d.personnalise?'Modèle client personnalisé':'Modèle standard';(d.documents||[]).forEach(doc=>{const li=el('li','',`${doc.libelle}${doc.statut?' — '+doc.statut:''} `);if(doc.visualiser){const a=el('a','','Consulter');a.href=doc.visualiser;a.target='_blank';a.rel='noopener';li.append(a);}host.append(li);});}catch(e){if(e.name!=='AbortError')document.getElementById('export-doc-modele').textContent=e.message;}}
- render();renderFormules();sync();documents();
+ filtrerProduits();render();renderFormules();sync();documents();
 })();

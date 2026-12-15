@@ -55,6 +55,19 @@ class SuiviEmbarquement
     public function getFormulesPreparees(): array { return $this->formulesPreparees; }
     public function setFormulesPreparees(array $v): static { $this->formulesPreparees = $v; return $this; }
 
+    #[ORM\Column(name:'date_obtention_bv', type:'date_immutable', nullable:true)] private ?\DateTimeImmutable $dateObtentionBv=null;
+    #[ORM\Column(name:'date_peremption_bv', type:'date_immutable', nullable:true)] private ?\DateTimeImmutable $datePeremptionBv=null;
+    #[ORM\Column(type:'decimal', precision:16, scale:2, nullable:true)] private ?string $dus=null;
+    #[ORM\Column(name:'autres_taxes',type:'decimal', precision:16, scale:2, nullable:true)] private ?string $autresTaxes=null;
+    public function getDateObtentionBv():?\DateTimeImmutable{return $this->dateObtentionBv;}
+    public function setDateObtentionBv(?\DateTimeImmutable $v):static{$this->dateObtentionBv=$v;return $this;}
+    public function getDatePeremptionBv():?\DateTimeImmutable{return $this->datePeremptionBv;}
+    public function setDatePeremptionBv(?\DateTimeImmutable $v):static{$this->datePeremptionBv=$v;return $this;}
+    public function getDus():?string{return $this->dus;}
+    public function setDus(?string $v):static{$this->dus=$v;return $this;}
+    public function getAutresTaxes():?string{return $this->autresTaxes;}
+    public function setAutresTaxes(?string $v):static{$this->autresTaxes=$v;return $this;}
+
     public function __construct() { $this->id = Uuid::v4(); }
     public function getId(): Uuid { return $this->id; }
     public function getDossier(): ?Dossier { return $this->dossier; }

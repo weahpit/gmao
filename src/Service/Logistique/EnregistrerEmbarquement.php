@@ -70,7 +70,7 @@ final class EnregistrerEmbarquement
             $client = $this->reference(Client::class, $donnees['client'] ?? '');
             $proprietaire = $this->reference(Proprietaire::class, $donnees['proprietaire'] ?? '');
             $produit = $this->reference(Produit::class, $donnees['produit'] ?? '');
-            if ($produit->getCodeProprio() && (string) $produit->getCodeProprio()->getId() !== (string) $proprietaire->getId()) throw new \InvalidArgumentException('Ce produit appartient a un autre proprietaire.');
+            if (!$produit->getCodeProprio() || (string) $produit->getCodeProprio()->getId() !== (string) $proprietaire->getId()) throw new \InvalidArgumentException('Ce produit appartient a un autre proprietaire.');
             if (!$creation && ((string) $dossier->getClient()?->getId() !== (string) $client->getId() || (string) $dossier->getProduit()?->getId() !== (string) $produit->getId())) throw new \InvalidArgumentException('Le client et le produit d’un dossier suivi ne peuvent pas etre changes : creez un nouveau dossier pour conserver sa tracabilite documentaire.');
             $dossier->setNumeroOt($numero)->setClient($client)->setProprietaire($proprietaire)->setProduit($produit);
             $dossier->setCodeNavire(($donnees['navire'] ?? '') !== '' ? $this->reference(Navire::class, $donnees['navire']) : null);
@@ -91,6 +91,7 @@ final class EnregistrerEmbarquement
             $suivi ??= (new SuiviEmbarquement())->setDossier($dossier);
             if(isset($donnees['_rapports_avant']) && $donnees['_rapports_avant']!==$suivi->getRapportsFichiers())throw new \InvalidArgumentException('Rapports modifiés par une autre session : rechargez.');
             if(isset($donnees['_photos_avant']) && $donnees['_photos_avant']!==$suivi->getPhotosEmpotage())throw new \InvalidArgumentException('Photos modifiées par une autre session : rechargez.');
+            ValeursTaxesV115::appliquer($suivi,$donnees,$proprietaire,$produit);
             $anciensSacs = []; $ancienneReservation = []; $demandes = []; $lots = []; $numeros = [];
             // Les reservations de ce dossier sont restituees avant recalcul.
             // Un lot peut etre reparti entre plusieurs conteneurs.
@@ -126,6 +127,7 @@ final class EnregistrerEmbarquement
                 $base = ReglesCvs::grammes($lot->getPoidsNetDispo() ?? $lot->getPnTh() ?? 0);
                 $disponible = $base + ($ancienneReservation[$id] ?? 0);
                 if (isset($demandes[$id]) && (string) $lot->getCodeProduit()?->getId() !== (string) $produit->getId()) throw new \InvalidArgumentException('Un lot ne correspond pas au produit du dossier.');
+                if(isset($demandes[$id]) && (string)$lot->getCodeProprio()?->getId() !== (string)$proprietaire->getId())throw new \InvalidArgumentException('Un lot ne correspond pas au propriétaire du dossier.');
                 if (($demandes[$id] ?? 0) > $disponible) throw new \InvalidArgumentException('Lot ' . $lot->getNumeroLot() . ' : seulement ' . ReglesCvs::kilos($disponible) . ' kg disponibles.');
                 $unitaire = CalculEmballages::poidsUnitaire($lot);
                 $refNet = ReglesCvs::grammes($lot->getPnTh() ?? 0);
@@ -199,12 +201,7 @@ final class EnregistrerEmbarquement
                 $certificats[$cle] = $s;
             }
             foreach (['draft' => 'setDraft', 'pl' => 'setPackingList', 'cert_poids' => 'setCertificatPoids', 'coa' => 'setCoa', 'phyto' => 'setCertificatPhyto', 'co' => 'setCo', 'conformite' => 'setCertificatConformite', 'hygiene' => 'setCertificatHygienne', 'fumigation' => 'setCertificatFumigation', 'halal' => 'setCertificatHalah'] as $cle => $methode) $dossier->$methode($certificats[$cle]);
-            $montant = null;
-            if (($donnees['montant'] ?? '') !== '') {
-                $centimes = ReglesCvs::grammes($donnees['montant']);
-                if ($centimes % 10 !== 0) throw new \InvalidArgumentException('Le montant accepte deux decimales maximum.');
-                $montant = number_format($centimes / 1000, 2, '.', '');
-            }
+            $montant = ValeursTaxesV115::monnaie($donnees['montant'] ?? '', 'Montant');
             $type = (string) ($donnees['type_montant'] ?? 'Reversement');
             if (!in_array($type, ['Reversement','Soutien'], true)) throw new \InvalidArgumentException('Type de montant invalide.');
             $suivi->setConteneurs($snapshot)->setFormulesPreparees($formules)->setCertificats($certificats)->setTraitements($traitements)

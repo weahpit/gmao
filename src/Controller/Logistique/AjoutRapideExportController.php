@@ -61,7 +61,7 @@ final class AjoutRapideExportController extends AbstractController
                 }
                 $em->flush(); return $objet;
             });
-            return $this->json(['id'=>(string) $objet->getId(),'libelle'=>$libelle,'type'=>$type,'proprietaire'=>$proprio ? (string) $proprio->getId() : null]);
+            return $this->json(['id'=>(string) $objet->getId(),'libelle'=>$libelle,'type'=>$type,'bv'=>$objet instanceof Produit && \App\Service\Logistique\ValeursTaxesV115::bvApplicable($proprio,$objet),'proprietaire'=>$proprio ? (string) $proprio->getId() : null]);
         } catch (\Throwable $e) {
             return $this->json(['message'=>'L’ajout n’a pas ete enregistre : '.$e->getMessage()],422);
         }

@@ -73,7 +73,7 @@
 
     <nav class="ot-section-nav" aria-label="Rubriques de la fiche">
         <a href="#ot-identite">Identité</a>
-        <a href="#ot-planning">Planning</a>
+        <a href="#ot-planning">Planning</a><a href="#ot-valeurs-taxes">Valeurs et Taxes</a>
         <a href="#ot-chargement">Chargement</a>
         <a href="#ot-formules">Formules &amp; CV</a>
         <a href="#ot-documents">Documents</a>
@@ -112,7 +112,6 @@
                     <dt>Compagnie maritime</dt><dd>{{ e.compagnie ?: '—' }}</dd>
                     {% if suivi %}
                     <dt>Contrat AFRICAO</dt><dd>{{ suivi.contratAfricao ?: '—' }}</dd>
-                    <dt>Montant</dt><dd>{% if suivi.montant is not null %}{{ suivi.montant }} {{ suivi.typeMontant }}{% else %}—{% endif %}</dd>
                     <dt>Port de destination</dt><dd>{{ suivi.portDestination ?: '—' }}</dd>
                     {% endif %}
                 </dl>
@@ -120,9 +119,11 @@
         </div>
     </section>
 
+    {% if suivi %}<section class="ot-fiche-section" id="ot-valeurs-taxes"><h2>Valeurs et Taxes</h2><article class="ot-card"><dl class="ot-dl"><dt>Type de montant</dt><dd>{{ suivi.typeMontant ?: '—' }}</dd><dt>Montant</dt><dd>{{ suivi.montant is not null ? suivi.montant|number_format(2, ',', ' ') : '—' }}</dd><dt>DUS</dt><dd>{{ suivi.dus is not null ? suivi.dus|number_format(2, ',', ' ') : '—' }}</dd><dt>Autres Taxes</dt><dd>{{ suivi.autresTaxes is not null ? suivi.autresTaxes|number_format(2, ',', ' ') : '—' }}</dd></dl></article></section>{% endif %}
     {# ---------------- Planning ---------------- #}
     <section class="ot-fiche-section" id="ot-planning">
-        <h2>Planning &amp; observations</h2>
+        <h2>Planning et rapport d’empotage</h2>
+        {% if suivi and bvApplicable %}<article class="ot-card"><dl class="ot-dl"><dt>Date d’obtention BV</dt><dd>{{ suivi.dateObtentionBv ? suivi.dateObtentionBv|date('d/m/Y') : '—' }}</dd><dt>Date de péremption BV</dt><dd>{{ suivi.datePeremptionBv ? suivi.datePeremptionBv|date('d/m/Y') : '—' }}</dd></dl></article>{% endif %}
         <div class="ot-fiche-grid">
             <article class="ot-card">
                 <h3>Étapes clés</h3>

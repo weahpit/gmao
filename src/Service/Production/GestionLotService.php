@@ -103,7 +103,8 @@ final class GestionLotService
         }
 
         // Poids net theorique : valeur saisie, sinon valeur par defaut du produit.
-        $pn = $this->nombre($donnees['pn_th'] ?? null);
+        $referencePoids=$produit instanceof Produit ? PoidsTheoriquesV115::pour($produit->getLibelle()):null;
+        $pn = $creation && $referencePoids ? $referencePoids['pn'] : $this->nombre($donnees['pn_th'] ?? null);
         if (null === $pn && $produit instanceof Produit) {
             $pn = $this->nombre($produit->getPoidsNetDefault());
         }
@@ -128,7 +129,8 @@ final class GestionLotService
         }
 
         // Poids brut : valeur saisie, sinon poids net + tare x sacs.
-        $pb = $this->nombre($donnees['pb_th'] ?? null);
+        $pb = $creation && $referencePoids ? $referencePoids['pb'] : $this->nombre($donnees['pb_th'] ?? null);
+        if(null===$pb&&$produit instanceof Produit)$pb=$produit->getPoidsBrutDefault();
         if (null === $pb && null !== $pn) {
             $pb = $pn + ($nbSacs ?? 0) * $tare;
         }

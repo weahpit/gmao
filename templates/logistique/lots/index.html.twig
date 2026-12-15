@@ -537,6 +537,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!produit || !produit.selectedOptions.length) { return; }
         var option = produit.selectedOptions[0];
         var valeurs = { pn_th: option.dataset.pn, pb_th: option.dataset.pb, nb_sacs: option.dataset.sacs };
+        var entierNouveau={{ lotEdition is null ? 'true' : 'false' }}, reference=/f[eèéê]ves?|masse|beurre|tourteau/i.test(option.textContent||'');
+        ['pn_th','pb_th'].forEach(function(cle){if(!cibles[cle])return;if(entierNouveau&&reference){cibles[cle].value=valeurs[cle]||'';cibles[cle].readOnly=true;cibles[cle].dataset.auto='1';}else{cibles[cle].readOnly={{ peutModifier ? 'false' : 'true' }};}});
 
         Object.keys(cibles).forEach(function (cle) {
             var champ = cibles[cle];
@@ -643,6 +645,7 @@ document.addEventListener('DOMContentLoaded', function () {
             remplirDepuisProduit();
             appliquerEmplacement();
         });
+        remplirDepuisProduit();
         appliquerEmplacement();
     }
 

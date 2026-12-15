@@ -132,7 +132,7 @@ final class OperationsLogistiquesController extends AbstractController
         $tc=[]; $affectations=[];
         $suivi = $dossier ? $this->em->getRepository(SuiviEmbarquement::class)->findOneBy(['dossier'=>$dossier]) : null;
         if ($dossier) {
-            $donnees = ['campagne_id'=>(string)($dossier->getCampagne()?->getId()??''),'sous_campagne'=>$dossier->getSousCampagne()??'','numero_ot'=>$dossier->getNumeroOt(), 'client'=>(string) $dossier->getClient()?->getId(), 'proprietaire'=>(string) $dossier->getProprietaire()?->getId(), 'produit'=>(string) $dossier->getProduit()?->getId(), 'navire'=>(string) $dossier->getCodeNavire()?->getId(), 'destination'=>(string) $dossier->getDestination()?->getId(), 'rapport_empotage'=>$suivi?->getRapportEmpotage(), 'contrat_africao'=>$suivi?->getContratAfricao(), 'port_destination'=>$suivi?->getPortDestination(), 'type_montant'=>$suivi?->getTypeMontant(), 'montant'=>$suivi?->getMontant()];
+            $donnees = ['campagne_id'=>(string)($dossier->getCampagne()?->getId()??''),'sous_campagne'=>$dossier->getSousCampagne()??'','numero_ot'=>$dossier->getNumeroOt(), 'client'=>(string) $dossier->getClient()?->getId(), 'proprietaire'=>(string) $dossier->getProprietaire()?->getId(), 'produit'=>(string) $dossier->getProduit()?->getId(), 'navire'=>(string) $dossier->getCodeNavire()?->getId(), 'destination'=>(string) $dossier->getDestination()?->getId(), 'rapport_empotage'=>$suivi?->getRapportEmpotage(), 'contrat_africao'=>$suivi?->getContratAfricao(), 'port_destination'=>$suivi?->getPortDestination(), 'type_montant'=>$suivi?->getTypeMontant(), 'montant'=>$suivi?->getMontant(),'dus'=>$suivi?->getDus(),'autres_taxes'=>$suivi?->getAutresTaxes(),'date_obtention_bv'=>$suivi?->getDateObtentionBv()?->format('Y-m-d'),'date_peremption_bv'=>$suivi?->getDatePeremptionBv()?->format('Y-m-d')];
             foreach (['booking'=>'getBooking','port_embarquement'=>'getPortEmbarquement','numero_bl'=>'getNumeroBl'] as $cle=>$methode) $donnees[$cle]=$dossier->$methode();
             foreach (['banque_nantissement'=>'getBanqueNantissement','transitaire'=>'getTransitaire','compagnie_navigation'=>'getCompagnieNavigation'] as $cle=>$methode) $donnees[$cle]=(string) $dossier->$methode()?->getId();
             foreach (['date_ot'=>'getDateOt','date_bl'=>'getDateBl','date_empotage'=>'getDateEmpotage','date_relevage'=>'getDateRelevage','date_embarquement'=>'getDateEmbarquement','eta'=>'getEta','date_remise'=>'getRemiseDoc'] as $cle=>$methode) $donnees[$cle]=$dossier->$methode()?->format('Y-m-d');
@@ -236,15 +236,17 @@ final class OperationsLogistiquesController extends AbstractController
             $unitaire = CalculEmballages::poidsUnitaire($lot);
             $initial = $lot->getNbSacs() > 0 ? (int) round($lot->getNbSacs()) : ($unitaire > 0 ? (int) round(($lot->getPnTh() ?? 0) / $unitaire) : 0);
             $dispo = $lot->getPoidsNetDispo() ?? $lot->getPnTh() ?? 0;
-            $lotsDonnees[] = ['id'=>(string) $lot->getId(), 'numero'=>$lot->getNumeroLot(), 'produit'=>(string) $lot->getCodeProduit()?->getId(), 'pn'=>$dispo, 'pnReference'=>$lot->getPnTh() ?? 0, 'colisReference'=>$initial, 'poidsNetEmballage'=>$unitaire, 'pb'=>$lot->getPbTht() ?? 0, 'colis'=>$lot->getSacsRestants() ?? ($unitaire > 0 ? (int) round($dispo / $unitaire) : 0)];
+            $lotsDonnees[] = ['id'=>(string) $lot->getId(), 'numero'=>$lot->getNumeroLot(), 'produit'=>(string) $lot->getCodeProduit()?->getId(), 'proprietaire'=>(string)$lot->getCodeProprio()?->getId(), 'pn'=>$dispo, 'pnReference'=>$lot->getPnTh() ?? 0, 'colisReference'=>$initial, 'poidsNetEmballage'=>$unitaire, 'pb'=>$lot->getPbTht() ?? 0, 'colis'=>$lot->getSacsRestants() ?? ($unitaire > 0 ? (int) round($dispo / $unitaire) : 0)];
         }
+        $produits=$this->em->getRepository(Produit::class)->findBy([],['libelle'=>'ASC']);$produitsBv=[];
+        foreach($produits as $p)if(\App\Service\Logistique\ValeursTaxesV115::bvApplicable($p->getCodeProprio(),$p))$produitsBv[]=(string)$p->getId();
         return $this->render('logistique/embarquement/index.html.twig', [
             'campagnes'=>$this->campagnes->catalogue(), 'campagneCourante'=>$this->campagnes->enCours(),
             'dossier'=>$dossier,'suivi'=>$suivi,'donnees'=>$donnees,'conteneurs'=>$tc,'affectations'=>$affectations,'lotsDonnees'=>$lotsDonnees,
             'reservationsOriginales'=>$suivi?->getConteneurs() ?? [],
             'destinations'=>$this->em->getRepository(Destination::class)->findBy([],['denomination'=>'ASC']),
             'proprietaires'=>$this->em->getRepository(Proprietaire::class)->findBy([],['denomination'=>'ASC']),
-            'produits'=>$this->em->getRepository(Produit::class)->findBy([],['libelle'=>'ASC']),
+            'produits'=>$produits,'produitsBv'=>$produitsBv,
             'clients'=>$this->em->getRepository(Client::class)->findBy([],['nom_client'=>'ASC']),
             'navires'=>$this->em->getRepository(Navire::class)->findBy([],['nom'=>'ASC']),
             'banques'=>$this->em->getRepository(Banque::class)->findBy([],['libelle'=>'ASC']),
