@@ -79,7 +79,7 @@ final class FicheDossierController extends AbstractController
                 $add(['SUIVI','Rapport / observations',$s->getRapportEmpotage()]);foreach($s->getRapportsFichiers() as $rapport)$add(['SUIVI','Rapport joint',$rapport['nom']]);
                 $add(['SUIVI','Contrat AFRICAO',$s->getContratAfricao()]);$add(['SUIVI','Port destination',$s->getPortDestination()]);
                 if($data['bvApplicable']){$add(['PLANNING','Date d’obtention BV',$s->getDateObtentionBv()]);$add(['PLANNING','Date de péremption BV',$s->getDatePeremptionBv()]);}
-                $add(['VALEURS ET TAXES','Type de montant',$s->getTypeMontant()]);$add(['VALEURS ET TAXES','Montant',$s->getMontant()]);$add(['VALEURS ET TAXES','DUS',$s->getDus()]);$add(['VALEURS ET TAXES','Autres Taxes',$s->getAutresTaxes()]);
+                $add(['VALEURS ET TAXES','Type de montant',$s->getTypeMontant()]);$add(['VALEURS ET TAXES','Montant',$s->getMontant()]);$add(['VALEURS ET TAXES','DUS',$s->getDus()]);$add(['VALEURS ET TAXES','Parafiscalité',$s->getAutresTaxes()]);
                 foreach($s->getCertificats() as $key=>$value) $add(['CERTIFICAT',$key,is_scalar($value)?($data['statuts'][$value]??$value):$value]);
                 foreach($s->getTraitements() as $key=>$value) $add(['TRAITEMENT',$key,$value]);
                 foreach($s->getConteneurs() as $tc) {

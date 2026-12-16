@@ -213,7 +213,7 @@
                                 {% endif %}
                             </div></td>
                             <td data-label="Avancement"><div class="ot-cell-value"><progress class="ot-native-progress" max="100" value="{{ indicateur.pourcentage }}" aria-label="Avancement du dossier">{{ indicateur.pourcentage }}%</progress><small>{{ indicateur.pourcentage }}% — {{ indicateur.realise }}/{{ indicateur.total }} étapes</small></div></td>
-                            <td data-label="Délai documentaire" class="{{ indicateur.depasse ? 'v5-danger' : '' }}"><div class="ot-cell-value">{% if indicateur.incoherent %}<strong>Dates incohérentes</strong>{% elseif indicateur.jours is not null %}{{ indicateur.jours }} jour(s){% if not dossier.remiseDoc %}<br><small>Remise en attente</small>{% endif %}{% if indicateur.depasse %}<br><strong>Délai &gt; 5 jours</strong>{% endif %}{% else %}Non embarqué{% endif %}</div></td>
+                            <td data-label="Délai documentaire" class="{{ indicateur.depasse ? 'v5-danger' : '' }}"><div class="ot-cell-value">{% if indicateur.incoherent %}<strong>Dates incohérentes</strong>{% elseif indicateur.jours is not null %}{{ indicateur.jours }} jour(s){% if not dossier.remiseDoc %}<br><small>Remise en attente</small>{% endif %}{% if indicateur.depasse %}<br><strong>Délai &gt; 5 jours</strong>{% endif %}{% else %}Non calculé — date d’embarquement ou de remise absente{% endif %}</div></td>
                             <td data-label="Statut"><div class="ot-cell-value">
                                 {% if dossier.isCloture %}
                                     <span class="ot-badge ok">Clôturé</span>

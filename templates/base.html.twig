@@ -715,6 +715,8 @@
             ************************* VALIDATIONS  *********************************************************
             **************************************************************************************************#}
 
+        {% if is_granted('ROLE_DR') or is_granted('ROLE_DL') %}<a href="{{ path('citrac_journal_audit') }}" class="nav-item"><span class="nav-label">Journal et graphique des activités</span></a>{% endif %}
+        {% if app.user and participant_rubriques_v119() %}<a href="{{ path('reu_mes_rubriques_v119') }}" class="nav-item"><span class="nav-label">Mes rubriques (participants invités)</span></a>{% endif %}
         {% if 'ROLE_DG' in app.user.roles or  'ROLE_ADMIN' in app.user.roles %}
             {% if is_granted('ROLE_DG') and not is_granted('ROLE_ADMIN') %}<a href="{{ path('citrac_journal_audit') }}" class="nav-item"><span class="nav-label">Journal de toutes les activités</span></a><a href="{{ path('citrac_presence') }}" class="nav-subitem"><span class="nav-label">Présence des utilisateurs</span></a><a href="{{ path('admin_notifications_email') }}" class="nav-item"><span class="nav-label">Notifications par e-mail</span></a>{% endif %}
 
@@ -1254,6 +1256,8 @@
     }, 5000)
 
     function signerBons() {
+        {% if is_granted('ROLE_DR') or is_granted('ROLE_DL') %}<a href="{{ path('citrac_journal_audit') }}" class="nav-item"><span class="nav-label">Journal et graphique des activités</span></a>{% endif %}
+        {% if app.user and participant_rubriques_v119() %}<a href="{{ path('reu_mes_rubriques_v119') }}" class="nav-item"><span class="nav-label">Mes rubriques (participants invités)</span></a>{% endif %}
         {% if 'ROLE_DG' in app.user.roles or  'ROLE_ADMIN' in app.user.roles %}
         RechercheBonSortie();
         {% endif %}

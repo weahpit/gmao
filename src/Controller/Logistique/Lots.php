@@ -99,7 +99,7 @@ class Lots extends AbstractController
      * ignores (aucune perte de tracabilite).
      */
     #[Route('/Selection', name: 'production_lot_selection', methods: ['POST'])]
-    public function selection(Request $request): Response
+    public function selection(Request $request,\App\Service\Production\MiseAJourLotsV119 $miseAJour): Response
     {
         if (!$this->peutModifier()) {
             $this->addFlash('danger', 'Votre profil ne permet pas de modifier les lots de production.');
@@ -128,6 +128,13 @@ class Lots extends AbstractController
             return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
         }
 
+        if ($action === 'mise_a_jour') {
+            if(count($ids)!==count(array_unique($request->request->all('ids')))){$this->addFlash('danger','Sélection invalide : aucun lot mis à jour.');return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));}
+            try {$nb=$miseAJour->appliquer($ids,$request->request->all(),$this->utilisateur());$this->addFlash('success',sprintf('%d lot(s) mis à jour. Les champs laissés vides sont conservés.',$nb));}
+            catch (\DomainException $e) {$this->addFlash('danger',$e->getMessage());}
+            catch (\Throwable $e) {$this->logger->error('Mise à jour de lots par sélection échouée',['exception'=>$e]);$this->addFlash('danger','Aucune mise à jour validée : consultez le journal serveur.');}
+            return $this->redirectToRoute('production_lot',$this->filtresDepuis($request->request->all()));
+        }
         if ($action === 'campagne') {
             try {
                 $resultat=$this->campagnesMasse->appliquer($request->request->all('ids'),$request->request->all());

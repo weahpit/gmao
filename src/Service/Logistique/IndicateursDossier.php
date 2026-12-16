@@ -8,10 +8,10 @@ final class IndicateursDossier
     public static function calcul(array $etapes,int $documents,int $transmis,?\DateTimeInterface $embarquement,?\DateTimeInterface $remise,?\DateTimeImmutable $aujourdhui=null): array {
         $total=count($etapes)+$documents;
         $realise=count(array_filter($etapes))+$transmis;
-        $jours=null;$incoherent=false;$now=$aujourdhui??new \DateTimeImmutable('today');
-        if($embarquement){$depart=new \DateTimeImmutable($embarquement->format('Y-m-d'));$fin=$remise?new \DateTimeImmutable($remise->format('Y-m-d')):$now;
+        $jours=null;$incoherent=false;
+        if($embarquement && $remise){$depart=new \DateTimeImmutable($embarquement->format('Y-m-d'));$fin=new \DateTimeImmutable($remise->format('Y-m-d'));
             if($remise&&$fin<$depart)$incoherent=true;
-            if($depart<=$now||$remise)$jours=max(0,(int)$depart->diff($fin)->format('%r%a'));
+            if(!$incoherent)$jours=(int)$depart->diff($fin)->format('%a');
         }
         return ['pourcentage'=>$total ? (int) floor(min($realise,$total)*100/$total):0,'total'=>$total,'realise'=>$realise,'jours'=>$jours,'depasse'=>$jours!==null&&$jours>5,'incoherent'=>$incoherent];
     }

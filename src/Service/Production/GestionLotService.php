@@ -45,7 +45,7 @@ final class GestionLotService
      *
      * @return array{ok: bool, erreurs: string[], lot: Lot|null, creation: bool}
      */
-    public function enregistrer(array $donnees, ?Lot $lot, string $utilisateur): array
+    public function enregistrer(array $donnees, ?Lot $lot, string $utilisateur, array $conserverV119 = []): array
     {
         $creation = null === $lot;
         $lot ??= new Lot();
@@ -190,6 +190,10 @@ final class GestionLotService
             $lot->setUpdatedBy($utilisateur);
         }
 
+        foreach ($conserverV119 as $setter=>$valeur) {
+            if (!in_array($setter,['setPnTh','setPbTht','setNbSacs','setPoidsNetDispo','setQualite'],true)) throw new \LogicException('Champ de conservation invalide.');
+            $lot->$setter($valeur);
+        }
         $this->em->persist($lot);
         $this->em->flush();
 

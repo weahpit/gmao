@@ -17,7 +17,7 @@ final class ValeursTaxesV115 {
   return (ltrim($m[1],'0')?:'0').'.'.str_pad($m[2]??'',2,'0');
  }
  public static function appliquer(SuiviEmbarquement $s,array $d,Proprietaire $p,Produit $produit):void {
-  foreach(['dus'=>'setDus','autres_taxes'=>'setAutresTaxes'] as $k=>$setter)if(array_key_exists($k,$d))$s->$setter(self::monnaie($d[$k],$k==='dus'?'DUS':'Autres taxes'));
+  foreach(['dus'=>'setDus','autres_taxes'=>'setAutresTaxes'] as $k=>$setter)if(array_key_exists($k,$d))$s->$setter(self::monnaie($d[$k],$k==='dus'?'DUS':'Parafiscalité'));
   $applicable=self::bvApplicable($p,$produit);
   if(!$applicable){
    foreach(['date_obtention_bv','date_peremption_bv'] as $k)if(isset($d[$k])&&$d[$k]!=='')throw new \InvalidArgumentException('Les dates BV sont réservées aux exports de fèves IVCAO.');

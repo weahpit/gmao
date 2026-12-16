@@ -59,7 +59,7 @@
                     {% if indicateur.incoherent %}À vérifier
                     {% elseif indicateur.jours is not null %}{{ indicateur.jours }} <small>jour(s)</small>
                     {% elseif e.date_embarquement %}Planifié
-                    {% else %}Non embarqué{% endif %}
+                    {% else %}Non calculé — date d’embarquement ou de remise absente{% endif %}
                 </div>
                 <div class="ot-kpi-note">
                     {% if indicateur.incoherent %}Dates historiques incohérentes
@@ -119,7 +119,7 @@
         </div>
     </section>
 
-    {% if suivi %}<section class="ot-fiche-section" id="ot-valeurs-taxes"><h2>Valeurs et Taxes</h2><article class="ot-card"><dl class="ot-dl"><dt>Type de montant</dt><dd>{{ suivi.typeMontant ?: '—' }}</dd><dt>Montant</dt><dd>{{ suivi.montant is not null ? suivi.montant|number_format(2, ',', ' ') : '—' }}</dd><dt>DUS</dt><dd>{{ suivi.dus is not null ? suivi.dus|number_format(2, ',', ' ') : '—' }}</dd><dt>Autres Taxes</dt><dd>{{ suivi.autresTaxes is not null ? suivi.autresTaxes|number_format(2, ',', ' ') : '—' }}</dd></dl></article></section>{% endif %}
+    {% if suivi %}<section class="ot-fiche-section" id="ot-valeurs-taxes"><h2>Valeurs et Taxes</h2><article class="ot-card"><dl class="ot-dl"><dt>Type de montant</dt><dd>{{ suivi.typeMontant ?: '—' }}</dd><dt>Montant</dt><dd>{{ suivi.montant is not null ? suivi.montant|number_format(2, ',', ' ') : '—' }}</dd><dt>DUS</dt><dd>{{ suivi.dus is not null ? suivi.dus|number_format(2, ',', ' ') : '—' }}</dd><dt>Parafiscalité</dt><dd>{{ suivi.autresTaxes is not null ? suivi.autresTaxes|number_format(2, ',', ' ') : '—' }}</dd></dl></article></section>{% endif %}
     {# ---------------- Planning ---------------- #}
     <section class="ot-fiche-section" id="ot-planning">
         <h2>Planning et rapport d’empotage</h2>

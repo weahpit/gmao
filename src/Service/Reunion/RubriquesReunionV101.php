@@ -36,6 +36,33 @@ final class RubriquesReunionV101 {
   }
   return $nombre;
  }
+ public function profilParticipantV119(string $email):array {
+  $email=mb_strtolower(trim($email));$db=$this->em->getConnection();
+  if(!$db->fetchOne('SELECT 1 FROM public.reunion_invitation_rubriques WHERE email=?',[$email]))throw new AccessDeniedException('Réservé aux participants invités.');
+  if(!$db->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='reunion_profil_rubriques' AND column_name='revision_v119'"))throw new \Symfony\Component\HttpKernel\Exception\HttpException(503,'Appliquez la migration V119.');
+  $p=$db->fetchAssociative('SELECT * FROM public.reunion_profil_rubriques WHERE email=?',[$email]);if(!$p)throw new \DomainException('Profil absent.');$p['rubriques']=json_decode($p['rubriques'],true,512,JSON_THROW_ON_ERROR);return $p;
+ }
+ public function modifierProfilV119(string $email,array $v):void {
+  $p=$this->profilParticipantV119($email);$raw=$v['rubriques']??[];
+  if(!is_array($raw)||count($raw)>30)throw new \DomainException('30 rubriques maximum.');$labels=[];
+  foreach($raw as $s){$s=self::texte($s,120,'Rubrique');if($s!==''){if(in_array(mb_strtolower($s),array_map('mb_strtolower',$labels),true))throw new \DomainException('Rubrique en double.');$labels[]=$s;}}
+  if(!$labels)throw new \DomainException('Au moins une rubrique requise.');
+  if(!isset($v['revision'])||(string)$v['revision']!==(string)$p['revision_v119'])throw new \DomainException('Profil modifié. Rechargez la page.');
+  $nb=$this->em->getConnection()->executeStatement("UPDATE public.reunion_profil_rubriques SET rubriques=?::jsonb,defini_le=timezone('UTC',now()),revision_v119=revision_v119+1 WHERE email=? AND revision_v119=?",[json_encode($labels,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$p['email'],$p['revision_v119']]);if($nb!==1)throw new \DomainException('Modification concurrente. Rechargez la page.');
+ }
+ public function renvoyerV119(Reunion $r,?string $invitation=null):int {
+  $this->autoriser($r,true);if($r->isCloturee())throw new \DomainException('Réunion clôturée : aucun renvoi.');
+  $db=$this->em->getConnection();$db->beginTransaction();try{
+   $this->em->refresh($r,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);$this->autoriser($r,true);if($r->isCloturee())throw new \DomainException('Réunion clôturée.');
+   $rows=$db->fetchAllAssociative('SELECT i.*,p.defini_le FROM public.reunion_invitation_rubriques i JOIN public.reunion_profil_rubriques p ON p.email=i.email WHERE i.reunion_id=?'.($invitation?' AND i.id=?':'').' ORDER BY i.id FOR UPDATE OF i',$invitation?[(string)$r->getId(),$invitation]:[(string)$r->getId()]);
+   if(!$rows)throw new \DomainException('Aucune invitation à renvoyer.');$eligibles=$this->notifications->destinataires('REU_INVITATION');$nb=0;
+   foreach($rows as $i){if(!in_array($i['email'],$eligibles,true))continue;$token=bin2hex(random_bytes(32));$expire=max(time()+90*86400,($r->getDateDebut()?->getTimestamp()??time())+30*86400);
+    $db->executeStatement('UPDATE public.reunion_invitation_rubriques SET token_hash=?,expire_le=? WHERE id=?',[hash('sha256',$token),gmdate('Y-m-d H:i:s',$expire),$i['id']]);
+    $payload=['_citrac_reu_v101'=>true,'titre'=>$r->getTitre(),'debut'=>$r->getDateDebut()?->format('d/m/Y H:i'),'lieu'=>$r->getLieu(),'premiere'=>!$i['defini_le'],'lignes'=>json_decode($i['lignes'],true,512,JSON_THROW_ON_ERROR),'lien'=>LiensEmailsNotifications::ORIGINE.'/presence/rubriques/'.$token];
+    $this->notifications->programmerPersonnelReunionV101((string)$r->getId().'|renvoi-v119|'.$i['id'].'|'.bin2hex(random_bytes(12)),$i['email'],'CITRAC — Invitation Réunion — '.$r->getTitre(),json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));++$nb;
+   }if(!$nb)throw new \DomainException('Aucun destinataire encore configuré pour les invitations.');$this->em->flush();$db->commit();return $nb;
+  }catch(\Throwable $e){if($db->isTransactionActive())$db->rollBack();throw $e;}
+ }
  public function personnelle(string $token): array {
   if(!preg_match('/^[a-f0-9]{64}$/D',$token))throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException('Invitation introuvable.');
   $row=$this->em->getConnection()->fetchAssociative('SELECT i.*,r.titre,r.statut,r.rubriques_verrouillees,p.defini_le,p.rubriques FROM public.reunion_invitation_rubriques i JOIN public.reunion r ON r.id=i.reunion_id JOIN public.reunion_profil_rubriques p ON p.email=i.email WHERE i.token_hash=? AND i.expire_le>timezone(\'UTC\',now())',[hash('sha256',$token)]);

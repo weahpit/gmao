@@ -15,6 +15,7 @@ final class RubriquesDirectionV101Controller extends AbstractController {
    if(!$this->isCsrfTokenValid('rubriques_admin_'.$id,$r->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.');
    try{
     if($r->request->getString('action')==='corriger'){$invite=$r->request->getString('invitation');if(!Uuid::isValid($invite))throw new \DomainException('Participant invalide.');$rubriques->corriger($reunion,$invite,$r->request->all());}
+    elseif($r->request->getString('action')==='renvoyer'){$invite=$r->request->getString('invitation');if($invite!==''&&!Uuid::isValid($invite))throw new \DomainException('Invitation invalide.');$nb=$rubriques->renvoyerV119($reunion,$invite?:null);$this->addFlash('success',sprintf('%d invitation(s) mise(s) en file d’envoi. Contributions conservées.',$nb));}
     elseif($r->request->getString('action')==='ordre'){$ordre->enregistrer($reunion,$r->request->all('ordre'));$this->addFlash('success','Ordre par défaut enregistré et appliqué aux listes et exports.');}
     elseif($r->request->getString('action')==='document'){$f=$r->files->get('document');if(!$f instanceof \Symfony\Component\HttpFoundation\File\UploadedFile)throw new \DomainException('Choisissez un fichier.');$documents->charger($reunion,$f,$r->request->getString('logo')==='1');}
     else throw new \DomainException('Action inconnue.');return $this->redirectToRoute('reu_rubriques_direction',['id'=>$id],303);
