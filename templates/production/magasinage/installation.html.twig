@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+{% block title %}Magasinage de lots — installation{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Magasinage</span>
+      <h1>Magasinage de lots</h1>
+      <p>Le module de cartographie des magasins n’est pas encore installé sur cette base.</p>
+    </div>
+  </header>
+  <section class="mgz-card" role="alert">
+    <h2>Mise à jour de la base nécessaire</h2>
+    <p>Appliquez la migration <strong>V122</strong> (plans de magasins, casiers et journal du magasinage), puis rechargez cette page.</p>
+    <p class="mgz-note">Aucune donnée existante n’est modifiée : les lots, magasins et historiques de production restent inchangés.</p>
+    <p><a class="mgz-btn" href="{{ path('production_lot') }}">Retour à la production de lots</a></p>
+  </section>
+</div>
+{% endblock %}

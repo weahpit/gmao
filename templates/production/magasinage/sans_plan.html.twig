@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+{% block title %}Magasinage · {{ magasin.libelle }}{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Magasinage</span>
+      <h1>{{ magasin.libelle }}</h1>
+      <p>Aucun plan n’est encore dessiné pour ce magasin.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage') }}">← Tous les magasins</a>
+    </div>
+  </header>
+  <section class="mgz-card">
+    <h2>Plan à créer</h2>
+    <p>Le plan permet de dessiner les casiers du magasin, d’y placer les lots et de suivre leur historique.</p>
+    <p class="mgz-note">Seuls les profils Production, Administrateur et DG peuvent créer et modifier un plan.</p>
+  </section>
+</div>
+{% endblock %}

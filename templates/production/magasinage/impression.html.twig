@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plan · {{ magasin.libelle }}</title>
+  <link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=122">
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #fff; }
+    .mgz-print-page { max-width: 1100px; margin: 0 auto; padding: 12px; }
+    .mgz-print-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #513222; padding-bottom: 8px; margin-bottom: 10px; }
+    .mgz-print-head h1 { font-size: 20px; margin: 0; }
+    .mgz-print-head p { margin: 2px 0 0; font-size: 12px; color: #6b5a49; }
+    .mgz-print-legende { font-size: 11px; color: #4a3a2c; }
+    .mgz-print-totaux { font-size: 12px; margin: 6px 0 10px; }
+    .mgz-print-signature { margin-top: 16px; display: flex; gap: 40px; font-size: 11px; color: #4a3a2c; }
+    .mgz-print-signature span { flex: 1; border-top: 1px solid #8a7663; padding-top: 4px; }
+    @media screen { .mgz-print-bouton { margin: 10px 0; } }
+  </style>
+</head>
+<body class="mgz-print">
+<main class="mgz-print-page">
+  <header class="mgz-print-head">
+    <div>
+      <h1>{{ magasin.libelle }}</h1>
+      <p>{{ plan.titre }} · {{ plan.typeLibelle }} · plan schématique sans échelle métrique</p>
+    </div>
+    <div class="mgz-print-legende">
+      <p><i class="mgz-puce mgz-puce-plein"></i> Casier avec lot <i class="mgz-puce mgz-puce-vide"></i> Casier libre</p>
+      <p>Imprimé le {{ imprimeLe|date('d/m/Y à H:i') }}</p>
+    </div>
+  </header>
+
+  <p class="mgz-print-totaux">{{ resume.casiers }} casier(s) · {{ resume.occupes }} occupé(s) · {{ resume.vides }} libre(s) · <strong>{{ resume.poids|number_format(0, ',', ' ') }} kg</strong> disponibles.</p>
+
+  <div class="mgz-print-bouton">
+    <button type="button" class="mgz-btn" data-mgz-print>Imprimer cette page</button>
+  </div>
+
+  <div class="mgz-canvas mgz-canvas-print" style="aspect-ratio:{{ plan.largeur }} / {{ plan.hauteur }}">
+    <span class="mgz-canvas-label">{{ magasin.libelle }} · limites du magasin</span>
+    {% for casier in casiers %}
+      <div class="mgz-casier {{ casier.lot ? 'is-plein' : 'is-vide' }}"
+           style="left:{{ casier.x / 100 }}%;top:{{ casier.y / 100 }}%;width:{{ casier.largeur / 100 }}%;height:{{ casier.hauteur / 100 }}%">
+        <span class="mgz-casier-nom">{{ casier.nom }}</span>
+        {% if casier.lot %}
+          <span class="mgz-casier-lot">Lot {{ casier.lot.numeroLot }}</span>
+          <span class="mgz-casier-poids">{{ casier.lot.poidsNetDispo|default(0)|number_format(0, ',', ' ') }} kg</span>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="mgz-print-signature"><span>Visa magasin</span><span>Visa production</span><span>Date</span></div>
+  <script src="{{ asset('js/citrac/magasinage-v122.js') }}?v=122" defer></script>
+</main>
+</body>
+</html>

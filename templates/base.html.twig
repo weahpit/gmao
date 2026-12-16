@@ -657,7 +657,7 @@
                         <a href="{{ path('production_lot') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'production_lot' ? 'active' }}">
                             <span class="nav-label">Production de lots</span>
                         </a>
-                        <a href="#" class="nav-subitem">
+                        <a href="{{ path('production_magasinage') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'production_magasinage' ? 'active' }}">
                             <span class="nav-label">Magasinage de Lots</span>
                         </a>
                     </div>
@@ -1278,7 +1278,7 @@
 <script src="{{ asset('js/table-pagination.js') ~ '?v=113' }}"></script>
 <script src="{{ asset('js/citrac/sidebar-v120.js') }}?v=120" defer></script>
 {% if app.user %}<div id="citrac-presence-signal" hidden data-url="{{ path('citrac_presence_signal') }}" data-token="{{ csrf_token('presence_v117') }}" data-notices-url="{{ path('citrac_presence_notifications') }}"></div><script src="{{ asset('js/citrac/presence-v117.js') }}?v=118" defer></script>{% endif %}
-<link rel="stylesheet" href="{{ asset('css/citrac/presence-v118.css') }}?v=118">
+<link rel="stylesheet" href="{{ asset('css/citrac/presence-v118.css') }}?v=122">
 {% block javascripts %}{% endblock %}
 </body>
 </html>

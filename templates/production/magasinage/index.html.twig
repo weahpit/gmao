@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+{% block title %}Magasinage de lots{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=122">{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Magasinage de lots</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Cartographie des magasins</span>
+      <h1>Magasinage de lots</h1>
+      <p>Chaque magasin de lots (fèves, masse, beurre, tourteaux) dispose d’un plan avec ses casiers. Un casier contient au plus un lot : vert lorsqu’il est occupé, rouge clair lorsqu’il est libre.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_lot') }}">Production de lots</a>
+    </div>
+  </header>
+
+  {% if cartes is empty %}
+    <section class="mgz-card"><h2>Aucun magasin enregistré</h2><p>Créez d’abord les magasins dans le référentiel logistique, puis revenez dessiner leurs plans.</p></section>
+  {% else %}
+    <div class="mgz-grid">
+      {% for carte in cartes %}
+        <article class="mgz-card mgz-magasin">
+          <header class="mgz-magasin-head">
+            <div>
+              <h2>{{ carte.magasin.libelle }}</h2>
+              {% if carte.plan %}<span class="mgz-badge mgz-badge-type">{{ carte.plan.typeLibelle }}</span>{% else %}<span class="mgz-badge mgz-badge-vide">Plan non créé</span>{% endif %}
+            </div>
+            <span class="mgz-mini" aria-hidden="true">▦</span>
+          </header>
+          {% if carte.plan and carte.resume %}
+            <p class="mgz-magasin-stats">
+              <span><strong>{{ carte.resume.casiers }}</strong> casier(s)</span>
+              <span><strong>{{ carte.resume.occupes }}</strong> occupé(s)</span>
+              <span><strong>{{ carte.resume.vides }}</strong> libre(s)</span>
+            </p>
+            <p class="mgz-poids">{{ carte.resume.poids|number_format(0, ',', ' ') }} kg disponibles</p>
+            <div class="mgz-magasin-actions">
+              <a class="mgz-btn" href="{{ path('production_magasinage_plan',{id:carte.magasin.id}) }}">Ouvrir le plan</a>
+              <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_disponibilite',{id:carte.magasin.id}) }}">Disponibilité</a>
+            </div>
+          {% else %}
+            <p class="mgz-note">Aucun casier dessiné pour l’instant. Le plan se crée à la première ouverture{% if not peutModifier %} par un profil Production, Administrateur ou DG{% endif %}.</p>
+            <div class="mgz-magasin-actions">
+              {% if peutModifier %}
+                <a class="mgz-btn" href="{{ path('production_magasinage_plan',{id:carte.magasin.id}) }}">Créer le plan</a>
+              {% else %}
+                <span class="mgz-note">Consultation seule avec votre profil.</span>
+              {% endif %}
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <section class="mgz-card mgz-legende-card">
+    <h2>Comment ça marche</h2>
+    <ul class="mgz-liste">
+      <li>Dessinez les casiers sur le plan : déplacez-les à la souris ou au doigt, redimensionnez-les par la poignée ou saisissez leur taille exacte.</li>
+      <li>Placez un lot dans un casier : le casier devient <strong>vert doux</strong> et affiche son nom, le n° de lot et le poids disponible.</li>
+      <li>Un casier sans lot reste <strong>rouge clair</strong> et n’affiche que son nom.</li>
+      <li>Survolez un casier occupé : le détail du lot et son historique apparaissent. Glissez le lot vers un autre casier pour le déplacer, l’enregistrement est automatique.</li>
+      <li>Imprimez le plan ou consultez la disponibilité du magasin à une date passée, à partir de l’historique.</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

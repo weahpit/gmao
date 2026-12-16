@@ -170,17 +170,16 @@ final class ReglesCvs
             $id = (string) $f->getExecution()->getId();
             $ancien[$id] = ($ancien[$id] ?? 0) + self::grammes($f->getUtilise());
         }
-        $nouveau = []; $total = 0; $deblocageId = null;
+        $nouveau = []; $total = 0; $deblocages = [];
         foreach ($choisies as $a) {
             $f = $a['formule'];
             $this->em->refresh($f, LockMode::PESSIMISTIC_WRITE);
             if ($f->getDossier() && (string) $f->getDossier()->getId() !== (string) $dossier->getId()) throw new \InvalidArgumentException('Une formule est deja affectee a un autre dossier.');
             $e = $f->getExecution(); $deb = $e->getCodeCvDeblocage();
             if (!$deb || (string) $deb->getCodeProprietaire()?->getId() !== (string) $dossier->getProprietaire()?->getId()) throw new \InvalidArgumentException('Le proprietaire du dossier et celui des CV doivent correspondre.');
-            // Un dossier reste sur un seul CV deblocage ; plusieurs executions sont possibles.
-            $idDeb = (string) $deb->getId();
-            if ($deblocageId !== null && $deblocageId !== $idDeb) throw new \InvalidArgumentException('Les formules du dossier doivent appartenir au meme CV deblocage.');
-            $deblocageId = $idDeb;
+            // Les formules d'un dossier peuvent provenir de CV de deblocage differents (meme proprietaire) ;
+            // plusieurs executions sont egalement possibles.
+            $deblocages[(string) $deb->getId()] = $deb->getNumeroCv();
             $id = (string) $e->getId(); $nouveau[$id] = ($nouveau[$id] ?? 0) + $a['imputation']; $total += $a['imputation'];
         }
         if ($total > $poidsGrammes) throw new \InvalidArgumentException('Les volumes imputes aux formules depassent le poids net charge. Reduisez les imputations.');
@@ -190,7 +189,7 @@ final class ReglesCvs
         }
         foreach ($fichiers as $f) $f->setDossier(null)->setVolume('0.000')->setUtilise('0.000');
         foreach ($choisies as $a) $a['formule']->setDossier($dossier)->setVolume(self::kilos($a['imputation']))->setUtilise(self::kilos($a['imputation']));
-        $dossier->setCvDeblocage($deblocageId)->setCvExecution($nouveau ? (string) array_key_first($nouveau) : null)->setFormule($choisies !== []);
+        $dossier->setCvDeblocage($deblocages ? (string) array_key_first($deblocages) : null)->setCvExecution($nouveau ? (string) array_key_first($nouveau) : null)->setFormule($choisies !== []);
     }
 
     private function dossierReference(string $champ,string $id,?string $numero): bool {

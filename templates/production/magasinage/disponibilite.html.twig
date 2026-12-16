@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+{% block title %}Disponibilité · {{ magasin.libelle }}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=122">{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage') }}">Magasinage</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage_plan',{id:magasin.id}) }}">{{ magasin.libelle }}</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Disponibilité</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Magasinage · Disponibilité</span>
+      <h1>{{ magasin.libelle }} au {{ occupation.date|date('d/m/Y') }}</h1>
+      <p>{{ occupation.occupes }} casier(s) occupé(s) · {{ occupation.vides }} libre(s) · <strong>{{ occupation.poids|number_format(0, ',', ' ') }} kg</strong> disponibles.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_plan',{id:magasin.id}) }}">← Plan du magasin</a>
+    </div>
+  </header>
+
+  <section class="mgz-card">
+    <h2>Choisir une date</h2>
+    <form method="get" action="{{ path('production_magasinage_disponibilite',{id:magasin.id}) }}" class="mgz-form mgz-form-inline">
+      <label>Date<input type="date" name="date" value="{{ saisie }}" required></label>
+      <button class="mgz-btn">Afficher la disponibilité</button>
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_disponibilite',{id:magasin.id}) }}">Aujourd’hui</a>
+    </form>
+    <p class="mgz-note">
+      {% if occupation.actuel %}
+        Date du jour ou future : la disponibilité affichée est l’état actuel du plan.
+      {% else %}
+        Date passée : la disponibilité est reconstituée à partir du journal des placements, déplacements et retraits. Le poids correspond au poids du lot au moment de sa mise en casier.
+      {% endif %}
+    </p>
+  </section>
+
+  <div class="mgz-synthese">
+    <div class="mgz-synthese-item"><span>Casiers dessinés</span><strong>{{ occupation.lignes|length }}</strong></div>
+    <div class="mgz-synthese-item is-plein"><span>Casiers occupés</span><strong>{{ occupation.occupes }}</strong></div>
+    <div class="mgz-synthese-item is-vide"><span>Casiers libres</span><strong>{{ occupation.vides }}</strong></div>
+    <div class="mgz-synthese-item"><span>Poids disponible</span><strong>{{ occupation.poids|number_format(0, ',', ' ') }} kg</strong></div>
+  </div>
+
+  <section class="mgz-card">
+    <h2>Détail par casier</h2>
+    <div class="mgz-table-scroll">
+      <table class="mgz-table">
+        <thead><tr><th>Casier</th><th>État</th><th>N° de lot</th><th>Poids disponible</th><th>Depuis</th></tr></thead>
+        <tbody>
+        {% for ligne in occupation.lignes %}
+          <tr>
+            <td><strong>{{ ligne.casier }}</strong></td>
+            <td>{% if ligne.lot %}<span class="mgz-etat mgz-etat-plein">Occupé</span>{% else %}<span class="mgz-etat mgz-etat-vide">Libre</span>{% endif %}</td>
+            <td>{{ ligne.lot ?: '—' }}</td>
+            <td>{{ ligne.lot ? ligne.poids|number_format(0, ',', ' ') ~ ' kg' : '—' }}</td>
+            <td>{{ ligne.depuis ?: '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5">Aucun casier sur ce plan à cette date.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

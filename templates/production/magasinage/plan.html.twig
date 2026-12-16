@@ -1,0 +1,196 @@
+{% extends 'base.html.twig' %}
+{% block title %}Magasinage · {{ magasin.libelle }}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=122">{% endblock %}
+{% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/magasinage-v122.js') }}?v=122" defer></script>{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage') }}">Magasinage</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">{{ magasin.libelle }}</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page" id="mgz-app"
+     data-token="{{ csrf_token('magasinage') }}"
+     data-editable="{{ peutModifier ? '1' : '0' }}"
+     data-position-url="{{ path('production_magasinage_casier_position',{id:'__ID__'}) }}"
+     data-lot-url="{{ path('production_magasinage_casier_lot',{id:'__ID__'}) }}"
+     data-deplacer-url="{{ path('production_magasinage_casier_deplacer',{id:'__ID__'}) }}">
+
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Magasinage · {{ plan.typeLibelle }}</span>
+      <h1>{{ magasin.libelle }}</h1>
+      <p>{{ plan.titre }} · {{ resume.casiers }} casier(s) · {{ resume.occupes }} occupé(s) · {{ resume.vides }} libre(s) · <strong>{{ resume.poids|number_format(0, ',', ' ') }} kg</strong> disponibles.</p>
+    </div>
+    <div class="mgz-hero-actions mgz-noprint">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage') }}">← Magasins</a>
+      <button type="button" class="mgz-btn mgz-btn-ghost" data-mgz-fs="mgz-plan-box" aria-pressed="false"><span data-mgz-fs-label>⛶ Plein écran</span></button>
+      <a class="mgz-btn" href="{{ path('production_magasinage_impression',{id:magasin.id}) }}" target="_blank" rel="noopener">Imprimer le plan</a>
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_disponibilite',{id:magasin.id}) }}">Disponibilité à une date</a>
+    </div>
+  </header>
+
+  <div class="mgz-layout">
+    <section class="mgz-card mgz-plan-card">
+      <div class="mgz-plan-top mgz-noprint">
+        <div class="mgz-legende" aria-label="Légende du plan">
+          <span><i class="mgz-puce mgz-puce-plein" aria-hidden="true"></i> Casier avec lot</span>
+          <span><i class="mgz-puce mgz-puce-vide" aria-hidden="true"></i> Casier libre</span>
+          <span class="mgz-note">Glissez un casier pour le déplacer, tirez la poignée pour l’étirer.</span>
+        </div>
+        <p class="mgz-status" id="mgz-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="mgz-plan-fs" id="mgz-plan-box">
+        <div class="mgz-plan-fs-bar mgz-noprint">
+          <strong>{{ magasin.libelle }}</strong>
+          <span class="mgz-note">{{ plan.largeur }} × {{ plan.hauteur }} · plan schématique sans échelle métrique</span>
+        </div>
+        <div class="mgz-plan-scroll" tabindex="0" role="region" aria-label="Plan du magasin, défilement horizontal possible">
+          <div class="mgz-canvas" data-mgz-canvas style="aspect-ratio:{{ plan.largeur }} / {{ plan.hauteur }};min-width:{{ plan.largeur }}px">
+            <span class="mgz-canvas-label">{{ magasin.libelle }} · limites du magasin</span>
+            {% for casier in casiers %}
+              {% set urlDetail = casier.lot ? path('production_magasinage_lot_apercu',{id:casier.lot.id}) : '' %}
+              <div class="mgz-casier {{ casier.lot ? 'is-plein' : 'is-vide' }} {{ selection and selection.id == casier.id ? 'is-selection' }}"
+                   style="left:{{ casier.x / 100 }}%;top:{{ casier.y / 100 }}%;width:{{ casier.largeur / 100 }}%;height:{{ casier.hauteur / 100 }}%"
+                   data-mgz-casier
+                   data-casier-id="{{ casier.id }}"
+                   data-casier-nom="{{ casier.nom }}"
+                   {% if casier.lot %}data-lot-id="{{ casier.lot.id }}" data-detail-url="{{ urlDetail }}"{% endif %}
+                   tabindex="0"
+                   aria-label="Casier {{ casier.nom }}{% if casier.lot %} · lot {{ casier.lot.numeroLot }} · {{ casier.lot.poidsNetDispo|default(0)|number_format(0, ',', ' ') }} kg{% else %} · libre{% endif %}"
+                   title="{{ casier.nom }}{% if casier.lot %} · lot {{ casier.lot.numeroLot }} · {{ casier.lot.poidsNetDispo|default(0)|number_format(0, ',', ' ') }} kg{% endif %}">
+                <span class="mgz-casier-nom">{{ casier.nom }}</span>
+                {% if casier.lot %}
+                  <span class="mgz-casier-lot">Lot {{ casier.lot.numeroLot }}</span>
+                  <span class="mgz-casier-poids">{{ casier.lot.poidsNetDispo|default(0)|number_format(0, ',', ' ') }} kg</span>
+                  {% if peutModifier %}<span class="mgz-lot-poignee" draggable="true" data-mgz-lot-drag title="Glisser ce lot vers un autre casier" aria-hidden="true">⠿</span>{% endif %}
+                {% endif %}
+                {% if peutModifier %}
+                  <a class="mgz-casier-edit" href="{{ path('production_magasinage_plan',{id:magasin.id,casier:casier.id}) }}" aria-label="Modifier le casier {{ casier.nom }}" title="Modifier le casier">✎</a>
+                  <span class="mgz-casier-resize" data-mgz-resize role="button" tabindex="-1" aria-label="Redimensionner le casier {{ casier.nom }}"></span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="mgz-note mgz-legende-bas mgz-noprint">Survolez un casier occupé pour voir le détail du lot et son historique. Faites défiler horizontalement si le plan dépasse l’écran. Sans JavaScript, la liste des casiers ci-dessous reste disponible.</p>
+      </div>
+
+      <div class="mgz-tooltip" id="mgz-tooltip" role="tooltip" hidden>
+        <p class="mgz-tooltip-titre" data-mgz-tt-titre></p>
+        <dl class="mgz-tooltip-liste" data-mgz-tt-detail></dl>
+        <p class="mgz-tooltip-sous-titre">Historique</p>
+        <ul class="mgz-tooltip-historique" data-mgz-tt-historique></ul>
+      </div>
+    </section>
+
+    {% if peutModifier %}
+      <aside class="mgz-side mgz-noprint" aria-label="Édition du plan">
+        {% if selection %}
+          <section class="mgz-card">
+            <h2>Casier {{ selection.nom }}</h2>
+            <form method="post" action="{{ path('production_magasinage_casier_modifier',{id:selection.id}) }}" class="mgz-form">
+              <input type="hidden" name="_token" value="{{ csrf_token('magasinage') }}">
+              <label>Nom du casier<input name="nom" value="{{ selection.nom }}" maxlength="40" required></label>
+              <div class="mgz-form-grid">
+                <label>Position X (%)<input name="x" type="number" min="0" max="100" step="0.01" value="{{ selection.x / 100 }}" required></label>
+                <label>Position Y (%)<input name="y" type="number" min="0" max="100" step="0.01" value="{{ selection.y / 100 }}" required></label>
+                <label>Largeur (%)<input name="largeur" type="number" min="3" max="100" step="0.01" value="{{ selection.largeur / 100 }}" required></label>
+                <label>Hauteur (%)<input name="hauteur" type="number" min="3" max="100" step="0.01" value="{{ selection.hauteur / 100 }}" required></label>
+              </div>
+              <label>Lot présent dans ce casier
+                <select name="lot_id">
+                  <option value="">Aucun lot — casier libre</option>
+                  {% if selection.lot %}<option value="{{ selection.lot.id }}" selected>Lot {{ selection.lot.numeroLot }} · {{ selection.lot.poidsNetDispo|default(0)|number_format(0, ',', ' ') }} kg</option>{% endif %}
+                  {% for lot in lotsDisponibles %}
+                    <option value="{{ lot.id }}">Lot {{ lot.numeroLot }}{% if lot.codeProduit %} · {{ lot.codeProduit.libelle }}{% endif %} · {{ lot.poidsNetDispo|default(0)|number_format(0, ',', ' ') }} kg</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <button class="mgz-btn">Enregistrer le casier</button>
+            </form>
+            {% if selection.lot %}
+              {% if casiersLibres is not empty %}
+                <form method="post" action="{{ path('production_magasinage_casier_deplacer',{id:selection.id}) }}" class="mgz-form mgz-form-secondaire">
+                  <input type="hidden" name="_token" value="{{ csrf_token('magasinage') }}">
+                  <label>Déplacer le lot vers un casier libre
+                    <select name="vers" required>
+                      <option value="">Choisir un casier…</option>
+                      {% for autre in casiersLibres %}<option value="{{ autre.id }}">{{ autre.nom }}</option>{% endfor %}
+                    </select>
+                  </label>
+                  <button class="mgz-btn mgz-btn-ghost">Déplacer le lot</button>
+                </form>
+              {% else %}
+                <p class="mgz-note">Aucun autre casier libre sur ce plan : ajoutez un casier pour pouvoir déplacer ce lot.</p>
+              {% endif %}
+              <p class="mgz-note">Ce casier contient un lot : retirez-le (choix « Aucun lot ») avant de supprimer le casier.</p>
+            {% else %}
+              <form method="post" action="{{ path('production_magasinage_casier_supprimer',{id:selection.id}) }}" class="mgz-form mgz-form-danger" data-mgz-confirm="Supprimer définitivement ce casier du plan ?">
+                <input type="hidden" name="_token" value="{{ csrf_token('magasinage') }}">
+                <button class="mgz-btn mgz-btn-danger">Supprimer ce casier</button>
+              </form>
+            {% endif %}
+          </section>
+        {% endif %}
+
+        <section class="mgz-card">
+          <h2>Ajouter un casier</h2>
+          <form method="post" action="{{ path('production_magasinage_casier_nouveau',{id:magasin.id}) }}" class="mgz-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('magasinage') }}">
+            <label>Nom du casier<input name="nom" maxlength="40" placeholder="A1, A2, P10…" required></label>
+            <p class="mgz-note">Le casier est ajouté libre, à une place disponible du plan ; vous pourrez ensuite le déplacer et l’étirer.</p>
+            <button class="mgz-btn">Ajouter au plan</button>
+          </form>
+        </section>
+
+        <details class="mgz-card mgz-details">
+          <summary>Réglages du plan</summary>
+          <form method="post" action="{{ path('production_magasinage_plan_enregistrer',{id:magasin.id}) }}" class="mgz-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('magasinage') }}">
+            <label>Titre du plan<input name="titre" value="{{ plan.titre }}" maxlength="120" required></label>
+            <label>Type de magasin
+              <select name="type_magasin">
+                {% for code, libelle in types %}<option value="{{ code }}" {{ plan.typeMagasin == code ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+              </select>
+            </label>
+            <div class="mgz-form-grid">
+              <label>Largeur du plan<input name="largeur" type="number" min="400" max="6000" step="10" value="{{ plan.largeur }}" required></label>
+              <label>Hauteur du plan<input name="hauteur" type="number" min="400" max="6000" step="10" value="{{ plan.hauteur }}" required></label>
+            </div>
+            <p class="mgz-note">La largeur et la hauteur définissent les proportions du plan à l’écran, pas une distance réelle.</p>
+            <button class="mgz-btn">Enregistrer les réglages</button>
+          </form>
+        </details>
+      </aside>
+    {% endif %}
+  </div>
+
+  <section class="mgz-card mgz-noprint">
+    <h2>Liste des casiers</h2>
+    <div class="mgz-table-scroll">
+      <table class="mgz-table">
+        <thead><tr><th>Casier</th><th>État</th><th>Lot</th><th>Poids disponible</th><th>Depuis</th>{% if peutModifier %}<th>Action</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for casier in casiers %}
+          <tr>
+            <td><strong>{{ casier.nom }}</strong></td>
+            <td>{% if casier.lot %}<span class="mgz-etat mgz-etat-plein">Occupé</span>{% else %}<span class="mgz-etat mgz-etat-vide">Libre</span>{% endif %}</td>
+            <td>{{ casier.lot ? casier.lot.numeroLot : '—' }}</td>
+            <td>{{ casier.lot ? casier.lot.poidsNetDispo|default(0)|number_format(0, ',', ' ') ~ ' kg' : '—' }}</td>
+            <td>{{ casier.placeLe ? casier.placeLe|date('d/m/Y H:i') : '—' }}</td>
+            {% if peutModifier %}<td><a href="{{ path('production_magasinage_plan',{id:magasin.id,casier:casier.id}) }}">Modifier</a></td>{% endif %}
+          </tr>
+        {% else %}
+          <tr><td colspan="{{ peutModifier ? 6 : 5 }}">Aucun casier dessiné. {% if peutModifier %}Ajoutez un casier depuis le panneau de droite.{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
