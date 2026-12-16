@@ -1,0 +1,9 @@
+/* V120 — sidebar : sous-menus dépliables, lisibles et accessibles. */
+#sidebar .nav-item.has-submenu{cursor:pointer;display:flex;align-items:center;gap:.65rem;width:100%}
+#sidebar .nav-item.has-submenu:focus-visible{outline:2px solid #f8c922;outline-offset:2px;border-radius:8px}
+#sidebar .nav-item.has-submenu .nav-chevron{transition:transform .2s ease}
+#sidebar .nav-group.open > .nav-item.has-submenu .nav-chevron{transform:rotate(180deg)}
+#sidebar .nav-submenu{max-height:0;overflow:hidden;transition:max-height .25s ease,opacity .2s ease;opacity:0}
+#sidebar .nav-group.open > .nav-submenu{max-height:75vh;overflow-y:auto;opacity:1}
+#sidebar.reduced .nav-submenu{display:none}
+@media (prefers-reduced-motion:reduce){#sidebar .nav-submenu,#sidebar .nav-item.has-submenu .nav-chevron{transition:none}}

@@ -113,4 +113,22 @@ class CvDeblocage
     public function getPeriode(): ?string { return $this->periode; }
     public function setPeriode(?string $v): static { $this->periode = $v; return $this; }
 
+
+    #[ORM\Column(name: 'cloture_le', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $clotureLe = null;
+
+    #[ORM\Column(name: 'cloture_par', length: 180, nullable: true)]
+    private ?string $cloturePar = null;
+
+    #[ORM\Column(name: 'motif_cloture', length: 255, nullable: true)]
+    private ?string $motifCloture = null;
+
+    public function getClotureLe(): ?\DateTimeImmutable { return $this->clotureLe; }
+    public function setClotureLe(?\DateTimeImmutable $v): static { $this->clotureLe = $v; return $this; }
+    public function getCloturePar(): ?string { return $this->cloturePar; }
+    public function setCloturePar(?string $v): static { $this->cloturePar = $v; return $this; }
+    public function getMotifCloture(): ?string { return $this->motifCloture; }
+    public function setMotifCloture(?string $v): static { $this->motifCloture = $v; return $this; }
+
+    public function isCloture(): bool { return $this->clotureLe !== null; }
 }

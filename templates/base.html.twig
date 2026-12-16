@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="{{ asset('css/table.css') }}">
     <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
     <link rel="stylesheet" href="{{ asset('css/sidebar-cacao.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/citrac/sidebar-v120.css') }}">
     {# Couche de themes chargee EN DERNIER : surcharge uniquement les couleurs #}
     <link rel="stylesheet" href="{{ asset('css/themes.css') }}">
     {# Style de table par defaut (reprend le style de tbl_articles_) #}
@@ -1123,41 +1124,14 @@
     idEquipement = "0"
     document.addEventListener('DOMContentLoaded', function () {
         {% if not (app.user) %} document.location.href =  {{ path('app_login') }} {%endif %}
-        const ACCORDION = true;   // true = un seul sous-menu ouvert à la fois
-
-        const triggers = document.querySelectorAll('.nav-item.has-submenu');
-
-        triggers.forEach(function (btn) {
-            btn.addEventListener('click', function (e) {
-                e.preventDefault();
-                const group = btn.closest('.nav-group');
-                const isOpen = group.classList.contains('open');
-
-                if (ACCORDION) {
-                    document.querySelectorAll('.nav-group.open').forEach(function (g) {
-                        if (g !== group) g.classList.remove('open');
-                    });
-                }
-                group.classList.toggle('open', !isOpen);
-            });
-        });
-
-        // Ouvre automatiquement le groupe qui contient le sous-lien actif
-        document.querySelectorAll('.nav-submenu .nav-subitem.active').forEach(function (link) {
-            const group = link.closest('.nav-group');
-            if (group) {
-                group.classList.add('open');
-                const parent = group.querySelector('.nav-item.has-submenu');
-                if (parent) parent.classList.add('has-active');
-            }
-        });
     });
 
 
 
-    document.getElementById("mes_articles").addEventListener('click', ()=>{
-        getAllEquipementsFromTdb(document.getElementById("tbl_articles"), 1)
-        getValues()
+    const mesArticles = document.getElementById("mes_articles");
+    if (mesArticles) mesArticles.addEventListener('click', () => {
+        if (typeof getAllEquipementsFromTdb === 'function') getAllEquipementsFromTdb(document.getElementById("tbl_articles"), 1)
+        if (typeof getValues === 'function') getValues()
     })
 
     function getValues(){
@@ -1304,6 +1278,7 @@
 {# Pagination automatique de tous les tableaux de contenu.
    Exclure un tableau : data-pagination="off" ou class="no-pagination". #}
 <script src="{{ asset('js/table-pagination.js') ~ '?v=113' }}"></script>
+<script src="{{ asset('js/citrac/sidebar-v120.js') }}?v=120" defer></script>
 {% if app.user %}<div id="citrac-presence-signal" hidden data-url="{{ path('citrac_presence_signal') }}" data-token="{{ csrf_token('presence_v117') }}" data-notices-url="{{ path('citrac_presence_notifications') }}"></div><script src="{{ asset('js/citrac/presence-v117.js') }}?v=118" defer></script>{% endif %}
 <link rel="stylesheet" href="{{ asset('css/citrac/presence-v118.css') }}?v=118">
 {% block javascripts %}{% endblock %}

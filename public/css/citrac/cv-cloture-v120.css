@@ -1,0 +1,16 @@
+.cv-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;letter-spacing:.02em}
+.cv-badge-actif{background:#e3f3e6;color:#1f5c34}
+.cv-badge-clos{background:#ece7e1;color:#5a4636}
+.cv-badge-epuise{background:#fdf0d2;color:#7a560d}
+.cv-delete-form{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:.82rem}
+.cv-delete-form input[type=text],.cv-delete-form input:not([type]){max-width:220px}
+
+.cv-cloture{margin-top:6px}
+.cv-cloture>summary{cursor:pointer;list-style:none;display:inline-block}
+.cv-cloture>summary::-webkit-details-marker{display:none}
+.cv-cloture>summary::after{content:' ▾'}
+.cv-cloture[open]>summary::after{content:' ▴'}
+.cv-delete-form input[type=checkbox]{width:auto;margin-right:.35rem}
+.cv-delete-form button{align-self:flex-start}
+.cv-badge{white-space:nowrap}
+.exp-table td:nth-last-child(2){min-width:225px}

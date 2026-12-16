@@ -67,6 +67,7 @@ final class ReglesCvs
     public function creerExecution(CvDeblocage $deblocage, string $numero, mixed $volume, ?string $periode = null): CvExecution
     {
         $numero = $this->numero($numero, 25);
+        if ($deblocage->getClotureLe() !== null) throw new \InvalidArgumentException('CV de déblocage clôturé : aucune nouvelle exécution.');
         if (!$deblocage->getCodeProprietaire()) throw new \InvalidArgumentException('Renseignez le proprietaire du CV de deblocage avant de creer une execution.');
         $grammes = self::grammes($volume);
         if ($grammes <= 0) throw new \InvalidArgumentException('Le volume du contrat d’execution est obligatoire et doit etre positif.');
@@ -84,6 +85,7 @@ final class ReglesCvs
     /** Renseigne le volume des contrats anciens, parfois NULL dans la source. */
     public function modifierVolumeExecution(CvExecution $execution, mixed $volume): void
     {
+        if ($execution->getClotureLe() !== null || $execution->getCodeCvDeblocage()?->getClotureLe() !== null) throw new \InvalidArgumentException('CV clôturé : volume non modifiable. Réouvrez-le d’abord.');
         $kg = self::grammes($volume);
         if ($kg <= 0 || !$execution->getCodeCvDeblocage()) throw new \InvalidArgumentException('Volume positif et CV deblocage requis.');
         $this->em->wrapInTransaction(function () use ($execution, $kg): void {
@@ -102,6 +104,7 @@ final class ReglesCvs
     public function creerFormule(CvExecution $execution, string $numero, ?array $fichier = null): FormuleExport
     {
         $numero = $this->numero($numero, 60);
+        if ($execution->getClotureLe() !== null || $execution->getCodeCvDeblocage()?->getClotureLe() !== null) throw new \InvalidArgumentException('CV clôturé : aucune nouvelle formule.');
         if (!$execution->getCodeCvDeblocage()?->getCodeProprietaire()) throw new \InvalidArgumentException('Le CV d’execution doit etre lie a un deblocage avec proprietaire.');
         return $this->em->wrapInTransaction(function () use ($execution, $numero, $fichier): FormuleExport {
             $this->em->refresh($execution, LockMode::PESSIMISTIC_WRITE);
