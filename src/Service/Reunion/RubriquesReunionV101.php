@@ -42,6 +42,26 @@ final class RubriquesReunionV101 {
   if(!$db->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='reunion_profil_rubriques' AND column_name='revision_v119'"))throw new \Symfony\Component\HttpKernel\Exception\HttpException(503,'Appliquez la migration V119.');
   $p=$db->fetchAssociative('SELECT * FROM public.reunion_profil_rubriques WHERE email=?',[$email]);if(!$p)throw new \DomainException('Profil absent.');$p['rubriques']=json_decode($p['rubriques'],true,512,JSON_THROW_ON_ERROR);return $p;
  }
+ public function colonneRevisionV119(): bool {
+  return (bool)$this->em->getConnection()->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='reunion_profil_rubriques' AND column_name='revision_v119'");
+ }
+ public function estInvite(string $email): bool {
+  $email=mb_strtolower(trim($email));if($email==='')return false;$db=$this->em->getConnection();
+  foreach(['public.reunion_invitation_rubriques','public.reunion_profil_rubriques'] as $t)if(!$db->fetchOne('SELECT to_regclass(?)::text',[$t]))return false;
+  return (bool)$db->fetchOne('SELECT 1 FROM public.reunion_invitation_rubriques WHERE email=? LIMIT 1',[$email]);
+ }
+ /** Profil du compte connecté : null si le compte n’est pas invité, jamais d’exception d’accès. */
+ public function profilCompte(string $email): ?array {
+  $email=mb_strtolower(trim($email));if(!$this->estInvite($email))return null;
+  $db=$this->em->getConnection();
+  $p=$db->fetchAssociative('SELECT * FROM public.reunion_profil_rubriques WHERE email=?',[$email]);
+  if(!$p){$db->executeStatement('INSERT INTO public.reunion_profil_rubriques(email) VALUES (?) ON CONFLICT DO NOTHING',[$email]);$p=$db->fetchAssociative('SELECT * FROM public.reunion_profil_rubriques WHERE email=?',[$email]);}
+  if(!$p)return null;
+  $r=$p['rubriques']??'[]';$p['rubriques']=is_array($r)?$r:json_decode($r,true,512,JSON_THROW_ON_ERROR);
+  $p['revision_v119']=(int)($p['revision_v119']??0);
+  $p['migration_requise']=!$this->colonneRevisionV119();
+  return $p;
+ }
  public function modifierProfilV119(string $email,array $v):void {
   $p=$this->profilParticipantV119($email);$raw=$v['rubriques']??[];
   if(!is_array($raw)||count($raw)>30)throw new \DomainException('30 rubriques maximum.');$labels=[];
