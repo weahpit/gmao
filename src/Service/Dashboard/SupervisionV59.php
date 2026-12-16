@@ -4,6 +4,7 @@ namespace App\Service\Dashboard;
 use App\Entity\Logistique\{CvDeblocage, CvExecution, Dossier, FormuleExport};
 use App\Entity\Production\Lot;
 use App\Entity\Rh\{Employe, Contrat, Absence, Pointage};
+use App\Service\Logistique\PoidsFeve;
 use Doctrine\ORM\EntityManagerInterface;
 
 /** Agrégats uniquement : aucune identité, salaire ou donnée médicale dans la page PIN. */
@@ -36,7 +37,10 @@ final class SupervisionV59
         $rows=$this->em->createQuery('SELECT c.numero_cv AS numero, c.poids AS accorde FROM '.CvDeblocage::class.' c ORDER BY c.numero_cv')->getArrayResult();
         $alloc=[]; $used=[];
         foreach ($this->em->createQuery('SELECT c.numero_cv AS numero, SUM(e.poids) AS total FROM '.CvExecution::class.' e JOIN e.code_cv_deblocage c GROUP BY c.numero_cv')->getArrayResult() as $r) $alloc[$r['numero']]=(float)$r['total'];
-        foreach ($this->em->createQuery('SELECT c.numero_cv AS numero, SUM(f.utilise) AS total FROM '.FormuleExport::class.' f JOIN f.execution e JOIN e.code_cv_deblocage c GROUP BY c.numero_cv')->getArrayResult() as $r) $used[$r['numero']]=(float)$r['total'];
+        foreach ($this->em->createQuery('SELECT c.numero_cv AS numero, f.utilise AS utilise, p.libelle AS libelle FROM '.FormuleExport::class.' f JOIN f.execution e JOIN e.code_cv_deblocage c LEFT JOIN f.dossier d LEFT JOIN d.produit p')->getArrayResult() as $r) {
+            $grammes=(int) round(((float)($r['utilise'] ?? 0)) * 1000);
+            $used[$r['numero']]=($used[$r['numero']] ?? 0) + PoidsFeve::grammesLibelle($grammes, $r['libelle'] ?? null) / 1000;
+        }
         $lignes=[]; $apures=0;
         foreach ($rows as $r) {
             $accorde=(float)($r['accorde']??0); $u=$used[$r['numero']]??0; $solde=$accorde-$u;
@@ -46,8 +50,8 @@ final class SupervisionV59
         usort($lignes,static fn($a,$b)=>($b['restant']<=>$a['restant']) ?: strcmp($a['numero'],$b['numero']));
         $visible=array_slice($lignes,0,12);
         return ['categories'=>array_column($visible,'numero'),'series'=>[
-            ['nom'=>'Consommé (kg)','donnees'=>array_column($visible,'utilise')],
-            ['nom'=>'Reste à apurer (kg)','donnees'=>array_column($visible,'restant')],
+            ['nom'=>'Consommé (kg fève)','donnees'=>array_column($visible,'utilise')],
+            ['nom'=>'Reste à apurer (kg fève)','donnees'=>array_column($visible,'restant')],
         ],'lignes'=>$lignes,'nombre'=>count($lignes),'apures'=>$apures,'limite'=>12];
     }
 
@@ -56,17 +60,23 @@ final class SupervisionV59
     private function cvEvolution(): array
     {
         $du=new \DateTimeImmutable('first day of -5 months 00:00:00'); $au=new \DateTimeImmutable('tomorrow');
-        $base=' FROM '.FormuleExport::class.' f JOIN f.dossier d';
-        $avant=(float)$this->em->createQuery('SELECT COALESCE(SUM(f.utilise),0)'.$base.' WHERE d.date_embarquement < :du')->setParameter('du',$du)->getSingleScalarResult();
-        $nonDates=(float)$this->em->createQuery('SELECT COALESCE(SUM(f.utilise),0)'.$base.' WHERE d.date_embarquement IS NULL')->getSingleScalarResult();
-        $rows=$this->em->createQuery('SELECT d.date_embarquement AS jour, SUM(f.utilise) AS total'.$base.' WHERE d.date_embarquement >= :du AND d.date_embarquement < :au GROUP BY d.date_embarquement')->setParameters(['du'=>$du,'au'=>$au])->getArrayResult();
+        $base=' FROM '.FormuleExport::class.' f JOIN f.dossier d LEFT JOIN d.produit p';
+        $rows=$this->em->createQuery('SELECT d.date_embarquement AS jour, f.utilise AS utilise, p.libelle AS libelle'.$base.' WHERE d.date_embarquement < :au')->setParameter('au',$au)->getArrayResult();
+        $avant=0.0; $nonDates=0.0;
         $mensuel=[]; $labels=[];
         for($m=$du;$m<$au;$m=$m->modify('+1 month')) { $mensuel[$m->format('Y-m')]=0.0; $labels[]=$m->format('m/Y'); }
-        foreach($rows as $r) { $d=$r['jour']; $cle=$d instanceof \DateTimeInterface?$d->format('Y-m'):substr((string)$d,0,7); if(isset($mensuel[$cle]))$mensuel[$cle]+=(float)$r['total']; }
+        foreach($rows as $r) {
+            $grammes=(int) round(((float)($r['utilise'] ?? 0)) * 1000);
+            $kg=PoidsFeve::grammesLibelle($grammes, $r['libelle'] ?? null) / 1000;
+            if($r['jour']===null) { $nonDates+=$kg; continue; }
+            $d=$r['jour'] instanceof \DateTimeInterface ? $r['jour'] : new \DateTimeImmutable((string)$r['jour']);
+            if($d < $du) { $avant+=$kg; continue; }
+            $cle=$d->format('Y-m'); if(isset($mensuel[$cle]))$mensuel[$cle]+=$kg;
+        }
         $cumul=[]; foreach($mensuel as $v){$avant+=$v;$cumul[]=round($avant,3);}
         return ['categories'=>$labels,'series'=>[
-            ['nom'=>'Consommation du mois embarqué (kg)','donnees'=>array_map(static fn($v)=>round($v,3),array_values($mensuel))],
-            ['nom'=>'Consommation cumulée datée (kg)','donnees'=>$cumul],
+            ['nom'=>'Consommation du mois embarqué (kg fève)','donnees'=>array_map(static fn($v)=>round($v,3),array_values($mensuel))],
+            ['nom'=>'Consommation cumulée datée (kg fève)','donnees'=>$cumul],
         ],'nonDates'=>round($nonDates,3)];
     }
 

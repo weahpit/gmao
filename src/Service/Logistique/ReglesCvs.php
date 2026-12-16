@@ -40,15 +40,27 @@ final class ReglesCvs
 
     public function bilanExecution(CvExecution $execution): array
     {
-        $utilise = $this->em->createQueryBuilder()->select('SUM(f.utilise)')->from(FormuleExport::class, 'f')
-            ->where('f.execution = :execution')->setParameter('execution', $execution)->getQuery()->getSingleScalarResult();
+        $lignes = $this->em->createQueryBuilder()->select('f.utilise', 'p.libelle')->from(FormuleExport::class, 'f')
+            ->leftJoin('f.dossier', 'd')->leftJoin('d.produit', 'p')
+            ->where('f.execution = :execution')->setParameter('execution', $execution)->getQuery()->getArrayResult();
+        $utilise = 0;
+        foreach ($lignes as $ligne) {
+            $utilise += PoidsFeve::grammesLibelle(self::grammes($ligne['utilise'] ?? 0), $ligne['libelle'] ?? null);
+        }
+
         $volume = self::grammes($execution->getPoids() ?? 0);
-        $historique = $this->em->createQueryBuilder()->select('SUM(d.tonnage)')->from(Dossier::class, 'd')
+        $historiques = $this->em->createQueryBuilder()->select('d.tonnage', 'p.libelle')->from(Dossier::class, 'd')
+            ->leftJoin('d.produit', 'p')
             ->where('(LOWER(d.cv_execution) = :id OR LOWER(d.cv_execution) = :numero)')
             ->andWhere('NOT EXISTS (SELECT f2.id FROM ' . FormuleExport::class . ' f2 WHERE f2.dossier = d)')
             ->setParameter('id', strtolower((string) $execution->getId()))->setParameter('numero', mb_strtolower((string) $execution->getNumeroCvExecution()))
-            ->getQuery()->getSingleScalarResult();
-        $consomme = self::grammes($utilise ?? 0) + self::grammes($historique ?? 0);
+            ->getQuery()->getArrayResult();
+        $historique = 0;
+        foreach ($historiques as $ligne) {
+            $historique += PoidsFeve::grammesLibelle(self::grammes($ligne['tonnage'] ?? 0), $ligne['libelle'] ?? null);
+        }
+
+        $consomme = $utilise + $historique;
         return ['volume' => $volume / 1000, 'consomme' => $consomme / 1000, 'restant' => ($volume - $consomme) / 1000];
     }
 
@@ -168,7 +180,7 @@ final class ReglesCvs
         foreach ($fichiers as $f) {
             $this->em->refresh($f, LockMode::PESSIMISTIC_WRITE);
             $id = (string) $f->getExecution()->getId();
-            $ancien[$id] = ($ancien[$id] ?? 0) + self::grammes($f->getUtilise());
+            $ancien[$id] = ($ancien[$id] ?? 0) + PoidsFeve::grammes(self::grammes($f->getUtilise()), $f->getDossier()?->getProduit());
         }
         $nouveau = []; $total = 0; $deblocages = [];
         foreach ($choisies as $a) {
@@ -180,7 +192,9 @@ final class ReglesCvs
             // Les formules d'un dossier peuvent provenir de CV de deblocage differents (meme proprietaire) ;
             // plusieurs executions sont egalement possibles.
             $deblocages[(string) $deb->getId()] = $deb->getNumeroCv();
-            $id = (string) $e->getId(); $nouveau[$id] = ($nouveau[$id] ?? 0) + $a['imputation']; $total += $a['imputation'];
+            $id = (string) $e->getId();
+            $nouveau[$id] = ($nouveau[$id] ?? 0) + PoidsFeve::grammes($a['imputation'], $dossier->getProduit());
+            $total += $a['imputation'];
         }
         if ($total > $poidsGrammes) throw new \InvalidArgumentException('Les volumes imputes aux formules depassent le poids net charge. Reduisez les imputations.');
         foreach ($executions as $id => $e) {

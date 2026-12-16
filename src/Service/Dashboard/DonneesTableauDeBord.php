@@ -1579,10 +1579,10 @@ class DonneesTableauDeBord
             $total += $g['volume'];
         }
         return ['categories'=>$categories, 'series'=>[
-            ['nom'=>'Déblocage : solde à consommer (kg)', 'donnees'=>$restants],
-            ['nom'=>'Exécutions : consommation imputée (kg)', 'donnees'=>$utilises],
+            ['nom'=>'Déblocage : solde à consommer (kg fève)', 'donnees'=>$restants],
+            ['nom'=>'Exécutions : consommation imputée (kg fève)', 'donnees'=>$utilises],
         ], 'groupes'=>$clusters, 'total'=>$total / 1000,
-            'note'=>'Volume accordé (kg) sur les déblocages affichés. Chaque groupe associe le solde du déblocage aux consommations de ses exécutions ; aucun volume octroyé n’est compté comme consommé.'];
+            'note'=>'Volume accordé (kg fève) sur les déblocages affichés ; masse, beurre et tourteaux convertis à 1,25 × le tonnage formule. Chaque groupe associe le solde du déblocage aux consommations de ses exécutions ; aucun volume octroyé n’est compté comme consommé.'];
     }
 
     /**

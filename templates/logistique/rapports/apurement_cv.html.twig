@@ -21,13 +21,14 @@
 {% for g in groupes %}{% set t = {volume: t.volume + g.volume, consomme: t.consomme + g.consomme, restant: t.restant + g.restant, octroye: t.octroye + g.octroye, aOctroyer: t.aOctroyer + g.aOctroyer} %}{% endfor %}
 <section class="apurement-kpis">
   <div><span>Volume accordé</span><strong>{{ (t.volume/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
-  <div><span>Consommé (formules + OT anciens)</span><strong>{{ (t.consomme/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
+  <div><span>Consommé en poids fève (formules + OT anciens)</span><strong>{{ (t.consomme/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
   <div class="apurement-solde"><span>Solde d’apurement</span><strong>{{ (t.restant/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
   <div><span>Reste à octroyer aux exécutions</span><strong>{{ (t.aOctroyer/1000)|number_format(3, ',', ' ') }}</strong><small>kg</small></div>
 </section>
 <p class="exp-note apurement-lecture">{{ note }}</p>
 {% for a in alertes %}<div class="alert alert-warning" role="alert">{{ a }}</div>{% endfor %}
 {% include 'logistique/rapports/_apurement_tableau.html.twig' %}
+<p class="exp-note"><strong>Conversion :</strong> pour la masse, le beurre et les tourteaux, le poids fève retenu est égal à 1,25 × le tonnage de la formule ; les fèves restent à l’équivalent 1 pour 1. Le solde des CV est calculé sur ce poids fève.</p>
 <p class="exp-note">Solde CV EXECUTION : solde restant du contrat après chaque ligne (et non une consommation ligne à ligne), afin de rester superposable au modèle Excel validé. Le solde du CV de déblocage suit le cumul réel des formules et des OT anciens rattachés. Ordre d’affichage : numéro d’exécution puis numéro de formule.</p>
 </div>
 {% endblock %}

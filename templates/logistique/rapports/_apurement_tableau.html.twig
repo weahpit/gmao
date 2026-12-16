@@ -1,6 +1,6 @@
 {% if groupes %}
 <div class="exp-scroll"><table class="exp-table apurement-table" data-pagination="off">
-<thead><tr><th>N° CV DEBLOCAGE</th><th>N° CV EXECUTION</th><th>N° FORMULE</th><th class="apurement-num">Tonnage Formule (kg)</th><th class="apurement-num">Solde CV EXECUTION</th><th>N° OT</th><th class="apurement-num">Solde CV DEBLOCAGE</th></tr></thead>
+<thead><tr><th>N° CV DEBLOCAGE</th><th>N° CV EXECUTION</th><th>N° FORMULE</th><th class="apurement-num">Tonnage Formule (kg)</th><th class="apurement-num">Poids fève (kg)</th><th class="apurement-num">Solde CV EXECUTION</th><th>N° OT</th><th class="apurement-num">Solde CV DEBLOCAGE</th></tr></thead>
 <tbody>
 {% for g in groupes %}
   {% set lignes = 0 %}{% for e in g.executions %}{% set lignes = lignes + e.lignes|length %}{% endfor %}
@@ -12,6 +12,7 @@
       {% if loop.first %}<td rowspan="{{ e.lignes|length }}" class="apurement-groupe"><strong>{{ e.numero }}</strong><small>{{ (e.volume/1000)|number_format(3, ',', ' ') }} kg octroyés</small><small>Solde {{ (e.restant/1000)|number_format(3, ',', ' ') }} kg</small></td>{% endif %}
       <td>{{ l.formule }}</td>
       <td class="apurement-num">{{ (l.kg/1000)|number_format(3, ',', ' ') }}</td>
+      <td class="apurement-num">{{ (l.kgFeve/1000)|number_format(3, ',', ' ') }}{% if l.fini %}<small title="Produit fini : poids fève = 1,25 × poids formule"> ×1,25</small>{% endif %}</td>
       <td class="apurement-num apurement-solde-ligne {{ l.resteExe < 0 ? 'exp-error' : '' }}">{{ (l.resteExe/1000)|number_format(3, ',', ' ') }}</td>
       <td>{{ l.ot }}</td>
       <td class="apurement-num apurement-bilan {{ l.resteDeb < 0 ? 'exp-error' : '' }}">{{ (l.resteDeb/1000)|number_format(3, ',', ' ') }}</td>
@@ -19,8 +20,8 @@
     {% set premiere = false %}
     {% endfor %}
   {% endfor %}
-  {% if g.executions is empty %}<tr><td class="apurement-groupe"><strong>{{ g.numero }}</strong><small>{{ (g.volume/1000)|number_format(3, ',', ' ') }} kg accordés</small></td><td>Aucune exécution</td><td>—</td><td class="apurement-num">0,000</td><td>—</td><td>—</td><td class="apurement-num">{{ (g.volume/1000)|number_format(3, ',', ' ') }}</td></tr>{% endif %}
-  <tr class="apurement-total"><th colspan="3">Total CV {{ g.numero }}</th><td class="apurement-num">{{ (g.consomme/1000)|number_format(3, ',', ' ') }}</td><td></td><th>Solde d’apurement</th><td class="apurement-num">{{ (g.restant/1000)|number_format(3, ',', ' ') }}</td></tr>
+  {% if g.executions is empty %}<tr><td class="apurement-groupe"><strong>{{ g.numero }}</strong><small>{{ (g.volume/1000)|number_format(3, ',', ' ') }} kg accordés</small></td><td>Aucune exécution</td><td>—</td><td class="apurement-num">0,000</td><td class="apurement-num">0,000</td><td>—</td><td>—</td><td class="apurement-num">{{ (g.volume/1000)|number_format(3, ',', ' ') }}</td></tr>{% endif %}
+  <tr class="apurement-total"><th colspan="3">Total CV {{ g.numero }}</th><td class="apurement-num">{{ (g.consommeFormule/1000)|number_format(3, ',', ' ') }}</td><td class="apurement-num">{{ (g.consomme/1000)|number_format(3, ',', ' ') }}</td><td></td><th>Solde d’apurement</th><td class="apurement-num">{{ (g.restant/1000)|number_format(3, ',', ' ') }}</td></tr>
 {% endfor %}
 </tbody></table></div>
 {% else %}<p class="apurement-vide">Aucun CV de déblocage enregistré.</p>{% endif %}

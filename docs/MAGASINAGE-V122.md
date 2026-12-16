@@ -51,6 +51,19 @@ Après le déploiement, vider le cache de l'application pour que les nouvelles r
 - **Accès au module** : un compte disposant de l'un des profils autorisés (dont administrateur) ouvre désormais le Magasinage sans refus d'accès. Le contrôle vérifiait auparavant la présence simultanée de tous les profils.
 - **Dossier d'embarquement** : les formules affectées à un dossier peuvent provenir de **CV de déblocage différents**, à condition de relever du même propriétaire. La contrainte « un seul CV de déblocage par dossier » est levée ; plusieurs CV d'exécution restent possibles.
 
+## Correctif V122.3 — apurement des CV et poids fève
+
+Pour les produits finis **masse, beurre et tourteaux**, la consommation imputée aux CV de déblocage et d'exécution est désormais convertie en poids fève :
+
+**Poids fève = 1,25 × poids de la formule**
+
+- les fèves et les autres produits restent à l'équivalent 1 pour 1 ;
+- le tonnage de la formule reste stocké et affiché tel quel ; seule la consommation déduite des soldes est convertie ;
+- la conversion s'applique au rapport d'apurement, à ses exports PDF et Excel, aux soldes des CV d'exécution, aux contrôles de volume lors de l'affectation des formules, ainsi qu'aux indicateurs du tableau de bord et de la supervision ;
+- la colonne « Poids fève (kg) » du rapport indique la valeur retenue, avec un repère ×1,25 pour les produits finis.
+
+Exemple : une formule de 10 000 kg de masse consomme 12 500 kg sur le CV concerné.
+
 ## Limites connues
 
 - Le poids affiché pour une date passée est le **poids du lot au moment de sa mise en casier**, et non une pesée historique : le module ne conserve pas l'évolution du poids dans le temps.
