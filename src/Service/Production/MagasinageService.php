@@ -61,12 +61,58 @@ final class MagasinageService
         }
         $largeur = $this->entier($v['largeur'] ?? $plan->getLargeur(), 'largeur du plan', 400, 6000);
         $hauteur = $this->entier($v['hauteur'] ?? $plan->getHauteur(), 'hauteur du plan', 400, 6000);
+        $largeurDefaut = $this->pourcent($v['largeur_defaut'] ?? null, $plan->getLargeurDefaut(), 'largeur par défaut', 3, 100);
+        $hauteurDefaut = $this->pourcent($v['hauteur_defaut'] ?? null, $plan->getHauteurDefaut(), 'hauteur par défaut', 3, 100);
+        $rayonDefaut = $this->entier(
+            (($v['rayon_defaut'] ?? null) === null || $v['rayon_defaut'] === '') ? $plan->getRayonDefaut() : $v['rayon_defaut'],
+            'arrondi par défaut',
+            0,
+            50
+        );
 
-        $plan->setTitre($titre)->setTypeMagasin($type)->setLargeur($largeur)->setHauteur($hauteur)->toucher();
+        $plan->setTitre($titre)->setTypeMagasin($type)->setLargeur($largeur)->setHauteur($hauteur)
+            ->setLargeurDefaut($largeurDefaut)->setHauteurDefaut($hauteurDefaut)->setRayonDefaut($rayonDefaut)
+            ->toucher();
         $this->em->persist($plan);
         $this->em->flush();
 
         return $plan;
+    }
+
+    /**
+     * Harmonise la taille et l'arrondi de tous les casiers du plan sans
+     * changer leur position. Si un casier agrandi dépasse le bord du plan,
+     * il est seulement décalé du minimum nécessaire pour rester visible.
+     *
+     * @param array<string,mixed> $v
+     */
+    public function harmoniserCasiers(MagasinPlan $plan, array $v, string $auteur): int
+    {
+        $largeur = $this->pourcent($v['largeur'] ?? null, $plan->getLargeurDefaut(), 'largeur des casiers', 3, 100);
+        $hauteur = $this->pourcent($v['hauteur'] ?? null, $plan->getHauteurDefaut(), 'hauteur des casiers', 3, 100);
+        $rayon = $this->entier(
+            (($v['rayon'] ?? null) === null || $v['rayon'] === '') ? $plan->getRayonDefaut() : $v['rayon'],
+            'valeur d’arrondi des coins',
+            0,
+            50
+        );
+
+        $casiers = $this->casiers($plan);
+        foreach ($casiers as $casier) {
+            $x = max(0, min(10000 - $largeur, $casier->getX()));
+            $y = max(0, min(10000 - $hauteur, $casier->getY()));
+            $casier->setLargeur($largeur)
+                ->setHauteur($hauteur)
+                ->setRayon($rayon)
+                ->setX($x)
+                ->setY($y)
+                ->toucher();
+        }
+        if ($casiers !== []) {
+            $this->em->flush();
+        }
+
+        return count($casiers);
     }
 
     /** @return CasierMagasin[] */
@@ -137,11 +183,20 @@ final class MagasinageService
         $this->verifierNomLibre($casier, $nom);
 
         $geometry = $this->rectangle($v, $casier, $creation);
+        $rayon = $this->entier(
+            (($v['rayon'] ?? null) === null || $v['rayon'] === '')
+                ? ($creation ? $casier->getPlan()->getRayonDefaut() : $casier->getRayon())
+                : $v['rayon'],
+            'valeur d’arrondi des coins',
+            0,
+            50
+        );
         $casier->setNom($nom)
             ->setX($geometry['x'])
             ->setY($geometry['y'])
             ->setLargeur($geometry['largeur'])
-            ->setHauteur($geometry['hauteur']);
+            ->setHauteur($geometry['hauteur'])
+            ->setRayon($rayon);
     }
 
     private function verifierNomLibre(CasierMagasin $casier, string $nom): void
@@ -169,8 +224,8 @@ final class MagasinageService
 
         $x = $this->centiemes($v['x'] ?? null, $creation ? $defautX : $casier->getX(), 'position X');
         $y = $this->centiemes($v['y'] ?? null, $creation ? $defautY : $casier->getY(), 'position Y');
-        $largeur = $this->centiemes($v['largeur'] ?? null, $creation ? 1000 : $casier->getLargeur(), 'largeur');
-        $hauteur = $this->centiemes($v['hauteur'] ?? null, $creation ? 800 : $casier->getHauteur(), 'hauteur');
+        $largeur = $this->centiemes($v['largeur'] ?? null, $creation ? $casier->getPlan()->getLargeurDefaut() : $casier->getLargeur(), 'largeur');
+        $hauteur = $this->centiemes($v['hauteur'] ?? null, $creation ? $casier->getPlan()->getHauteurDefaut() : $casier->getHauteur(), 'hauteur');
 
         $largeur = max(self::TAILLE_MIN, $largeur);
         $hauteur = max(self::TAILLE_MIN, $hauteur);
@@ -519,6 +574,23 @@ final class MagasinageService
         }
 
         return $entier;
+    }
+
+    /** Pourcentage saisi (ex. 10,5) converti en centièmes de pour cent. */
+    private function pourcent(mixed $valeur, int $defaut, string $nom, int $min, int $max): int
+    {
+        if ($valeur === null || $valeur === '') {
+            return $defaut;
+        }
+        if (!is_numeric($valeur)) {
+            throw new \DomainException('Valeur numérique attendue pour la ' . $nom . '.');
+        }
+        $centiemes = (int) round((float) $valeur * 100);
+        if ($centiemes < $min * 100 || $centiemes > $max * 100) {
+            throw new \DomainException('La ' . $nom . ' doit être comprise entre ' . $min . ' et ' . $max . ' %.');
+        }
+
+        return $centiemes;
     }
 
     private function centiemes(mixed $valeur, int $defaut, string $nom): int

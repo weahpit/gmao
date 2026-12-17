@@ -687,9 +687,16 @@
                         <a href="{{ path('enregistrement_embarquement') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'enregistrement_embarquement' ? 'active' }}">
                             <span class="nav-label">Nouvel embarquement</span>
                         </a>
-                        <a href="{{ path('logistique_cvs_formules') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'logistique_cvs_formules' ? 'active' }}">
-                            <span class="nav-label">CV et formules</span>
-                        </a>
+                        {% set cvRoute = app.request.attributes.get('_route')|default('') %}
+                        {% set cvActive = cvRoute in ['logistique_cv_deblocage', 'logistique_cv_execution', 'logistique_formules', 'logistique_cvs_formules'] %}
+                        <details class="nav-logistique-references" {% if cvActive %}open{% endif %}>
+                            <summary class="nav-subitem {{ cvActive ? 'active' }}">CV et Formules <span aria-hidden="true">▾</span></summary>
+                            <div class="nav-logistique-reference-links">
+                                <a class="nav-subitem {{ cvRoute == 'logistique_cv_deblocage' ? 'active' }}" href="{{ path('logistique_cv_deblocage') }}"><span class="nav-label">CV de déblocage</span></a>
+                                <a class="nav-subitem {{ cvRoute == 'logistique_cv_execution' ? 'active' }}" href="{{ path('logistique_cv_execution') }}"><span class="nav-label">CV d’exécution</span></a>
+                                <a class="nav-subitem {{ cvRoute == 'logistique_formules' ? 'active' }}" href="{{ path('logistique_formules') }}"><span class="nav-label">Formules</span></a>
+                            </div>
+                        </details>
                         <a href="{{ path('logistique_apurement_cv') }}" class="nav-subitem {{ app.request.attributes.get('_route') starts with 'logistique_apurement_cv' ? 'active' }}">
                             <span class="nav-label">Apurement des CV</span>
                         </a>
@@ -957,7 +964,7 @@
                    class="langue-btn {{ langue_active == 'en' ? 'actif' }}"
                    title="English" aria-current="{{ langue_active == 'en' ? 'true' : 'false' }}">EN</a>
             </div>
-            <div class="dropdown citrac-notifications"><button type="button" class="notification-bell" id="citrac-bell" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications" data-url="{{ path('citrac_alertes_liste') }}"><i data-lucide="bell"></i><span class="citrac-notif-count" id="citrac-notif-count" hidden>0</span></button><div class="dropdown-menu dropdown-menu-end citrac-notif-menu" aria-labelledby="citrac-bell"><h2 class="fs-6 p-2 m-0">Mes notifications</h2><p class="small p-2 m-0" id="citrac-notif-status" role="status">Chargement…</p><div id="citrac-notif-list"></div><small class="d-block p-2">50 notifications récentes · actualisées à l’ouverture</small></div></div>
+            <div class="dropdown citrac-notifications"><button type="button" class="notification-bell" id="citrac-bell" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications" data-url="{{ app.request.baseUrl ~ '/notifications/internes' }}"><i data-lucide="bell"></i><span class="citrac-notif-count" id="citrac-notif-count" hidden>0</span></button><div class="dropdown-menu dropdown-menu-end citrac-notif-menu" aria-labelledby="citrac-bell"><h2 class="fs-6 p-2 m-0">Mes notifications</h2><p class="small p-2 m-0" id="citrac-notif-status" role="status">Chargement…</p><div id="citrac-notif-list"></div><small class="d-block p-2">50 notifications récentes · actualisées à l’ouverture</small></div></div>
         </div>
     </header>
 

@@ -36,6 +36,9 @@ class CasierMagasin
     #[ORM\Column]
     private int $hauteur = 800;
 
+    #[ORM\Column]
+    private int $rayon = 8;
+
     #[ORM\ManyToOne(targetEntity: Lot::class)]
     #[ORM\JoinColumn(name: 'lot_id', nullable: true, onDelete: 'SET NULL')]
     private ?Lot $lot = null;
@@ -70,6 +73,8 @@ class CasierMagasin
     public function setLargeur(int $largeur): self { $this->largeur = $largeur; return $this; }
     public function getHauteur(): int { return $this->hauteur; }
     public function setHauteur(int $hauteur): self { $this->hauteur = $hauteur; return $this; }
+    public function getRayon(): int { return $this->rayon; }
+    public function setRayon(int $rayon): self { $this->rayon = $rayon; return $this; }
     public function getLot(): ?Lot { return $this->lot; }
     public function setLot(?Lot $lot): self { $this->lot = $lot; return $this; }
     public function getPlaceLe(): ?\DateTimeImmutable { return $this->placeLe; }

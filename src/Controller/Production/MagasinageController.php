@@ -23,7 +23,7 @@ use Symfony\Component\Uid\Uuid;
 #[Route('/production/magasinage')]
 final class MagasinageController extends AbstractController
 {
-    private const ROLES_LECTURE = ['ROLE_ADMIN', 'ROLE_DG', 'ROLE_PRODUCTION', 'ROLE_DL'];
+    private const ROLES_LECTURE = ['ROLE_ADMIN', 'ROLE_DG', 'ROLE_PRODUCTION', 'ROLE_DL', 'ROLE_PDR'];
     private const ROLES_ECRITURE = ['ROLE_ADMIN', 'ROLE_DG', 'ROLE_PRODUCTION'];
 
     public function __construct(
@@ -269,6 +269,33 @@ final class MagasinageController extends AbstractController
         return $this->redirectToRoute('production_magasinage_plan', ['id' => $id], 303);
     }
 
+    #[Route('/magasin/{id}/casiers/harmoniser', name: 'production_magasinage_casiers_harmoniser', methods: ['POST'])]
+    public function casiersHarmoniser(string $id, Request $r): Response
+    {
+        $this->acces(true);
+        if (!$this->disponible()) {
+            return $this->absent();
+        }
+        $magasin = $this->magasin($id);
+        try {
+            $this->csrf($r);
+            $plan = $this->magasinage->planExistant($magasin);
+            if ($plan === null) {
+                throw new \DomainException('Créez d’abord le plan du magasin.');
+            }
+            $nb = $this->magasinage->harmoniserCasiers($plan, $r->request->all(), $this->auteur());
+            if ($nb === 0) {
+                $this->addFlash('warning', 'Aucun casier à harmoniser sur ce plan.');
+            } else {
+                $this->addFlash('success', $nb . ' casier(s) harmonisé(s) : mêmes dimensions et même arrondi, positions conservées.');
+            }
+        } catch (\Throwable $e) {
+            return $this->echec($e, $r, 'production_magasinage_plan', ['id' => $id]);
+        }
+
+        return $this->redirectToRoute('production_magasinage_plan', ['id' => $id], 303);
+    }
+
     #[Route('/magasin/{id}/casier', name: 'production_magasinage_casier_nouveau', methods: ['POST'])]
     public function casierNouveau(string $id, Request $r): Response
     {
@@ -493,5 +520,162 @@ final class MagasinageController extends AbstractController
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
+    }
+
+    // -------------------------------------------------- affectation aux casiers
+
+    /**
+     * Écran d'affectation directe : les lots cochés sur la page Production sont
+     * présentés avec les casiers libres de leur propre magasin.
+     */
+    #[Route('/affectation', name: 'production_magasinage_affectation', methods: ['POST'])]
+    public function affectation(Request $r): Response
+    {
+        $this->acces();
+        if (!$this->aUnRole(['ROLE_ADMIN', 'ROLE_DG', 'ROLE_PRODUCTION'])) {
+            throw new AccessDeniedException('Affectation réservée aux profils Administration, Direction Générale et Production.');
+        }
+        if (!$this->disponible()) {
+            return $this->absent();
+        }
+        if (!$this->isCsrfTokenValid('lot_selection', (string) $r->request->get('_token'))) {
+            $this->addFlash('danger', 'Session expirée : rechargez la page puis recommencez.');
+
+            return $this->redirectToRoute('production_lot', $this->filtresLots($r));
+        }
+
+        $ids = $this->idsLots($r);
+        if ($ids === []) {
+            $this->addFlash('warning', 'Aucun lot sélectionné.');
+
+            return $this->redirectToRoute('production_lot', $this->filtresLots($r));
+        }
+
+        $lots = $this->em->getRepository(Lot::class)->findBy(['id' => array_map(static fn (string $id) => Uuid::fromString($id), $ids)]);
+        $casiersParMagasin = [];
+        foreach ($lots as $lot) {
+            $magasin = $lot->getCodeMagasin();
+            if ($magasin === null) {
+                continue;
+            }
+            $cle = (string) $magasin->getId();
+            if (!array_key_exists($cle, $casiersParMagasin)) {
+                $libres = [];
+                $plan = $this->magasinage->planExistant($magasin);
+                if ($plan !== null) {
+                    foreach ($this->magasinage->casiers($plan) as $casier) {
+                        if ($casier->getLot() === null) {
+                            $libres[] = $casier;
+                        }
+                    }
+                }
+                $casiersParMagasin[$cle] = $libres;
+            }
+        }
+
+        return $this->render('production/magasinage/affecter_casier.html.twig', [
+            'lots' => $lots,
+            'casiersParMagasin' => $casiersParMagasin,
+            'filtres' => $this->filtresLots($r),
+            'retour' => $r->request->get('retour', 'production_lot'),
+        ]);
+    }
+
+    #[Route('/affectation/enregistrer', name: 'production_magasinage_affectation_enregistrer', methods: ['POST'])]
+    public function affectationEnregistrer(Request $r): Response
+    {
+        $this->acces();
+        if (!$this->aUnRole(['ROLE_ADMIN', 'ROLE_DG', 'ROLE_PRODUCTION'])) {
+            throw new AccessDeniedException('Affectation réservée aux profils Administration, Direction Générale et Production.');
+        }
+        if (!$this->disponible()) {
+            return $this->absent();
+        }
+
+        try {
+            $this->csrf($r);
+        } catch (\DomainException $e) {
+            $this->addFlash('danger', $e->getMessage());
+
+            return $this->redirectToRoute('production_lot', $this->filtresLots($r));
+        }
+
+        $choix = (array) $r->request->all('casiers');
+        $places = 0;
+        $erreurs = [];
+        foreach ($choix as $lotId => $casierId) {
+            $lotId = (string) $lotId;
+            $casierId = (string) $casierId;
+            if ($casierId === '' || !Uuid::isValid($lotId) || !Uuid::isValid($casierId)) {
+                continue;
+            }
+            $lot = $this->em->find(Lot::class, Uuid::fromString($lotId));
+            $casier = $this->em->find(CasierMagasin::class, Uuid::fromString($casierId));
+            if (!$lot instanceof Lot || !$casier instanceof CasierMagasin) {
+                $erreurs[] = 'Un lot ou un casier n’existe plus : rechargez la page.';
+                continue;
+            }
+            $magasinLot = $lot->getCodeMagasin();
+            if ($magasinLot === null || !$magasinLot->getId()->equals($casier->getPlan()->getMagasin()->getId())) {
+                $erreurs[] = 'Le lot ' . $lot->getNumeroLot() . ' et le casier ' . $casier->getNom() . ' ne dépendent pas du même magasin.';
+                continue;
+            }
+            if ($casier->getLot() !== null) {
+                $erreurs[] = 'Le casier ' . $casier->getNom() . ' est déjà occupé par le lot ' . $casier->getLot()->getNumeroLot() . '.';
+                continue;
+            }
+            try {
+                $actuel = $this->em->getRepository(CasierMagasin::class)->findOneBy(['lot' => $lot]);
+                if ($actuel !== null) {
+                    $this->magasinage->retirerLot($actuel, $this->auteur(), false);
+                }
+                $this->magasinage->placerLot($casier, $lot, $this->auteur());
+                ++$places;
+            } catch (\Throwable $e) {
+                $erreurs[] = $e instanceof \DomainException ? $e->getMessage() : 'Le lot ' . $lot->getNumeroLot() . ' n’a pas pu être placé.';
+            }
+        }
+
+        if ($places > 0) {
+            $this->addFlash('success', $places . ' lot(s) placé(s) dans un casier.');
+        }
+        foreach (array_slice($erreurs, 0, 10) as $erreur) {
+            $this->addFlash('warning', $erreur);
+        }
+        if ($erreurs === [] && $places === 0) {
+            $this->addFlash('warning', 'Choisissez au moins un casier libre avant d’enregistrer.');
+        }
+
+        return $this->redirectToRoute('production_lot', $this->filtresLots($r));
+    }
+
+    /** @return list<string> */
+    private function idsLots(Request $r): array
+    {
+        $ids = [];
+        foreach ((array) $r->request->all('ids') as $id) {
+            if (is_string($id) && Uuid::isValid($id) && !in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        return array_slice($ids, 0, 200);
+    }
+
+    /** @return array<string,string> */
+    private function filtresLots(Request $r): array
+    {
+        $filtres = [];
+        foreach ([
+            'q', 'situation', 'page', 'affichage', 'proprietaire', 'produit', 'magasin',
+            'production_debut', 'production_fin', 'campagne', 'sous_campagne',
+        ] as $cle) {
+            $valeur = $r->request->get('filtre_' . $cle);
+            if ($valeur !== null && $valeur !== '') {
+                $filtres[$cle] = (string) $valeur;
+            }
+        }
+
+        return $filtres;
     }
 }

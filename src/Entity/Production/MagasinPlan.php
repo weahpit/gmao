@@ -42,6 +42,15 @@ class MagasinPlan
     #[ORM\Column]
     private int $hauteur = 1000;
 
+    #[ORM\Column(name: 'largeur_defaut')]
+    private int $largeurDefaut = 1000;
+
+    #[ORM\Column(name: 'hauteur_defaut')]
+    private int $hauteurDefaut = 800;
+
+    #[ORM\Column(name: 'rayon_defaut')]
+    private int $rayonDefaut = 8;
+
     #[ORM\Column(name: 'cree_le', type: 'datetime_immutable')]
     private \DateTimeImmutable $creeLe;
 
@@ -68,6 +77,12 @@ class MagasinPlan
     public function setLargeur(int $largeur): self { $this->largeur = $largeur; return $this; }
     public function getHauteur(): int { return $this->hauteur; }
     public function setHauteur(int $hauteur): self { $this->hauteur = $hauteur; return $this; }
+    public function getLargeurDefaut(): int { return $this->largeurDefaut; }
+    public function setLargeurDefaut(int $largeur): self { $this->largeurDefaut = $largeur; return $this; }
+    public function getHauteurDefaut(): int { return $this->hauteurDefaut; }
+    public function setHauteurDefaut(int $hauteur): self { $this->hauteurDefaut = $hauteur; return $this; }
+    public function getRayonDefaut(): int { return $this->rayonDefaut; }
+    public function setRayonDefaut(int $rayon): self { $this->rayonDefaut = $rayon; return $this; }
     public function getCreeLe(): \DateTimeImmutable { return $this->creeLe; }
     public function getMajLe(): \DateTimeImmutable { return $this->majLe; }
     public function toucher(): self { $this->majLe = new \DateTimeImmutable('now', new \DateTimeZone('UTC')); return $this; }

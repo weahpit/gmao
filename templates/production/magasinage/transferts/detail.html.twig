@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}Fiche {{ fiche.numero }}{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=123">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=127">{% endblock %}
 {% block breadcrumb %}
   <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
   <span class="breadcrumb-sep">/</span>
@@ -19,6 +19,11 @@
       <span class="mgz-eyebrow">Fiche de transfert · {{ fiche.typeLibelle }}</span>
       <h1>{{ fiche.numero }}</h1>
       <p>{{ fiche.magasinSource.libelle }} · {{ fiche.lignes|length }} lot(s) · <strong>{{ fiche.poidsTotal|number_format(3, ',', ' ') }} kg</strong> · créée le {{ fiche.creeLe|date('d/m/Y à H:i') }}.</p>
+      <p class="trf-destination">Destination :
+        {% if fiche.type == 'STOCKAGE' %}<strong>un magasin et un casier par lot</strong> · voir le tableau ci-dessous
+        {% elseif fiche.type == 'EMPOTAGE' and fiche.destinationDossier %}<strong>OT {{ fiche.destinationDossier.numeroOt }}</strong>{% if fiche.destinationDossier.client %} · {{ fiche.destinationDossier.client.libelle }}{% endif %}
+        {% else %}<span class="mgz-note">à choisir à l’exécution</span>{% endif %}
+      </p>
     </div>
     <div class="mgz-hero-actions">
       <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transferts') }}">← Fiches</a>
@@ -34,13 +39,16 @@
     <h2>Lots de la fiche</h2>
     <div class="mgz-table-scroll">
       <table class="mgz-table">
-        <thead><tr><th>Lot</th><th>Produit</th><th class="num">Poids demandé</th><th>Exécution</th></tr></thead>
+        <thead><tr><th>Lot</th><th>Produit</th><th class="num">Poids demandé</th>{% if fiche.type == 'STOCKAGE' %}<th>Magasin destination</th><th>Casier destination</th>{% endif %}<th>Exécution</th></tr></thead>
         <tbody>
         {% for ligne in fiche.lignes %}
+          {% set casierLigne = ligne.destinationCasier ?? fiche.destinationCasier %}
+          {% set magasinLigne = ligne.destinationMagasin ?? (casierLigne ? casierLigne.plan.magasin : null) %}
           <tr>
             <td><strong>{{ ligne.lotNumero }}</strong></td>
             <td>{{ ligne.produit ?: '—' }}</td>
             <td class="num">{{ ligne.poidsKg|number_format(3, ',', ' ') }} kg</td>
+            {% if fiche.type == 'STOCKAGE' %}<td>{{ magasinLigne ? magasinLigne.libelle : '—' }}</td><td>{{ casierLigne ? casierLigne.nom : '—' }}</td>{% endif %}
             <td>
               {% if ligne.executeLe %}
                 <span class="mgz-etat mgz-etat-plein">Transféré le {{ ligne.executeLe|date('d/m/Y H:i') }}</span>
@@ -48,6 +56,7 @@
                 {% if ligne.detail.casier is defined %}<div class="mgz-note">Casier {{ ligne.detail.casier }}</div>{% endif %}
                 {% if ligne.detail.ot is defined %}<div class="mgz-note">OT {{ ligne.detail.ot }}</div>{% endif %}
                 {% if ligne.detail.retire_de is defined %}<div class="mgz-note">Retiré du casier {{ ligne.detail.retire_de }}</div>{% endif %}
+                {% if ligne.detail.magasin_destination is defined %}<div class="mgz-note">Nouveau magasin : {{ ligne.detail.magasin_destination }}</div>{% endif %}
               {% else %}
                 <span class="mgz-note">En attente</span>
               {% endif %}
@@ -71,7 +80,7 @@
 
     {% if fiche.statut == 'EXECUTE' %}
       <p class="mgz-note">
-        {% if fiche.type == 'STOCKAGE' and fiche.destinationCasier %}Lot stocké dans le casier <strong>{{ fiche.destinationCasier.nom }}</strong>.{% endif %}
+        {% if fiche.type == 'STOCKAGE' %}Les lots ont été stockés dans les magasins et casiers indiqués dans le tableau.{% endif %}
         {% if fiche.type == 'EMPOTAGE' and fiche.destinationDossier %}Lots empotés sur l’OT <strong>{{ fiche.destinationDossier.numeroOt }}</strong>.{% endif %}
       </p>
     {% endif %}

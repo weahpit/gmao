@@ -2,6 +2,7 @@
 
 namespace App\Entity\Production;
 
+use App\Entity\Logistique\Magasin;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
@@ -23,6 +24,14 @@ class TransfertLotLigne
     #[ORM\ManyToOne(targetEntity: Lot::class)]
     #[ORM\JoinColumn(name: 'lot_id', nullable: false, onDelete: 'RESTRICT')]
     private Lot $lot;
+
+    #[ORM\ManyToOne(targetEntity: Magasin::class)]
+    #[ORM\JoinColumn(name: 'destination_magasin_id', nullable: true, onDelete: 'RESTRICT')]
+    private ?Magasin $destinationMagasin = null;
+
+    #[ORM\ManyToOne(targetEntity: CasierMagasin::class)]
+    #[ORM\JoinColumn(name: 'destination_casier_id', nullable: true, onDelete: 'RESTRICT')]
+    private ?CasierMagasin $destinationCasier = null;
 
     #[ORM\Column(name: 'lot_numero', length: 40)]
     private string $lotNumero = '';
@@ -49,6 +58,10 @@ class TransfertLotLigne
     public function setTransfert(TransfertLot $transfert): self { $this->transfert = $transfert; return $this; }
     public function getLot(): Lot { return $this->lot; }
     public function setLot(Lot $lot): self { $this->lot = $lot; return $this; }
+    public function getDestinationMagasin(): ?Magasin { return $this->destinationMagasin; }
+    public function setDestinationMagasin(?Magasin $magasin): self { $this->destinationMagasin = $magasin; return $this; }
+    public function getDestinationCasier(): ?CasierMagasin { return $this->destinationCasier; }
+    public function setDestinationCasier(?CasierMagasin $casier): self { $this->destinationCasier = $casier; return $this; }
     public function getLotNumero(): string { return $this->lotNumero; }
     public function setLotNumero(string $numero): self { $this->lotNumero = $numero; return $this; }
     public function getProduit(): ?string { return $this->produit; }

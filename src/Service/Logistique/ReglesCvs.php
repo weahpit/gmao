@@ -94,13 +94,16 @@ final class ReglesCvs
         });
     }
 
-    /** Renseigne le volume des contrats anciens, parfois NULL dans la source. */
-    public function modifierVolumeExecution(CvExecution $execution, mixed $volume): void
+    /** Corrige le volume, le numéro ou la période d'un contrat d'exécution. */
+    public function modifierVolumeExecution(CvExecution $execution, mixed $volume, ?string $periode = null, ?string $numero = null): void
     {
         if ($execution->getClotureLe() !== null || $execution->getCodeCvDeblocage()?->getClotureLe() !== null) throw new \InvalidArgumentException('CV clôturé : volume non modifiable. Réouvrez-le d’abord.');
         $kg = self::grammes($volume);
         if ($kg <= 0 || !$execution->getCodeCvDeblocage()) throw new \InvalidArgumentException('Volume positif et CV deblocage requis.');
-        $this->em->wrapInTransaction(function () use ($execution, $kg): void {
+        $numeroCv = $this->numero($numero ?? (string) $execution->getNumeroCvExecution(), 25);
+        $existant = $this->em->getRepository(CvExecution::class)->findOneBy(['numero_cv_execution' => $numeroCv]);
+        if ($existant && (string) $existant->getId() !== (string) $execution->getId()) throw new \InvalidArgumentException('Ce numéro de contrat d’exécution existe déjà.');
+        $this->em->wrapInTransaction(function () use ($execution, $kg, $periode, $numeroCv): void {
             $deb = $execution->getCodeCvDeblocage();
             $this->em->refresh($deb, LockMode::PESSIMISTIC_WRITE);
             $this->em->refresh($execution, LockMode::PESSIMISTIC_WRITE);
@@ -108,7 +111,51 @@ final class ReglesCvs
             if ($kg < self::grammes($bilan['consomme'])) throw new \InvalidArgumentException('Volume inferieur aux formules deja consommees.');
             $total = self::grammes($this->bilanDeblocage($deb)['octroye']) - self::grammes($execution->getPoids() ?? 0) + $kg;
             if ($total > self::grammes($deb->getPoids() ?? 0)) throw new \InvalidArgumentException('Le total des executions depasse le CV deblocage.');
-            $execution->setPoids($kg / 1000);
+            $execution->setPoids($kg / 1000)->setNumeroCvExecution($numeroCv);
+            if ($periode !== null) $execution->setPeriode($this->periode($periode));
+        });
+    }
+
+    /** Corrige le volume accordé d'un CV de déblocage sans passer sous les octrois déjà consentis. */
+    public function modifierDeblocage(CvDeblocage $cv, mixed $volume, ?string $periode = null, ?string $numero = null): void
+    {
+        if ($cv->getClotureLe() !== null) throw new \InvalidArgumentException('CV clôturé : volume non modifiable. Réouvrez-le d’abord.');
+        $kg = self::grammes($volume);
+        if ($kg <= 0) throw new \InvalidArgumentException('Le volume accordé doit être supérieur à zéro.');
+        $numeroCv = $this->numero($numero ?? (string) $cv->getNumeroCv(), 25);
+        $existant = $this->em->getRepository(CvDeblocage::class)->findOneBy(['numero_cv' => $numeroCv]);
+        if ($existant && (string) $existant->getId() !== (string) $cv->getId()) throw new \InvalidArgumentException('Ce numéro de CV de déblocage existe déjà.');
+        $this->em->wrapInTransaction(function () use ($cv, $kg, $periode, $numeroCv): void {
+            $this->em->refresh($cv, LockMode::PESSIMISTIC_WRITE);
+            $bilan = $this->bilanDeblocage($cv);
+            if ($kg < self::grammes($bilan['octroye'])) throw new \InvalidArgumentException('Le volume accordé ne peut pas être inférieur aux exécutions déjà octroyées (' . self::kilos(self::grammes($bilan['octroye'])) . ' kg).');
+            $cv->setPoids($kg / 1000)->setNumeroCv($numeroCv);
+            if ($periode !== null) $cv->setPeriode($this->periode($periode));
+        });
+    }
+
+    /** Corrige une formule et recalcule sa consommation en poids fève. */
+    public function modifierFormule(FormuleExport $formule, mixed $volume, ?string $numero = null): void
+    {
+        $execution = $formule->getExecution();
+        if (!$execution) throw new \InvalidArgumentException('Formule sans contrat d’exécution.');
+        if ($formule->getDossier()?->isCloture()) throw new \InvalidArgumentException('Dossier clôturé : rouvrez-le avant de corriger sa formule.');
+        if ($execution->getClotureLe() !== null || $execution->getCodeCvDeblocage()?->getClotureLe() !== null) throw new \InvalidArgumentException('CV clôturé : formule non modifiable.');
+        $kg = self::grammes($volume);
+        if ($kg <= 0) throw new \InvalidArgumentException('Le volume de la formule doit être supérieur à zéro.');
+        $numeroFormule = $this->numero($numero ?? (string) $formule->getNumero(), 60);
+        $existant = $this->em->getRepository(FormuleExport::class)->findOneBy(['numero' => $numeroFormule]);
+        if ($existant && (string) $existant->getId() !== (string) $formule->getId()) throw new \InvalidArgumentException('Ce numéro de formule existe déjà.');
+        $this->em->wrapInTransaction(function () use ($formule, $execution, $kg, $numeroFormule): void {
+            $this->em->refresh($execution, LockMode::PESSIMISTIC_WRITE);
+            $this->em->refresh($formule, LockMode::PESSIMISTIC_WRITE);
+            $produit = $formule->getDossier()?->getProduit();
+            $bilan = $this->bilanExecution($execution);
+            $ancien = PoidsFeve::grammes(self::grammes($formule->getUtilise()), $produit);
+            $nouveau = PoidsFeve::grammes($kg, $produit);
+            $disponible = self::grammes(max(0, $bilan['restant'])) + $ancien;
+            if ($nouveau > $disponible) throw new \InvalidArgumentException('La formule dépasse le reste du contrat d’exécution (' . self::kilos($disponible) . ' kg fève disponibles).');
+            $formule->setNumero($numeroFormule)->setVolume(self::kilos($kg))->setUtilise(self::kilos($kg));
         });
     }
 

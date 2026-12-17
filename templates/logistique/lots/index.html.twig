@@ -200,6 +200,12 @@
             <small>La sélection concerne les lots cochés sur cette page. Les dates doivent appartenir à la campagne cible ; les lots liés à un dossier d’embarquement sont protégés. Les quantités et les liens camion ne changent pas.</small>
         </div>
 
+        {% if peutModifier %}
+            <button type="submit" name="action" value="affecter" formaction="{{ path('production_magasinage_affectation') }}" class="dc-btn dc-btn-ghost">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v13H3z"/><path d="M8 7V4h8v3"/><path d="M12 11v5"/><path d="m9 14 3 3 3-3"/></svg>
+                Affecter à un casier
+            </button>
+        {% endif %}
         <button type="submit" name="action" value="nc" class="dc-btn dc-btn-ghost">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
             Déclarer non conforme

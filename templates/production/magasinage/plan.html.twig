@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block title %}Magasinage · {{ magasin.libelle }}{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=122">{% endblock %}
-{% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/magasinage-v122.js') }}?v=122" defer></script>{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=124">{% endblock %}
+{% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/magasinage-v122.js') }}?v=124" defer></script>{% endblock %}
 {% block breadcrumb %}
   <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
   <span class="breadcrumb-sep">/</span>
@@ -55,7 +55,7 @@
             {% for casier in casiers %}
               {% set urlDetail = casier.lot ? path('production_magasinage_lot_apercu',{id:casier.lot.id}) : '' %}
               <div class="mgz-casier {{ casier.lot ? 'is-plein' : 'is-vide' }} {{ selection and selection.id == casier.id ? 'is-selection' }}"
-                   style="left:{{ casier.x / 100 }}%;top:{{ casier.y / 100 }}%;width:{{ casier.largeur / 100 }}%;height:{{ casier.hauteur / 100 }}%"
+                   style="left:{{ casier.x / 100 }}%;top:{{ casier.y / 100 }}%;width:{{ casier.largeur / 100 }}%;height:{{ casier.hauteur / 100 }}%;border-radius:{{ casier.rayon }}%"
                    data-mgz-casier
                    data-casier-id="{{ casier.id }}"
                    data-casier-nom="{{ casier.nom }}"
@@ -101,6 +101,7 @@
                 <label>Position Y (%)<input name="y" type="number" min="0" max="100" step="0.01" value="{{ selection.y / 100 }}" required></label>
                 <label>Largeur (%)<input name="largeur" type="number" min="3" max="100" step="0.01" value="{{ selection.largeur / 100 }}" required></label>
                 <label>Hauteur (%)<input name="hauteur" type="number" min="3" max="100" step="0.01" value="{{ selection.hauteur / 100 }}" required></label>
+                <label>Arrondi des coins (%)<input name="rayon" type="number" min="0" max="50" step="1" value="{{ selection.rayon }}" required></label>
               </div>
               <label>Lot présent dans ce casier
                 <select name="lot_id">
@@ -143,7 +144,12 @@
           <form method="post" action="{{ path('production_magasinage_casier_nouveau',{id:magasin.id}) }}" class="mgz-form">
             <input type="hidden" name="_token" value="{{ csrf_token('magasinage') }}">
             <label>Nom du casier<input name="nom" maxlength="40" placeholder="A1, A2, P10…" required></label>
-            <p class="mgz-note">Le casier est ajouté libre, à une place disponible du plan ; vous pourrez ensuite le déplacer et l’étirer.</p>
+            <div class="mgz-form-grid">
+              <label>Largeur (%)<input name="largeur" type="number" min="3" max="100" step="0.5" placeholder="{{ plan.largeurDefaut / 100 }}"></label>
+              <label>Hauteur (%)<input name="hauteur" type="number" min="3" max="100" step="0.5" placeholder="{{ plan.hauteurDefaut / 100 }}"></label>
+              <label>Arrondi (%)<input name="rayon" type="number" min="0" max="50" step="1" placeholder="{{ plan.rayonDefaut }}"></label>
+            </div>
+            <p class="mgz-note">Le casier est ajouté libre, à une place disponible du plan. Sans valeur, il reprend les dimensions par défaut du plan ({{ plan.largeurDefaut / 100 }} % × {{ plan.hauteurDefaut / 100 }} %, arrondi {{ plan.rayonDefaut }} %).</p>
             <button class="mgz-btn">Ajouter au plan</button>
           </form>
         </section>
@@ -163,7 +169,27 @@
               <label>Hauteur du plan<input name="hauteur" type="number" min="400" max="6000" step="10" value="{{ plan.hauteur }}" required></label>
             </div>
             <p class="mgz-note">La largeur et la hauteur définissent les proportions du plan à l’écran, pas une distance réelle.</p>
+            <div class="mgz-form-grid">
+              <label>Largeur par défaut (%)<input name="largeur_defaut" type="number" min="3" max="100" step="0.5" value="{{ plan.largeurDefaut / 100 }}"></label>
+              <label>Hauteur par défaut (%)<input name="hauteur_defaut" type="number" min="3" max="100" step="0.5" value="{{ plan.hauteurDefaut / 100 }}"></label>
+              <label>Arrondi par défaut (%)<input name="rayon_defaut" type="number" min="0" max="50" step="1" value="{{ plan.rayonDefaut }}"></label>
+            </div>
+            <p class="mgz-note">Ces valeurs s’appliquent aux nouveaux casiers créés sans dimensions. L’arrondi arrondit les coins des casiers sur le plan.</p>
             <button class="mgz-btn">Enregistrer les réglages</button>
+          </form>
+        </details>
+
+        <details class="mgz-card mgz-details">
+          <summary>Harmoniser tous les casiers</summary>
+          <form method="post" action="{{ path('production_magasinage_casiers_harmoniser',{id:magasin.id}) }}" class="mgz-form" data-mgz-confirm="Appliquer ces dimensions et cet arrondi à tous les casiers du plan ? Leurs positions seront conservées.">
+            <input type="hidden" name="_token" value="{{ csrf_token('magasinage') }}">
+            <div class="mgz-form-grid">
+              <label>Largeur (%)<input name="largeur" type="number" min="3" max="100" step="0.5" value="{{ plan.largeurDefaut / 100 }}" required></label>
+              <label>Hauteur (%)<input name="hauteur" type="number" min="3" max="100" step="0.5" value="{{ plan.hauteurDefaut / 100 }}" required></label>
+              <label>Arrondi des coins (%)<input name="rayon" type="number" min="0" max="50" step="1" value="{{ plan.rayonDefaut }}" required></label>
+            </div>
+            <p class="mgz-note">Tous les casiers prennent la même largeur, la même hauteur et le même arrondi. Leur position est conservée ; un casier qui dépasserait le bord du plan est décalé du minimum nécessaire.</p>
+            <button class="mgz-btn">Harmoniser les casiers</button>
           </form>
         </details>
       </aside>

@@ -21,7 +21,7 @@ use Symfony\Component\Uid\Uuid;
 #[IsGranted('ROLE_USER')]
 final class OperationsLogistiquesController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em, private ReglesCvs $cvs, private DocumentsExport $documents, private StockageDocumentsExport $stockage, private EnregistrerEmbarquement $enregistrement, private \App\Service\Logistique\PhotosEmpotage $photos, private \Psr\Log\LoggerInterface $logger, private \App\Service\Organisation\ChoixCampagne $campagnes, private \App\Service\Logistique\SuiviDocumentaireGroupe $suiviGroupe, private \App\Service\Logistique\IndicateursDossier $indicateurs, private \App\Service\Logistique\ClotureCvsV120 $clotures) {}
+    public function __construct(private EntityManagerInterface $em, private ReglesCvs $cvs, private DocumentsExport $documents, private StockageDocumentsExport $stockage, private EnregistrerEmbarquement $enregistrement, private \App\Service\Logistique\PhotosEmpotage $photos, private \Psr\Log\LoggerInterface $logger, private \App\Service\Organisation\ChoixCampagne $campagnes, private \App\Service\Logistique\SuiviDocumentaireGroupe $suiviGroupe, private \App\Service\Logistique\IndicateursDossier $indicateurs, private \App\Service\Logistique\ClotureCvsV120 $clotures, private \App\Service\Production\TransfertLotOption $transfertsOption) {}
 
     private function autoriser(): void
     {
@@ -42,56 +42,123 @@ final class OperationsLogistiquesController extends AbstractController
         return $entite;
     }
 
-    #[Route('/logistique/cvs-formules', name: 'logistique_cvs_formules', methods: ['GET','POST'])]
-    public function cvsFormules(Request $request): Response
+    #[Route('/logistique/cv-deblocage', name: 'logistique_cv_deblocage', methods: ['GET','POST'])]
+    public function cvDeblocage(Request $request): Response
+    {
+        return $this->cvsPage($request, 'deblocage');
+    }
+
+    #[Route('/logistique/cv-execution', name: 'logistique_cv_execution', methods: ['GET','POST'])]
+    public function cvExecution(Request $request): Response
+    {
+        return $this->cvsPage($request, 'execution');
+    }
+
+    #[Route('/logistique/formules', name: 'logistique_formules', methods: ['GET','POST'])]
+    public function formules(Request $request): Response
+    {
+        return $this->cvsPage($request, 'formules');
+    }
+
+    /** Ancienne adresse conservée pour les liens et favoris existants. */
+    #[Route('/logistique/cvs-formules', name: 'logistique_cvs_formules', methods: ['GET'])]
+    public function cvsFormules(): Response
+    {
+        return $this->redirectToRoute('logistique_cv_deblocage', [], 303);
+    }
+
+    private function cvsPage(Request $request, string $page): Response
     {
         $this->autoriser();
+        $routes = ['deblocage' => 'logistique_cv_deblocage', 'execution' => 'logistique_cv_execution', 'formules' => 'logistique_formules'];
+        if (!isset($routes[$page])) throw $this->createNotFoundException('Page CV introuvable.');
+        $retour = $routes[$page];
+
         if ($request->isMethod('POST')) {
             $this->jeton($request);
-            $action=(string)$request->request->get('action');
-            if(in_array($action,['supprimer_deblocage','supprimer_execution','supprimer_formule'],true)&&!$this->isGranted('ROLE_ADMIN')&&!$this->isGranted('ROLE_DG'))throw $this->createAccessDeniedException('Suppression réservée aux profils administrateur et DG.');
+            $action = (string) $request->request->get('action');
+            if (in_array($action, ['supprimer_deblocage', 'supprimer_execution', 'supprimer_formule'], true) && !$this->isGranted('ROLE_ADMIN') && !$this->isGranted('ROLE_DG')) {
+                throw $this->createAccessDeniedException('Suppression réservée aux profils administrateur et DG.');
+            }
             $nouveauFichier = null;
             try {
-                $action = (string) $request->request->get('action');
-                if(in_array($action,['supprimer_deblocage','supprimer_execution','supprimer_formule'],true)){
-                    if($request->request->get('confirmer')!=='oui')throw new \InvalidArgumentException('Confirmez explicitement la suppression avant de continuer.');
-                    $identifiant=(string)$request->request->get('id');
-                    $this->logger->warning('Suppression CV ou formule demandée',['action'=>$action,'id'=>$identifiant,'utilisateur'=>$this->getUser()?->getUserIdentifier()]);
-                    if($action==='supprimer_deblocage')$this->cvs->supprimerDeblocage($this->trouver(CvDeblocage::class,$request->request->get('id')));
-                    elseif($action==='supprimer_execution')$this->cvs->supprimerExecution($this->trouver(CvExecution::class,$request->request->get('id')));
-                    else {
-                        $ancien=$this->cvs->supprimerFormule($this->trouver(FormuleExport::class,$request->request->get('id')));
-                        if($ancien){
-                            try{$this->stockage->supprimer($ancien);if($this->stockage->chemin($ancien)!==null)throw new \RuntimeException('Fichier encore présent après nettoyage.');}catch(\Throwable $nettoyage){$this->logger->warning('Formule supprimée, nettoyage de fichier à effectuer',['fichier'=>$ancien,'exception'=>$nettoyage]);$this->addFlash('warning','Formule supprimée. Son ancien fichier n’a pas pu être nettoyé ; vérifiez le journal serveur.');}
+                if (in_array($action, ['supprimer_deblocage', 'supprimer_execution', 'supprimer_formule'], true)) {
+                    if ($request->request->get('confirmer') !== 'oui') throw new \InvalidArgumentException('Confirmez explicitement la suppression avant de continuer.');
+                    $identifiant = (string) $request->request->get('id');
+                    $this->logger->warning('Suppression CV ou formule demandée', ['action' => $action, 'id' => $identifiant, 'utilisateur' => $this->getUser()?->getUserIdentifier()]);
+                    if ($action === 'supprimer_deblocage') {
+                        $this->cvs->supprimerDeblocage($this->trouver(CvDeblocage::class, $request->request->get('id')));
+                        $retour = 'logistique_cv_deblocage';
+                    } elseif ($action === 'supprimer_execution') {
+                        $this->cvs->supprimerExecution($this->trouver(CvExecution::class, $request->request->get('id')));
+                        $retour = 'logistique_cv_execution';
+                    } else {
+                        $ancien = $this->cvs->supprimerFormule($this->trouver(FormuleExport::class, $request->request->get('id')));
+                        if ($ancien) {
+                            try {
+                                $this->stockage->supprimer($ancien);
+                                if ($this->stockage->chemin($ancien) !== null) throw new \RuntimeException('Fichier encore présent après nettoyage.');
+                            } catch (\Throwable $nettoyage) {
+                                $this->logger->warning('Formule supprimée, nettoyage de fichier à effectuer', ['fichier' => $ancien, 'exception' => $nettoyage]);
+                                $this->addFlash('warning', 'Formule supprimée. Son ancien fichier n’a pas pu être nettoyé ; vérifiez le journal serveur.');
+                            }
                         }
+                        $retour = 'logistique_formules';
                     }
-                    if($request->isXmlHttpRequest())return $this->json(['message'=>'Suppression effectuée. Les soldes des CV sont recalculés.']);
-                    $this->addFlash('success','Suppression effectuée. Les soldes des CV sont recalculés.');
-                    return $this->redirectToRoute('logistique_cvs_formules');
-                }elseif (in_array($action,['cloturer_deblocage','cloturer_execution','rouvrir_deblocage','rouvrir_execution'],true)) {
-                    if($request->request->get('confirmer')!=='oui')throw new \InvalidArgumentException('Confirmez explicitement l’opération avant de continuer.');
-                    $motif=ClotureCvsV120::motif($request->request->get('motif'));
-                    $admin=$this->isGranted('ROLE_ADMIN')||$this->isGranted('ROLE_DG');
-                    if(str_starts_with($action,'rouvrir_')&&!$admin)throw $this->createAccessDeniedException('Réouverture réservée aux profils administrateur et DG.');
-                    $utilisateur=(string)($this->getUser()?->getUserIdentifier()??'Utilisateur');
-                    if($action==='cloturer_deblocage'){$this->clotures->cloturerDeblocage($this->trouver(CvDeblocage::class,$request->request->get('id')),$utilisateur,$motif);$this->logger->notice('CV de déblocage clôturé',['id'=>$request->request->get('id'),'utilisateur'=>$utilisateur]);}
-                    elseif($action==='cloturer_execution'){$this->clotures->cloturerExecution($this->trouver(CvExecution::class,$request->request->get('id')),$utilisateur,$motif);$this->logger->notice('CV d’exécution clôturé',['id'=>$request->request->get('id'),'utilisateur'=>$utilisateur]);}
-                    elseif($action==='rouvrir_deblocage'){$this->clotures->rouvrirDeblocage($this->trouver(CvDeblocage::class,$request->request->get('id')));$this->logger->warning('CV de déblocage réouvert',['id'=>$request->request->get('id'),'utilisateur'=>$utilisateur]);}
-                    else{$this->clotures->rouvrirExecution($this->trouver(CvExecution::class,$request->request->get('id')));$this->logger->warning('CV d’exécution réouvert',['id'=>$request->request->get('id'),'utilisateur'=>$utilisateur]);}
-                    if($request->isXmlHttpRequest())return $this->json(['message'=>'Opération effectuée. Les listes de travail sont actualisées.']);
-                    $this->addFlash('success','Opération effectuée : le CV quitte les listes de travail et reste dans l’historique.');
-                    return $this->redirectToRoute('logistique_cvs_formules');
-                }elseif ($action === 'deblocage') {
+                    if ($request->isXmlHttpRequest()) return $this->json(['message' => 'Suppression effectuée. Les soldes des CV sont recalculés.']);
+                    $this->addFlash('success', 'Suppression effectuée. Les soldes des CV sont recalculés.');
+                    return $this->redirectToRoute($retour, [], 303);
+                }
+
+                if (in_array($action, ['cloturer_deblocage', 'cloturer_execution', 'rouvrir_deblocage', 'rouvrir_execution'], true)) {
+                    if ($request->request->get('confirmer') !== 'oui') throw new \InvalidArgumentException('Confirmez explicitement l’opération avant de continuer.');
+                    $motif = ClotureCvsV120::motif($request->request->get('motif'));
+                    $admin = $this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_DG');
+                    if (str_starts_with($action, 'rouvrir_') && !$admin) throw $this->createAccessDeniedException('Réouverture réservée aux profils administrateur et DG.');
+                    $utilisateur = (string) ($this->getUser()?->getUserIdentifier() ?? 'Utilisateur');
+                    if ($action === 'cloturer_deblocage') {
+                        $this->clotures->cloturerDeblocage($this->trouver(CvDeblocage::class, $request->request->get('id')), $utilisateur, $motif);
+                        $this->logger->notice('CV de déblocage clôturé', ['id' => $request->request->get('id'), 'utilisateur' => $utilisateur]);
+                        $retour = 'logistique_cv_deblocage';
+                    } elseif ($action === 'cloturer_execution') {
+                        $this->clotures->cloturerExecution($this->trouver(CvExecution::class, $request->request->get('id')), $utilisateur, $motif);
+                        $this->logger->notice('CV d’exécution clôturé', ['id' => $request->request->get('id'), 'utilisateur' => $utilisateur]);
+                        $retour = 'logistique_cv_execution';
+                    } elseif ($action === 'rouvrir_deblocage') {
+                        $this->clotures->rouvrirDeblocage($this->trouver(CvDeblocage::class, $request->request->get('id')));
+                        $this->logger->warning('CV de déblocage réouvert', ['id' => $request->request->get('id'), 'utilisateur' => $utilisateur]);
+                        $retour = 'logistique_cv_deblocage';
+                    } else {
+                        $this->clotures->rouvrirExecution($this->trouver(CvExecution::class, $request->request->get('id')));
+                        $this->logger->warning('CV d’exécution réouvert', ['id' => $request->request->get('id'), 'utilisateur' => $utilisateur]);
+                        $retour = 'logistique_cv_execution';
+                    }
+                    if ($request->isXmlHttpRequest()) return $this->json(['message' => 'Opération effectuée. Les listes de travail sont actualisées.']);
+                    $this->addFlash('success', 'Opération effectuée : le CV quitte les listes de travail et reste dans l’historique.');
+                    return $this->redirectToRoute($retour, [], 303);
+                }
+
+                if ($action === 'deblocage') {
                     $this->cvs->creerDeblocage((string) $request->request->get('numero'), $request->request->get('volume'), $this->trouver(Proprietaire::class, $request->request->get('proprietaire')), (string) $request->request->get('periode'));
+                    $retour = 'logistique_cv_deblocage';
                 } elseif ($action === 'execution') {
                     $this->cvs->creerExecution($this->trouver(CvDeblocage::class, $request->request->get('deblocage')), (string) $request->request->get('numero'), $request->request->get('volume'), (string) $request->request->get('periode'));
-                } elseif ($action === 'volume_execution') {
-                    $this->cvs->modifierVolumeExecution($this->trouver(CvExecution::class, $request->request->get('execution')), $request->request->get('volume'));
+                    $retour = 'logistique_cv_execution';
+                } elseif ($action === 'corriger_deblocage') {
+                    $this->cvs->modifierDeblocage($this->trouver(CvDeblocage::class, $request->request->get('id')), $request->request->get('volume'), (string) $request->request->get('periode'), (string) $request->request->get('numero'));
+                    $retour = 'logistique_cv_deblocage';
+                } elseif ($action === 'corriger_execution') {
+                    $this->cvs->modifierVolumeExecution($this->trouver(CvExecution::class, $request->request->get('id')), $request->request->get('volume'), (string) $request->request->get('periode'), (string) $request->request->get('numero'));
+                    $retour = 'logistique_cv_execution';
+                } elseif ($action === 'corriger_formule') {
+                    $this->cvs->modifierFormule($this->trouver(FormuleExport::class, $request->request->get('id')), $request->request->get('volume'), (string) $request->request->get('numero'));
+                    $retour = 'logistique_formules';
                 } elseif ($action === 'formule') {
                     $fichier = $request->files->get('fichier');
                     if ($fichier instanceof UploadedFile && $fichier->getError() !== UPLOAD_ERR_NO_FILE) $nouveauFichier = $this->stockage->enregistrer($fichier);
                     $this->cvs->creerFormule($this->trouver(CvExecution::class, $request->request->get('execution')), (string) $request->request->get('numero'), $nouveauFichier);
                     $nouveauFichier = null;
+                    $retour = 'logistique_formules';
                 } elseif ($action === 'fichier_formule') {
                     $fichier = $request->files->get('fichier');
                     if (!$fichier instanceof UploadedFile || $fichier->getError() === UPLOAD_ERR_NO_FILE) throw new \InvalidArgumentException('Selectionnez le fichier de la formule.');
@@ -103,37 +170,52 @@ final class OperationsLogistiquesController extends AbstractController
                     $this->em->flush();
                     $nouveauFichier = null;
                     if ($ancien) $this->stockage->supprimer($ancien);
-                } else { throw new \InvalidArgumentException('Action inconnue.'); }
-                if ($request->isXmlHttpRequest()) return $this->json(['message'=>'Enregistrement effectué. Les soldes sont recalculés.']);
-                $this->addFlash('success', 'Enregistrement effectue. Les soldes sont recalcules.');
+                    $retour = 'logistique_formules';
+                } else {
+                    throw new \InvalidArgumentException('Action inconnue.');
+                }
+
+                if ($request->isXmlHttpRequest()) return $this->json(['message' => 'Enregistrement effectué. Les soldes sont recalculés.']);
+                $this->addFlash('success', 'Enregistrement effectué. Les soldes et consommations sont recalculés.');
             } catch (\Throwable $e) {
                 if ($nouveauFichier) $this->stockage->supprimer($nouveauFichier['fichier']);
                 $reference = bin2hex(random_bytes(6));
                 $validation = $e instanceof \InvalidArgumentException;
                 $message = $validation && trim($e->getMessage()) !== ''
                     ? $e->getMessage()
-                    : 'Erreur technique pendant l’enregistrement. Reference : '.$reference.'. Consultez le journal serveur pour cette reference ; votre saisie est conservee.';
-                $this->logger->error('Echec enregistrement embarquement {reference}', ['reference'=>$reference,'exception'=>$e]);
-                if ($request->isXmlHttpRequest()) return $this->json(['message'=>$message,'code'=>$validation ? 'VALIDATION_DOSSIER' : 'ERREUR_TECHNIQUE','reference'=>$reference], $validation ? 422 : 500);
+                    : 'Erreur technique pendant l’enregistrement. Reference : ' . $reference . '. Consultez le journal serveur pour cette reference ; votre saisie est conservee.';
+                $this->logger->error('Echec enregistrement CV ou formule {reference}', ['reference' => $reference, 'exception' => $e]);
+                if ($request->isXmlHttpRequest()) return $this->json(['message' => $message, 'code' => $validation ? 'VALIDATION_CV' : 'ERREUR_TECHNIQUE', 'reference' => $reference], $validation ? 422 : 500);
                 $this->addFlash('danger', $message);
             }
-            return $this->redirectToRoute('logistique_cvs_formules');
+            return $this->redirectToRoute($retour, [], 303);
         }
-        $cvsFermes=$this->isGranted('ROLE_ADMIN')||$this->isGranted('ROLE_DG');
-        $montrerFermes=$cvsFermes&&$request->query->getBoolean('fermes');
+
+        $cvsFermes = $this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_DG');
+        $montrerFermes = $cvsFermes && $request->query->getBoolean('fermes');
         $deblocages = $this->clotures->deblocagesVisibles($montrerFermes);
         $executions = $this->clotures->executionsVisibles($montrerFermes);
-        $bilansDeb = []; $bilansExe = [];
+        $bilansDeb = [];
+        $bilansExe = [];
         foreach ($deblocages as $d) $bilansDeb[(string) $d->getId()] = $this->cvs->bilanDeblocage($d);
         foreach ($executions as $e) $bilansExe[(string) $e->getId()] = $this->cvs->bilanExecution($e);
-        $masquesDeb=count($this->em->getRepository(CvDeblocage::class)->findAll())-count($deblocages);
-        $masquesExe=count($this->em->getRepository(CvExecution::class)->findAll())-count($executions);
-        return $this->render('logistique/gestion/cvs_formules.html.twig', [
-            'deblocages'=>$deblocages, 'executions'=>$executions, 'bilansDeb'=>$bilansDeb, 'bilansExe'=>$bilansExe,
-            'cvsFermes'=>$cvsFermes,'montrerFermes'=>$montrerFermes,'masquesDeb'=>$masquesDeb,'masquesExe'=>$masquesExe,'deblocagesTous'=>$this->clotures->deblocagesVisibles(true),
-            'formules'=>$this->em->getRepository(FormuleExport::class)->findBy([], ['numero'=>'ASC']),
-            'proprietaires'=>$this->em->getRepository(Proprietaire::class)->findBy([], ['denomination'=>'ASC']),
-            'peut_supprimer'=>$this->isGranted('ROLE_ADMIN')||$this->isGranted('ROLE_DG'),
+        $masquesDeb = count($this->em->getRepository(CvDeblocage::class)->findAll()) - count($deblocages);
+        $masquesExe = count($this->em->getRepository(CvExecution::class)->findAll()) - count($executions);
+
+        return $this->render('logistique/gestion/' . $page . '.html.twig', [
+            'page' => $page,
+            'deblocages' => $deblocages,
+            'executions' => $executions,
+            'bilansDeb' => $bilansDeb,
+            'bilansExe' => $bilansExe,
+            'cvsFermes' => $cvsFermes,
+            'montrerFermes' => $montrerFermes,
+            'masquesDeb' => $masquesDeb,
+            'masquesExe' => $masquesExe,
+            'deblocagesTous' => $this->clotures->deblocagesVisibles(true),
+            'formules' => $this->em->getRepository(FormuleExport::class)->findBy([], ['numero' => 'ASC']),
+            'proprietaires' => $this->em->getRepository(Proprietaire::class)->findBy([], ['denomination' => 'ASC']),
+            'peut_supprimer' => $this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_DG'),
         ]);
     }
 
@@ -250,8 +332,15 @@ final class OperationsLogistiquesController extends AbstractController
         }
         $idsReserves=[]; foreach ($suivi?->getConteneurs() ?? [] as $ct) foreach ($ct['lots'] ?? [] as $l) $idsReserves[]=$l['id'];
         $qbLots=$this->em->getRepository(Lot::class)->createQueryBuilder('l')->leftJoin('l.code_produit','p')->addSelect('p');
-        $qbLots->where('COALESCE(l.poids_net_dispo,l.pn_th,0) > 0');
-        if ($idsReserves) $qbLots->orWhere('l.id IN (:ids)')->setParameter('ids',array_map(static fn($id)=>Uuid::fromString($id),array_unique($idsReserves)));
+        $restrictionOt = $dossier !== null && $this->transfertsOption->restrictionOtActive();
+        if ($restrictionOt) {
+            $idsVisibles = array_values(array_unique(array_merge($idsReserves, $this->transfertsOption->idsLotsFichesValidees($dossier))));
+            if ($idsVisibles) $qbLots->where('l.id IN (:idsVisibles)')->setParameter('idsVisibles',array_map(static fn($id)=>Uuid::fromString($id),$idsVisibles));
+            else $qbLots->where('1 = 0');
+        } else {
+            $qbLots->where('COALESCE(l.poids_net_dispo,l.pn_th,0) > 0');
+            if ($idsReserves) $qbLots->orWhere('l.id IN (:ids)')->setParameter('ids',array_map(static fn($id)=>Uuid::fromString($id),array_unique($idsReserves)));
+        }
         $lots=$qbLots->orderBy('l.numero_lot','ASC')->getQuery()->getResult(); $lotsDonnees=[];
         foreach ($lots as $lot) {
             $unitaire = CalculEmballages::poidsUnitaire($lot);
@@ -274,6 +363,7 @@ final class OperationsLogistiquesController extends AbstractController
             'transitaires'=>$this->em->getRepository(Transitaire::class)->findBy([],['libelle'=>'ASC']),
             'compagnies'=>$this->em->getRepository(CompagnieNavigation::class)->findBy([],['libelle'=>'ASC']),
             'formules'=>$disponibles,'statuts'=>DocumentsExport::STATUTS,
+            'restrictionOtActif'=>$restrictionOt,
         ]);
     }
 

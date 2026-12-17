@@ -42,7 +42,7 @@
     <span class="mgz-canvas-label">{{ magasin.libelle }} · limites du magasin</span>
     {% for casier in casiers %}
       <div class="mgz-casier {{ casier.lot ? 'is-plein' : 'is-vide' }}"
-           style="left:{{ casier.x / 100 }}%;top:{{ casier.y / 100 }}%;width:{{ casier.largeur / 100 }}%;height:{{ casier.hauteur / 100 }}%">
+           style="left:{{ casier.x / 100 }}%;top:{{ casier.y / 100 }}%;width:{{ casier.largeur / 100 }}%;height:{{ casier.hauteur / 100 }}%;border-radius:{{ casier.rayon }}%">
         <span class="mgz-casier-nom">{{ casier.nom }}</span>
         {% if casier.lot %}
           <span class="mgz-casier-lot">Lot {{ casier.lot.numeroLot }}</span>
