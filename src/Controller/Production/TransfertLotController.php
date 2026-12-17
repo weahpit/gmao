@@ -1,0 +1,332 @@
+<?php
+
+namespace App\Controller\Production;
+
+use App\Entity\Logistique\Dossier;
+use App\Entity\Logistique\Magasin;
+use App\Entity\Production\CasierMagasin;
+use App\Entity\Production\TransfertLot;
+use App\Service\Production\TransfertLotService;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Fiches de transfert de lots : préparation par le magasinier, validation
+ * Direction Logistique / DG, puis stockage en casier ou empotage sur un OT.
+ */
+#[Route('/production/magasinage/transferts')]
+final class TransfertLotController extends AbstractController
+{
+    private const ROLES_LECTURE = ['ROLE_ADMIN', 'ROLE_DG', 'ROLE_DL', 'ROLE_PDR', 'ROLE_PRODUCTION'];
+    private const ROLES_PREPARATION = ['ROLE_ADMIN', 'ROLE_DG', 'ROLE_PDR'];
+    private const ROLES_VALIDATION = ['ROLE_ADMIN', 'ROLE_DG', 'ROLE_DL'];
+    private const ROLES_EXECUTION = ['ROLE_ADMIN', 'ROLE_DG', 'ROLE_PDR'];
+
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly TransfertLotService $transferts,
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    private function aUnRole(array $roles): bool
+    {
+        foreach ($roles as $role) {
+            if ($this->isGranted($role)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function acces(array $roles): void
+    {
+        if (!$this->aUnRole($roles)) {
+            throw new AccessDeniedException('Accès réservé aux profils habilités pour les fiches de transfert.');
+        }
+    }
+
+    private function auteur(): string
+    {
+        return (string) ($this->getUser()?->getUserIdentifier() ?? 'inconnu');
+    }
+
+    private function disponible(): bool
+    {
+        return $this->em->getConnection()->fetchOne('SELECT to_regclass(?)::text', ['production.transfert_lot']) !== null;
+    }
+
+    private function absent(): Response
+    {
+        return $this->render('production/magasinage/installation.html.twig', [], new Response('', 503));
+    }
+
+    private function csrf(Request $r): void
+    {
+        if (!$this->isCsrfTokenValid('transfert_lot', (string) $r->request->get('_token'))) {
+            throw new \DomainException('Formulaire expiré : rechargez la page avant de valider.');
+        }
+    }
+
+    private function magasin(string $id): Magasin
+    {
+        if (!Uuid::isValid($id)) {
+            throw $this->createNotFoundException('Magasin introuvable.');
+        }
+        $magasin = $this->em->find(Magasin::class, Uuid::fromString($id));
+        if (!$magasin instanceof Magasin) {
+            throw $this->createNotFoundException('Magasin introuvable.');
+        }
+
+        return $magasin;
+    }
+
+    private function fiche(string $id): TransfertLot
+    {
+        if (!Uuid::isValid($id)) {
+            throw $this->createNotFoundException('Fiche de transfert introuvable.');
+        }
+        $fiche = $this->em->find(TransfertLot::class, Uuid::fromString($id));
+        if (!$fiche instanceof TransfertLot) {
+            throw $this->createNotFoundException('Fiche de transfert introuvable.');
+        }
+
+        return $fiche;
+    }
+
+    /** @param array<string,mixed> $parametres */
+    private function echec(\Throwable $e, string $route, array $parametres = []): Response
+    {
+        if ($e instanceof AccessDeniedException) {
+            throw $e;
+        }
+        $reference = bin2hex(random_bytes(4));
+        if (!$e instanceof \DomainException) {
+            $this->logger->error('Fiche de transfert ' . $reference, ['exception' => $e]);
+        }
+        $this->addFlash('danger', $e instanceof \DomainException
+            ? $e->getMessage()
+            : 'Action non enregistrée. Réessayez ; si le problème persiste, référence technique ' . $reference . '.');
+
+        return $this->redirectToRoute($route, $parametres, 303);
+    }
+
+    #[Route('', name: 'production_magasinage_transferts', methods: ['GET'])]
+    public function index(Request $r): Response
+    {
+        $this->acces(self::ROLES_LECTURE);
+        if (!$this->disponible()) {
+            return $this->absent();
+        }
+
+        $statut = strtoupper(trim((string) $r->query->get('statut', '')));
+        $qb = $this->em->getRepository(TransfertLot::class)->createQueryBuilder('t')
+            ->leftJoin('t.magasinSource', 'm')->addSelect('m')
+            ->orderBy('t.creeLe', 'DESC')
+            ->setMaxResults(300);
+        if ($statut !== '' && array_key_exists($statut, TransfertLot::STATUTS)) {
+            $qb->where('t.statut = :statut')->setParameter('statut', $statut);
+        }
+
+        return $this->render('production/magasinage/transferts/index.html.twig', [
+            'fiches' => $qb->getQuery()->getResult(),
+            'statut' => $statut,
+            'statuts' => TransfertLot::STATUTS,
+            'comptes' => $this->transferts->compteParStatut(),
+            'peutPreparer' => $this->aUnRole(self::ROLES_PREPARATION),
+            'peutValider' => $this->aUnRole(self::ROLES_VALIDATION),
+            'peutExecuter' => $this->aUnRole(self::ROLES_EXECUTION),
+        ]);
+    }
+
+    #[Route('/nouvelle', name: 'production_magasinage_transfert_nouvelle', methods: ['GET'])]
+    public function nouvelle(Request $r): Response
+    {
+        $this->acces(self::ROLES_PREPARATION);
+        if (!$this->disponible()) {
+            return $this->absent();
+        }
+
+        $magasins = $this->em->getRepository(Magasin::class)->findBy([], ['libelle' => 'ASC']);
+        $magasin = null;
+        $idMagasin = (string) $r->query->get('magasin', '');
+        if ($idMagasin !== '') {
+            $magasin = $this->magasin($idMagasin);
+        } elseif ($magasins !== []) {
+            $magasin = $magasins[0];
+        }
+
+        $type = strtoupper(trim((string) $r->query->get('type', TransfertLot::STOCKAGE)));
+        if (!array_key_exists($type, TransfertLot::TYPES)) {
+            $type = TransfertLot::STOCKAGE;
+        }
+
+        return $this->render('production/magasinage/transferts/nouvelle.html.twig', [
+            'magasins' => $magasins,
+            'magasin' => $magasin,
+            'lots' => $magasin !== null ? $this->transferts->lotsDisponibles($magasin) : [],
+            'types' => TransfertLot::TYPES,
+            'type' => $type,
+        ]);
+    }
+
+    #[Route('/nouvelle', name: 'production_magasinage_transfert_creer', methods: ['POST'])]
+    public function creer(Request $r): Response
+    {
+        $this->acces(self::ROLES_PREPARATION);
+        if (!$this->disponible()) {
+            return $this->absent();
+        }
+
+        try {
+            $this->csrf($r);
+            $magasin = $this->magasin((string) $r->request->get('magasin', ''));
+            $lots = (array) $r->request->all('lots');
+            $poids = (array) $r->request->all('poids');
+            $lignes = [];
+            foreach ($lots as $lotId) {
+                if (!is_string($lotId)) {
+                    continue;
+                }
+                $lignes[] = ['lot_id' => $lotId, 'poids' => $poids[$lotId] ?? ''];
+            }
+            $fiche = $this->transferts->creer(
+                $magasin,
+                (string) $r->request->get('type', ''),
+                $lignes,
+                $r->request->get('commentaire'),
+                $this->auteur()
+            );
+            $this->addFlash('success', 'Fiche ' . $fiche->getNumero() . ' créée en brouillon. Soumettez-la pour validation.');
+
+            return $this->redirectToRoute('production_magasinage_transfert_detail', ['id' => $fiche->getId()], 303);
+        } catch (\Throwable $e) {
+            $this->addFlash('danger', $e instanceof \DomainException ? $e->getMessage() : 'La fiche n’a pas été créée. Réessayez.');
+
+            return $this->redirectToRoute('production_magasinage_transfert_nouvelle', ['magasin' => (string) $r->request->get('magasin', '')], 303);
+        }
+    }
+
+    #[Route('/{id}', name: 'production_magasinage_transfert_detail', methods: ['GET'])]
+    public function detail(string $id): Response
+    {
+        $this->acces(self::ROLES_LECTURE);
+        if (!$this->disponible()) {
+            return $this->absent();
+        }
+        $fiche = $this->fiche($id);
+
+        return $this->render('production/magasinage/transferts/detail.html.twig', [
+            'fiche' => $fiche,
+            'peutPreparer' => $this->aUnRole(self::ROLES_PREPARATION),
+            'peutValider' => $this->aUnRole(self::ROLES_VALIDATION),
+            'peutExecuter' => $this->aUnRole(self::ROLES_EXECUTION),
+            'casiersLibres' => $fiche->estValide() && $fiche->getType() === TransfertLot::STOCKAGE
+                ? $this->transferts->casiersLibres($fiche->getMagasinSource()) : [],
+        ]);
+    }
+
+    #[Route('/{id}/soumettre', name: 'production_magasinage_transfert_soumettre', methods: ['POST'])]
+    public function soumettre(string $id, Request $r): Response
+    {
+        $this->acces(self::ROLES_PREPARATION);
+        $fiche = $this->fiche($id);
+        try {
+            $this->csrf($r);
+            $this->transferts->soumettre($fiche, $this->auteur());
+            $this->addFlash('success', 'Fiche ' . $fiche->getNumero() . ' soumise : elle attend la validation de la Direction Logistique ou du DG.');
+        } catch (\Throwable $e) {
+            return $this->echec($e, 'production_magasinage_transfert_detail', ['id' => $id]);
+        }
+
+        return $this->redirectToRoute('production_magasinage_transfert_detail', ['id' => $id], 303);
+    }
+
+    #[Route('/{id}/valider', name: 'production_magasinage_transfert_valider', methods: ['POST'])]
+    public function valider(string $id, Request $r): Response
+    {
+        $this->acces(self::ROLES_VALIDATION);
+        $fiche = $this->fiche($id);
+        try {
+            $this->csrf($r);
+            $valide = (string) $r->request->get('decision', 'valider') !== 'refuser';
+            $this->transferts->valider($fiche, $valide, $r->request->get('commentaire'), $this->auteur());
+            $this->addFlash('success', $valide
+                ? 'Fiche ' . $fiche->getNumero() . ' validée : le magasinier peut maintenant l’exécuter.'
+                : 'Fiche ' . $fiche->getNumero() . ' refusée : le magasinier peut la reprendre.');
+        } catch (\Throwable $e) {
+            return $this->echec($e, 'production_magasinage_transfert_detail', ['id' => $id]);
+        }
+
+        return $this->redirectToRoute('production_magasinage_transfert_detail', ['id' => $id], 303);
+    }
+
+    #[Route('/{id}/reprendre', name: 'production_magasinage_transfert_reprendre', methods: ['POST'])]
+    public function reprendre(string $id, Request $r): Response
+    {
+        $this->acces(self::ROLES_PREPARATION);
+        $fiche = $this->fiche($id);
+        try {
+            $this->csrf($r);
+            $this->transferts->reprendre($fiche, $this->auteur());
+            $this->addFlash('success', 'Fiche reprise en brouillon.');
+        } catch (\Throwable $e) {
+            return $this->echec($e, 'production_magasinage_transfert_detail', ['id' => $id]);
+        }
+
+        return $this->redirectToRoute('production_magasinage_transfert_detail', ['id' => $id], 303);
+    }
+
+    #[Route('/{id}/executer', name: 'production_magasinage_transfert_executer', methods: ['GET', 'POST'])]
+    public function executer(string $id, Request $r): Response
+    {
+        $this->acces(self::ROLES_EXECUTION);
+        if (!$this->disponible()) {
+            return $this->absent();
+        }
+        $fiche = $this->fiche($id);
+        if (!$fiche->estValide()) {
+            $this->addFlash('warning', 'Cette fiche doit être validée avant exécution.');
+
+            return $this->redirectToRoute('production_magasinage_transfert_detail', ['id' => $id], 303);
+        }
+
+        if ($r->isMethod('POST')) {
+            try {
+                $this->csrf($r);
+                $casier = null;
+                $dossier = null;
+                if ($fiche->getType() === TransfertLot::STOCKAGE) {
+                    $idCasier = (string) $r->request->get('casier', '');
+                    if ($idCasier !== '') {
+                        $casier = Uuid::isValid($idCasier) ? $this->em->find(CasierMagasin::class, Uuid::fromString($idCasier)) : null;
+                    }
+                } else {
+                    $idDossier = (string) $r->request->get('dossier', '');
+                    if ($idDossier !== '') {
+                        $dossier = Uuid::isValid($idDossier) ? $this->em->find(Dossier::class, Uuid::fromString($idDossier)) : null;
+                    }
+                }
+                $this->transferts->executer($fiche, $casier, $dossier, $this->auteur());
+                $this->addFlash('success', 'Fiche ' . $fiche->getNumero() . ' exécutée : les lots ont été transférés.');
+
+                return $this->redirectToRoute('production_magasinage_transfert_detail', ['id' => $id], 303);
+            } catch (\Throwable $e) {
+                return $this->echec($e, 'production_magasinage_transfert_executer', ['id' => $id]);
+            }
+        }
+
+        return $this->render('production/magasinage/transferts/executer.html.twig', [
+            'fiche' => $fiche,
+            'casiersLibres' => $fiche->getType() === TransfertLot::STOCKAGE ? $this->transferts->casiersLibres($fiche->getMagasinSource()) : [],
+            'dossiers' => $fiche->getType() === TransfertLot::EMPOTAGE ? $this->transferts->dossiersOuverts() : [],
+        ]);
+    }
+}

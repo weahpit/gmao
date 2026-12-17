@@ -1,0 +1,163 @@
+{% extends 'base.html.twig' %}
+{% block title %}Nouvelle fiche de transfert{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=123">{% endblock %}
+{% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/magasinage-transfert-v123.js') }}?v=123" defer></script>{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage') }}">Magasinage</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage_transferts') }}">Fiches de transfert</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Nouvelle fiche</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Magasinage</span>
+      <h1>Nouvelle fiche de transfert</h1>
+      <p>Cochez les lots disponibles, indiquez le poids à transférer, puis enregistrez la fiche en brouillon. Elle devra être validée avant tout déplacement.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transferts') }}">← Fiches</a>
+    </div>
+  </header>
+
+  <form method="get" action="{{ path('production_magasinage_transfert_nouvelle') }}" class="mgz-card mgz-form-inline">
+    <label>Magasin source
+      <select name="magasin" data-trf-filtre>
+        {% for m in magasins %}<option value="{{ m.id }}" {{ magasin and magasin.id == m.id ? 'selected' }}>{{ m.libelle }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="mgz-btn mgz-btn-ghost" type="submit">Afficher les lots</button>
+  </form>
+
+  {% if magasin is null %}
+    <div class="mgz-card"><p class="mgz-note">Aucun magasin n’est disponible.</p></div>
+  {% else %}
+    <form method="post" action="{{ path('production_magasinage_transfert_creer') }}" class="mgz-card" id="trf-nouvelle">
+      <input type="hidden" name="_token" value="{{ csrf_token('transfert_lot') }}">
+      <input type="hidden" name="magasin" value="{{ magasin.id }}">
+      <div class="mgz-form-grid">
+        <label>Type de fiche
+          <select name="type" id="trf-type">
+            {% for code, libelle in types %}<option value="{{ code }}" {{ type == code ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Magasin source<input value="{{ magasin.libelle }}" readonly></label>
+      </div>
+      <p class="mgz-note" id="trf-aide-type">Stockage : un seul lot par fiche, car un casier ne contient qu’un lot. Empotage : plusieurs lots possibles sur le même ordre de transport.</p>
+
+      <div class="mgz-table-scroll">
+        <table class="mgz-table">
+          <thead><tr><th class="trf-check"><input type="checkbox" id="trf-tout" aria-label="Tout sélectionner"></th><th>Lot</th><th>Produit</th><th>Propriétaire</th><th>Qualité</th><th class="num">Poids disponible</th><th class="num">Poids à transférer (kg)</th></tr></thead>
+          <tbody>
+          {% for lot in lots %}
+            <tr>
+              <td><input type="checkbox" name="lots[]" value="{{ lot.id }}" class="trf-lot" data-poids="{{ lot.poidsNetDispo }}" aria-label="Sélectionner le lot {{ lot.numeroLot }}"></td>
+              <td><strong>{{ lot.numeroLot }}</strong></td>
+              <td>{{ lot.codeProduit ? lot.codeProduit.libelle : '—' }}</td>
+              <td>{{ lot.codeProprio ? lot.codeProprio.libelle : '—' }}</td>
+              <td>{{ lot.qualite ?: '—' }}</td>
+              <td class="num">{{ lot.poidsNetDispo|default(0)|number_format(3, ',', ' ') }} kg</td>
+              <td class="num"><input class="dc-input trf-poids" id="poids-{{ lot.id }}" type="number" name="poids[{{ lot.id }}]" min="0.001" step="0.001" value="{{ lot.poidsNetDispo }}"></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7">Aucun lot disponible dans ce magasin. Les lots déjà placés dans un casier ou engagés dans une fiche en cours ne sont pas proposés.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <label>Commentaire (facultatif)<textarea name="commentaire" maxlength="1000" rows="3" placeholder="Motif, instructions de stockage, remarque pour la validation…"></textarea></label>
+      <div class="trf-actions">
+        <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transferts') }}">Annuler</a>
+        <button class="mgz-btn" type="submit" {{ lots is empty ? 'disabled' }}>Créer la fiche en brouillon</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage') }}">Magasinage</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage_transferts') }}">Fiches de transfert</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Nouvelle fiche</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Magasinage</span>
+      <h1>Nouvelle fiche de transfert</h1>
+      <p>Cochez les lots disponibles, indiquez le poids à transférer, puis enregistrez la fiche en brouillon. Elle devra être validée avant tout déplacement.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transferts') }}">← Fiches</a>
+    </div>
+  </header>
+
+  <form method="get" action="{{ path('production_magasinage_transfert_nouvelle') }}" class="mgz-card mgz-form-inline">
+    <label>Magasin source
+      <select name="magasin" data-trf-filtre>
+        {% for m in magasins %}<option value="{{ m.id }}" {{ magasin and magasin.id == m.id ? 'selected' }}>{{ m.libelle }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="mgz-btn mgz-btn-ghost" type="submit">Afficher les lots</button>
+  </form>
+
+  {% if magasin is null %}
+    <div class="mgz-card"><p class="mgz-note">Aucun magasin n’est disponible.</p></div>
+  {% else %}
+    <form method="post" action="{{ path('production_magasinage_transfert_creer') }}" class="mgz-card" id="trf-nouvelle">
+      <input type="hidden" name="_token" value="{{ csrf_token('transfert_lot') }}">
+      <input type="hidden" name="magasin" value="{{ magasin.id }}">
+      <div class="mgz-form-grid">
+        <label>Type de fiche
+          <select name="type" id="trf-type">
+            {% for code, libelle in types %}<option value="{{ code }}" {{ type == code ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Magasin source<input value="{{ magasin.libelle }}" readonly></label>
+      </div>
+      <p class="mgz-note" id="trf-aide-type">Stockage : un seul lot par fiche, car un casier ne contient qu’un lot. Empotage : plusieurs lots possibles sur le même ordre de transport.</p>
+
+      <div class="mgz-table-scroll">
+        <table class="mgz-table">
+          <thead><tr><th class="trf-check"><input type="checkbox" id="trf-tout" aria-label="Tout sélectionner"></th><th>Lot</th><th>Produit</th><th>Propriétaire</th><th>Qualité</th><th class="num">Poids disponible</th><th class="num">Poids à transférer (kg)</th></tr></thead>
+          <tbody>
+          {% for lot in lots %}
+            <tr>
+              <td><input type="checkbox" name="lots[]" value="{{ lot.id }}" class="trf-lot" data-poids="{{ lot.poidsNetDispo }}" aria-label="Sélectionner le lot {{ lot.numeroLot }}"></td>
+              <td><strong>{{ lot.numeroLot }}</strong></td>
+              <td>{{ lot.codeProduit ? lot.codeProduit.libelle : '—' }}</td>
+              <td>{{ lot.codeProprio ? lot.codeProprio.libelle : '—' }}</td>
+              <td>{{ lot.qualite ?: '—' }}</td>
+              <td class="num">{{ lot.poidsNetDispo|default(0)|number_format(3, ',', ' ') }} kg</td>
+              <td class="num"><input class="dc-input trf-poids" id="poids-{{ lot.id }}" type="number" name="poids[{{ lot.id }}]" min="0.001" step="0.001" value="{{ lot.poidsNetDispo }}"></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7">Aucun lot disponible dans ce magasin. Les lots déjà placés dans un casier ou engagés dans une fiche en cours ne sont pas proposés.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <label>Commentaire (facultatif)<textarea name="commentaire" maxlength="1000" rows="3" placeholder="Motif, instructions de stockage, remarque pour la validation…"></textarea></label>
+      <div class="trf-actions">
+        <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transferts') }}">Annuler</a>
+        <button class="mgz-btn" type="submit" {{ lots is empty ? 'disabled' }}>Créer la fiche en brouillon</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+{% block title %}Fiches de transfert de lots{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=123">{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage') }}">Magasinage</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Fiches de transfert</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Magasinage</span>
+      <h1>Fiches de transfert</h1>
+      <p>Préparez le stockage en casier ou l’empotage sur un ordre de transport, puis faites valider la fiche par la Direction Logistique ou le DG avant de déplacer les lots.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage') }}">← Magasins</a>
+      {% if peutPreparer %}<a class="mgz-btn" href="{{ path('production_magasinage_transfert_nouvelle') }}">+ Nouvelle fiche</a>{% endif %}
+    </div>
+  </header>
+
+  <div class="trf-compteurs">
+    {% for code, libelle in statuts %}
+      <a class="trf-compteur {{ statut == code ? 'is-actif' }}" href="{{ path('production_magasinage_transferts', statut ? {'statut': code} : {}) }}">
+        <span>{{ libelle }}</span><strong>{{ comptes[code]|default(0) }}</strong>
+      </a>
+    {% endfor %}
+  </div>
+
+  <section class="mgz-card">
+    <div class="mgz-card-headline">
+      <h2>Dernières fiches</h2>
+      {% if statut %}<a class="mgz-note" href="{{ path('production_magasinage_transferts') }}">Effacer le filtre</a>{% endif %}
+    </div>
+    <div class="mgz-table-scroll">
+      <table class="mgz-table">
+        <thead><tr><th>Numéro</th><th>Type</th><th>Magasin</th><th>Statut</th><th class="num">Lots</th><th class="num">Poids</th><th>Créée le</th><th></th></tr></thead>
+        <tbody>
+        {% for fiche in fiches %}
+          <tr>
+            <td><strong>{{ fiche.numero }}</strong></td>
+            <td>{{ fiche.typeLibelle }}</td>
+            <td>{{ fiche.magasinSource.libelle }}</td>
+            <td><span class="trf-badge trf-badge--{{ fiche.statut|lower }}">{{ fiche.statutLibelle }}</span></td>
+            <td class="num">{{ fiche.lignes|length }}</td>
+            <td class="num">{{ fiche.poidsTotal|number_format(3, ',', ' ') }} kg</td>
+            <td>{{ fiche.creeLe|date('d/m/Y H:i') }}</td>
+            <td><a class="mgz-btn mgz-btn-ghost mgz-btn-sm" href="{{ path('production_magasinage_transfert_detail', {id: fiche.id}) }}">Ouvrir</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8">Aucune fiche pour ce filtre. {% if peutPreparer %}Créez une nouvelle fiche pour commencer.{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

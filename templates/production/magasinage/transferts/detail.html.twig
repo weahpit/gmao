@@ -1,0 +1,109 @@
+{% extends 'base.html.twig' %}
+{% block title %}Fiche {{ fiche.numero }}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=123">{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage') }}">Magasinage</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage_transferts') }}">Fiches de transfert</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">{{ fiche.numero }}</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Fiche de transfert · {{ fiche.typeLibelle }}</span>
+      <h1>{{ fiche.numero }}</h1>
+      <p>{{ fiche.magasinSource.libelle }} · {{ fiche.lignes|length }} lot(s) · <strong>{{ fiche.poidsTotal|number_format(3, ',', ' ') }} kg</strong> · créée le {{ fiche.creeLe|date('d/m/Y à H:i') }}.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transferts') }}">← Fiches</a>
+      <span class="trf-badge trf-badge--{{ fiche.statut|lower }}">{{ fiche.statutLibelle }}</span>
+    </div>
+  </header>
+
+  {% if fiche.statut == 'REFUSE' and fiche.commentaireValidation %}
+    <div class="trf-alerte trf-alerte--refus"><strong>Motif du refus :</strong> {{ fiche.commentaireValidation }}</div>
+  {% endif %}
+
+  <section class="mgz-card">
+    <h2>Lots de la fiche</h2>
+    <div class="mgz-table-scroll">
+      <table class="mgz-table">
+        <thead><tr><th>Lot</th><th>Produit</th><th class="num">Poids demandé</th><th>Exécution</th></tr></thead>
+        <tbody>
+        {% for ligne in fiche.lignes %}
+          <tr>
+            <td><strong>{{ ligne.lotNumero }}</strong></td>
+            <td>{{ ligne.produit ?: '—' }}</td>
+            <td class="num">{{ ligne.poidsKg|number_format(3, ',', ' ') }} kg</td>
+            <td>
+              {% if ligne.executeLe %}
+                <span class="mgz-etat mgz-etat-plein">Transféré le {{ ligne.executeLe|date('d/m/Y H:i') }}</span>
+                {% if ligne.detail.scission is defined %}<div class="mgz-note">Nouveau lot : {{ ligne.detail.scission }} · reste {{ ligne.detail.reste|default(0)|number_format(3, ',', ' ') }} kg</div>{% endif %}
+                {% if ligne.detail.casier is defined %}<div class="mgz-note">Casier {{ ligne.detail.casier }}</div>{% endif %}
+                {% if ligne.detail.ot is defined %}<div class="mgz-note">OT {{ ligne.detail.ot }}</div>{% endif %}
+                {% if ligne.detail.retire_de is defined %}<div class="mgz-note">Retiré du casier {{ ligne.detail.retire_de }}</div>{% endif %}
+              {% else %}
+                <span class="mgz-note">En attente</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if fiche.commentaire %}<p class="trf-commentaire"><strong>Commentaire :</strong> {{ fiche.commentaire }}</p>{% endif %}
+  </section>
+
+  <section class="mgz-card trf-suivi">
+    <h2>Suivi de la fiche</h2>
+    <div class="trf-etapes">
+      <div class="trf-etape is-fait"><span>1</span><div><strong>Préparation</strong><small>{{ fiche.creePar }} · {{ fiche.creeLe|date('d/m/Y H:i') }}</small></div></div>
+      <div class="trf-etape {{ fiche.soumisLe ? 'is-fait' : '' }}"><span>2</span><div><strong>Soumission</strong><small>{{ fiche.soumisLe ? fiche.soumisPar ~ ' · ' ~ fiche.soumisLe|date('d/m/Y H:i') : 'En attente' }}</small></div></div>
+      <div class="trf-etape {{ fiche.valideLe ? (fiche.statut == 'REFUSE' ? 'is-refus' : 'is-fait') : '' }}"><span>3</span><div><strong>Validation Direction</strong><small>{{ fiche.valideLe ? fiche.validePar ~ ' · ' ~ fiche.valideLe|date('d/m/Y H:i') : 'En attente' }}</small></div></div>
+      <div class="trf-etape {{ fiche.executeLe ? 'is-fait' : '' }}"><span>4</span><div><strong>Exécution</strong><small>{{ fiche.executeLe ? fiche.executePar ~ ' · ' ~ fiche.executeLe|date('d/m/Y H:i') : 'En attente' }}</small></div></div>
+    </div>
+
+    {% if fiche.statut == 'EXECUTE' %}
+      <p class="mgz-note">
+        {% if fiche.type == 'STOCKAGE' and fiche.destinationCasier %}Lot stocké dans le casier <strong>{{ fiche.destinationCasier.nom }}</strong>.{% endif %}
+        {% if fiche.type == 'EMPOTAGE' and fiche.destinationDossier %}Lots empotés sur l’OT <strong>{{ fiche.destinationDossier.numeroOt }}</strong>.{% endif %}
+      </p>
+    {% endif %}
+
+    <div class="trf-actions">
+      {% if fiche.statut == 'BROUILLON' and peutPreparer %}
+        <form method="post" action="{{ path('production_magasinage_transfert_soumettre', {id: fiche.id}) }}">
+          <input type="hidden" name="_token" value="{{ csrf_token('transfert_lot') }}">
+          <button class="mgz-btn" type="submit">Soumettre pour validation</button>
+        </form>
+      {% endif %}
+      {% if fiche.estEnAttente() and peutValider %}
+        <form method="post" action="{{ path('production_magasinage_transfert_valider', {id: fiche.id}) }}" class="trf-validation">
+          <input type="hidden" name="_token" value="{{ csrf_token('transfert_lot') }}">
+          <label>Commentaire de validation (obligatoire en cas de refus)<textarea name="commentaire" rows="3" maxlength="1000"></textarea></label>
+          <div class="trf-actions">
+            <button class="mgz-btn mgz-btn-danger" type="submit" name="decision" value="refuser">Refuser</button>
+            <button class="mgz-btn" type="submit" name="decision" value="valider">Valider la fiche</button>
+          </div>
+        </form>
+      {% endif %}
+      {% if fiche.statut == 'REFUSE' and peutPreparer %}
+        <form method="post" action="{{ path('production_magasinage_transfert_reprendre', {id: fiche.id}) }}">
+          <input type="hidden" name="_token" value="{{ csrf_token('transfert_lot') }}">
+          <button class="mgz-btn mgz-btn-ghost" type="submit">Reprendre en brouillon</button>
+        </form>
+      {% endif %}
+      {% if fiche.estValide() and peutExecuter %}
+        <a class="mgz-btn" href="{{ path('production_magasinage_transfert_executer', {id: fiche.id}) }}">Exécuter la fiche</a>
+      {% endif %}
+    </div>
+    {% if fiche.estValide() and not peutExecuter %}<p class="mgz-note">La fiche est validée : le magasinier doit maintenant l’exécuter.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

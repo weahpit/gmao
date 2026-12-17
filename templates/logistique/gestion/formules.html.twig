@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+{% block title %}Formules{% endblock %}
+{% block body %}
+{% set titre = 'Formules' %}
+{% set intro = 'Créez une formule, rattachez son fichier, puis corrigez son numéro ou son volume. La consommation en poids fève et le solde du CV d’exécution sont recalculés automatiquement.' %}
+{% include 'logistique/gestion/_cvs_header.html.twig' %}
+
+<section class="cvx-card cvx-card-create">
+  <header class="cvx-card-head">
+    <div><span class="cvx-step">Nouveau</span><h2>Ajouter une formule</h2></div>
+    <span class="cvx-count">{{ formules|length }} formule(s)</span>
+  </header>
+  <p class="cvx-note">Aucun volume à saisir à la création : il sera calculé depuis les poids nets des conteneurs du dossier. Le fichier peut être chargé maintenant ou plus tard.</p>
+  <form method="post" enctype="multipart/form-data" class="cvx-form-grid">
+    <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
+    <input type="hidden" name="action" value="formule">
+    <label class="cvx-field"><span>CV d’exécution</span><select name="execution" required><option value="">Sélectionnez</option>{% for e in executions %}{% if not e.clotureLe and (not e.codeCvDeblocage or not e.codeCvDeblocage.clotureLe) and bilansExe[e.id ~ ''].restant > 0 %}<option value="{{ e.id }}">{{ e.numeroCvExecution }} — {{ e.codeCvDeblocage ? e.codeCvDeblocage.numeroCv : '?' }} — {{ bilansExe[e.id ~ ''].restant|number_format(3, ',', ' ') }} kg restants</option>{% endif %}{% endfor %}</select></label>
+    <label class="cvx-field"><span>N° formule</span><input name="numero" maxlength="60" required placeholder="Ex. F-2026-001"></label>
+    <label class="cvx-field cvx-field-file"><span>Fichier de la formule</span><input type="file" name="fichier" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"><small>20 Mo maximum.</small></label>
+    <div class="cvx-form-actions"><button class="cvx-btn cvx-btn-primary" type="submit">Enregistrer la formule</button></div>
+  </form>
+</section>
+
+<section class="cvx-card">
+  <header class="cvx-card-head">
+    <div><span class="cvx-step">Suivi</span><h2>Formules et affectations</h2></div>
+    <span class="cvx-hint">La correction d’un volume met à jour la consommation et les soldes.</span>
+  </header>
+  <div class="cvx-table-scroll">
+    <table class="exp-table cvx-table">
+      <thead><tr><th>Formule</th><th>CV d’exécution</th><th class="num">Volume (kg)</th><th class="num">Consommé (kg)</th><th>Dossier</th><th>Fichier</th><th>Correction</th>{% if peut_supprimer %}<th>Suppression</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for f in formules %}
+        <tr>
+          <td><strong>{{ f.numero ?: '—' }}</strong></td>
+          <td>{{ f.execution ? f.execution.numeroCvExecution : '—' }}</td>
+          <td class="num cvx-strong">{{ f.volume|number_format(3, ',', ' ') }}</td>
+          <td class="num">{{ f.utilise|number_format(3, ',', ' ') }}</td>
+          <td>{% if f.dossier %}<a class="cvx-link" href="{{ path('logistique_dossier_gestion', {id: f.dossier.id}) }}">{{ f.dossier.numeroOt }}</a>{% else %}<span class="cvx-badge cvx-badge-dispo">Disponible</span>{% endif %}</td>
+          <td>
+            {% if f.fichier %}<a class="cvx-link" href="{{ path('logistique_fichier_formule', {id: f.id}) }}">{{ f.nomOriginal ?: 'Télécharger' }}</a>{% else %}<span class="cvx-muted">Aucun fichier</span>{% endif %}
+            <form method="post" enctype="multipart/form-data" class="cvx-file-form"><input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}"><input type="hidden" name="action" value="fichier_formule"><input type="hidden" name="formule" value="{{ f.id }}"><input type="file" name="fichier" aria-label="Charger le fichier de {{ f.numero }}" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" required><button class="cvx-btn cvx-btn-small" type="submit">{{ f.fichier ? 'Remplacer' : 'Charger' }}</button></form>
+          </td>
+          <td>
+            {% if not f.execution or f.execution.clotureLe or (f.execution.codeCvDeblocage and f.execution.codeCvDeblocage.clotureLe) or (f.dossier and f.dossier.isCloture) %}
+              <span class="cvx-muted">CV ou dossier clôturé</span>
+            {% else %}
+              <form method="post" class="cvx-inline-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
+                <input type="hidden" name="action" value="corriger_formule">
+                <input type="hidden" name="id" value="{{ f.id }}">
+                <input aria-label="Numéro de la formule {{ f.numero }}" name="numero" maxlength="60" value="{{ f.numero }}" required>
+                <input aria-label="Volume de la formule {{ f.numero }}" type="number" name="volume" min="0.001" step="0.001" value="{{ f.volume|number_format(3, '.', '') }}" required>
+                <button class="cvx-btn cvx-btn-small" type="submit">Corriger et recalculer</button>
+              </form>
+            {% endif %}
+          </td>
+          {% if peut_supprimer %}
+            <td><form method="post" class="cvx-inline-form cvx-inline-form-stack"><input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}"><input type="hidden" name="action" value="supprimer_formule"><input type="hidden" name="id" value="{{ f.id }}"><label><input type="checkbox" name="confirmer" value="oui" required> Confirmer la suppression</label><button type="submit" class="cvx-btn cvx-btn-small cvx-btn-danger">Supprimer</button></form></td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ peut_supprimer ? 8 : 7 }}" class="cvx-empty">Aucune formule enregistrée.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+{% endblock %}

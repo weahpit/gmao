@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+{% block title %}Exécuter {{ fiche.numero }}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=123">{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_magasinage_transferts') }}">Fiches de transfert</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">{{ fiche.numero }}</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Exécution</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Fiche validée · {{ fiche.typeLibelle }}</span>
+      <h1>Exécuter {{ fiche.numero }}</h1>
+      <p>La validation Direction est acquise. Choisissez la destination : le déplacement des lots sera enregistré immédiatement.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transfert_detail', {id: fiche.id}) }}">← Fiche</a>
+    </div>
+  </header>
+
+  <section class="mgz-card">
+    <h2>Lots à transférer</h2>
+    <div class="mgz-table-scroll">
+      <table class="mgz-table">
+        <thead><tr><th>Lot</th><th>Produit</th><th class="num">Poids</th></tr></thead>
+        <tbody>
+        {% for ligne in fiche.lignes %}
+          <tr><td><strong>{{ ligne.lotNumero }}</strong></td><td>{{ ligne.produit ?: '—' }}</td><td class="num">{{ ligne.poidsKg|number_format(3, ',', ' ') }} kg</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="mgz-note">Si le poids demandé est inférieur au disponible, le lot est scindé : la partie transférée reçoit un nouveau numéro et l’autre reste disponible dans le magasin.</p>
+  </section>
+
+  <form method="post" action="{{ path('production_magasinage_transfert_executer', {id: fiche.id}) }}" class="mgz-card mgz-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('transfert_lot') }}">
+    {% if fiche.type == 'STOCKAGE' %}
+      <label>Casier de destination
+        <select name="casier" required {{ casiersLibres is empty ? 'disabled' }}>
+          <option value="">Choisir un casier libre…</option>
+          {% for casier in casiersLibres %}<option value="{{ casier.id }}">{{ casier.nom }}</option>{% endfor %}
+        </select>
+      </label>
+      {% if casiersLibres is empty %}
+        <p class="mgz-note">Aucun casier libre dans ce magasin. Libérez un casier ou créez-en un sur le plan avant d’exécuter la fiche.</p>
+      {% endif %}
+    {% else %}
+      <label>Ordre de transport (OT) à empoter
+        <select name="dossier" required {{ dossiers is empty ? 'disabled' }}>
+          <option value="">Choisir un OT ouvert…</option>
+          {% for dossier in dossiers %}<option value="{{ dossier.id }}">OT {{ dossier.numeroOt }}{% if dossier.client %} · {{ dossier.client.libelle }}{% endif %}{% if dossier.dateEmbarquement %} · embarquement {{ dossier.dateEmbarquement|date('d/m/Y') }}{% endif %}</option>{% endfor %}
+        </select>
+      </label>
+      {% if dossiers is empty %}<p class="mgz-note">Aucun ordre de transport ouvert n’est disponible.</p>{% endif %}
+    {% endif %}
+    <div class="trf-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transfert_detail', {id: fiche.id}) }}">Annuler</a>
+      <button class="mgz-btn" type="submit" {{ (fiche.type == 'STOCKAGE' and casiersLibres is empty) or (fiche.type == 'EMPOTAGE' and dossiers is empty) ? 'disabled' }}>Exécuter le transfert</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

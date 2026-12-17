@@ -1,0 +1,69 @@
+{% extends 'base.html.twig' %}
+{% block title %}Affecter des lots à un casier{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=123">{% endblock %}
+{% block breadcrumb %}
+  <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item"><a href="{{ path('production_lot') }}">Lots</a></span>
+  <span class="breadcrumb-sep">/</span>
+  <span class="breadcrumb-item">Affectation aux casiers</span>
+{% endblock %}
+{% block body %}
+<div class="mgz-page">
+  <header class="mgz-hero">
+    <div>
+      <span class="mgz-eyebrow">Production · Magasinage</span>
+      <h1>Affecter les lots cochés à un casier</h1>
+      <p>Chaque lot est proposé avec les casiers libres de son propre magasin. L’affectation reste facultative : laissez le casier vide pour ne pas placer le lot.</p>
+    </div>
+    <div class="mgz-hero-actions">
+      <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_lot', filtres) }}">← Retour aux lots</a>
+    </div>
+  </header>
+
+  {% if lots is empty %}
+    <div class="mgz-card">
+      <p class="mgz-note">Aucun lot valide n’a été retrouvé. Revenez à la liste des lots et recommencez la sélection.</p>
+    </div>
+  {% else %}
+    <form method="post" action="{{ path('production_magasinage_affectation_enregistrer') }}" class="mgz-card">
+      <input type="hidden" name="_token" value="{{ csrf_token('magasinage') }}">
+      {% for cle, valeur in filtres %}<input type="hidden" name="filtre_{{ cle }}" value="{{ valeur }}">{% endfor %}
+      <h2>{{ lots|length }} lot(s) sélectionné(s)</h2>
+      <div class="mgz-table-scroll">
+        <table class="mgz-table">
+          <thead><tr><th>Lot</th><th>Produit</th><th>Magasin</th><th class="num">Poids disponible</th><th>Casier de destination</th></tr></thead>
+          <tbody>
+          {% for lot in lots %}
+            {% set cleMagasin = lot.codeMagasin ? (lot.codeMagasin.id ~ '') : '' %}
+            {% set libres = cleMagasin != '' ? casiersParMagasin[cleMagasin]|default([]) : [] %}
+            <tr>
+              <td><strong>{{ lot.numeroLot }}</strong></td>
+              <td>{{ lot.codeProduit ? lot.codeProduit.libelle : '—' }}</td>
+              <td>{{ lot.codeMagasin ? lot.codeMagasin.libelle : 'Non affecté' }}</td>
+              <td class="num">{{ lot.poidsNetDispo|default(0)|number_format(3, ',', ' ') }} kg</td>
+              <td>
+                {% if libres is empty %}
+                  <span class="mgz-note">Aucun casier libre dans ce magasin.</span>
+                {% else %}
+                  <select name="casiers[{{ lot.id }}]" class="dc-input">
+                    <option value="">Ne pas placer</option>
+                    {% for casier in libres %}<option value="{{ casier.id }}">{{ casier.nom }}</option>{% endfor %}
+                  </select>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="trf-actions">
+        <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_lot', filtres) }}">Annuler</a>
+        <button class="mgz-btn" type="submit">Placer les lots choisis</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

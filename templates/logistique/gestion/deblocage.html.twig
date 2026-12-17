@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+{% block title %}CV de déblocage{% endblock %}
+{% block body %}
+{% set titre = 'CV de déblocage' %}
+{% set intro = 'Créez les volumes accordés, puis corrigez un numéro, une période ou un volume. Chaque correction recalcule immédiatement les octrois et les soldes des contrats d’exécution.' %}
+{% include 'logistique/gestion/_cvs_header.html.twig' %}
+
+<section class="cvx-card cvx-card-create">
+  <header class="cvx-card-head">
+    <div><span class="cvx-step">Nouveau</span><h2>Créer un CV de déblocage</h2></div>
+    <span class="cvx-count">{{ deblocages|length }} CV affiché(s)</span>
+  </header>
+  <form method="post" class="cvx-form-grid">
+    <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
+    <input type="hidden" name="action" value="deblocage">
+    <label class="cvx-field"><span>Période</span><input name="periode" maxlength="100" placeholder="Ex. Novembre 2026"></label>
+    <label class="cvx-field"><span>N° CV</span><input name="numero" maxlength="25" required placeholder="Ex. CV-2026-001"></label>
+    <label class="cvx-field"><span>Volume accordé (kg)</span><input type="number" name="volume" min="0.001" step="0.001" required placeholder="0.000"></label>
+    <label class="cvx-field"><span>Propriétaire</span><select name="proprietaire" required><option value="">Sélectionnez</option>{% for p in proprietaires %}<option value="{{ p.id }}">{{ p.denomination }}</option>{% endfor %}</select></label>
+    <div class="cvx-form-actions"><button class="cvx-btn cvx-btn-primary" type="submit">Créer le CV de déblocage</button></div>
+  </form>
+</section>
+
+<section class="cvx-card">
+  <header class="cvx-card-head">
+    <div><span class="cvx-step">Suivi</span><h2>Volumes accordés et soldes</h2></div>
+    <span class="cvx-hint">Le solde = accordé − octroyé aux exécutions.</span>
+  </header>
+  <div class="cvx-table-scroll">
+    <table class="exp-table cvx-table">
+      <thead><tr><th>CV de déblocage</th><th>Propriétaire</th><th class="num">Accordé (kg)</th><th class="num">Octroyé (kg)</th><th class="num">Solde (kg)</th><th>Correction</th><th>Statut / clôture</th>{% if peut_supprimer %}<th>Suppression</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for d in deblocages %}
+        {% set b = bilansDeb[d.id ~ ''] %}
+        <tr class="{{ b.restant < 0 ? 'cvx-row-error' }}">
+          <td><strong>{{ d.numeroCv ?: '—' }}</strong><br><small>{{ d.periode ?: 'Période non renseignée' }}</small></td>
+          <td>{{ d.codeProprietaire ? d.codeProprietaire.denomination : 'Non renseigné' }}</td>
+          <td class="num cvx-strong">{{ b.volume|number_format(3, ',', ' ') }}</td>
+          <td class="num">{{ b.octroye|number_format(3, ',', ' ') }}</td>
+          <td class="num {{ b.restant < 0 ? 'exp-error cvx-negative' : 'cvx-balance' }}">{{ b.restant|number_format(3, ',', ' ') }}</td>
+          <td>
+            {% if d.clotureLe %}
+              <span class="cvx-muted">Réouvrir pour corriger</span>
+            {% else %}
+              <form method="post" class="cvx-inline-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
+                <input type="hidden" name="action" value="corriger_deblocage">
+                <input type="hidden" name="id" value="{{ d.id }}">
+                <input aria-label="Numéro du CV {{ d.numeroCv }}" name="numero" maxlength="25" value="{{ d.numeroCv }}" required>
+                <input aria-label="Période du CV {{ d.numeroCv }}" name="periode" maxlength="100" value="{{ d.periode }}" placeholder="Période">
+                <input aria-label="Volume accordé du CV {{ d.numeroCv }}" type="number" name="volume" min="0.001" step="0.001" value="{{ b.volume|number_format(3, '.', '') }}" required>
+                <button class="cvx-btn cvx-btn-small" type="submit">Recalculer</button>
+              </form>
+            {% endif %}
+          </td>
+          <td>
+            {% if d.clotureLe %}
+              <span class="cvx-badge cvx-badge-clos">Clôturé le {{ d.clotureLe|date('d/m/Y') }}</span>
+              {% if d.cloturePar %}<br><small>par {{ d.cloturePar }}</small>{% endif %}
+              {% if d.motifCloture %}<br><small>{{ d.motifCloture }}</small>{% endif %}
+              {% if peut_supprimer %}
+                <form method="post" class="cvx-inline-form cvx-inline-form-stack"><input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}"><input type="hidden" name="action" value="rouvrir_deblocage"><input type="hidden" name="id" value="{{ d.id }}"><label><input type="checkbox" name="confirmer" value="oui" required> Confirmer la réouverture</label><button type="submit" class="cvx-btn cvx-btn-small">Réouvrir</button></form>
+              {% endif %}
+            {% elseif b.restant <= 0 %}
+              <span class="cvx-badge cvx-badge-epuise">Totalement consommé</span>
+            {% else %}
+              <span class="cvx-badge cvx-badge-actif">Actif</span>
+              <details class="cvx-details"><summary>Clôturer</summary><form method="post" class="cvx-inline-form cvx-inline-form-stack"><input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}"><input type="hidden" name="action" value="cloturer_deblocage"><input type="hidden" name="id" value="{{ d.id }}"><label>Motif (facultatif)<input name="motif" maxlength="255" placeholder="Ex. fin de campagne"></label><label><input type="checkbox" name="confirmer" value="oui" required> Confirmer la clôture</label><button type="submit" class="cvx-btn cvx-btn-small">Clôturer ce CV</button></form></details>
+            {% endif %}
+          </td>
+          {% if peut_supprimer %}
+            <td><form method="post" class="cvx-inline-form cvx-inline-form-stack"><input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}"><input type="hidden" name="action" value="supprimer_deblocage"><input type="hidden" name="id" value="{{ d.id }}"><label><input type="checkbox" name="confirmer" value="oui" required> Confirmer la suppression</label><button type="submit" class="cvx-btn cvx-btn-small cvx-btn-danger">Supprimer</button></form></td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ peut_supprimer ? 8 : 7 }}" class="cvx-empty">Aucun CV de déblocage pour ce filtre.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="cvx-note">La suppression est réservée aux profils administrateur et DG. Elle est bloquée dès qu’un contrat d’exécution ou un dossier y fait référence.</p>
+</section>
+</div>
+{% endblock %}

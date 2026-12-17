@@ -1,0 +1,46 @@
+<link rel="stylesheet" href="{{ asset('css/citrac/cv-pages-v128.css') }}">
+<div class="cvx-page">
+  <header class="cvx-hero">
+    <div class="cvx-hero-main">
+      <span class="cvx-eyebrow">Opérations logistiques · CV et formules</span>
+      <h1>{{ titre }}</h1>
+      <p>{{ intro }}</p>
+      <div class="cvx-hero-meta">
+        <span class="cvx-pill">Volumes en kg</span>
+        <span class="cvx-pill">Recalcul automatique</span>
+        {% if page != 'formules' %}<span class="cvx-pill">{{ montrerFermes ? 'Historique affiché' : 'CV actifs' }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="cvx-hero-actions">
+      <a class="cvx-btn cvx-btn-ghost" href="{{ path('embarquements_index') }}">Dossiers</a>
+      <a class="cvx-btn cvx-btn-ghost" href="{{ path('logistique_apurement_cv') }}">Apurement des CV</a>
+    </div>
+  </header>
+
+  <nav class="cvx-tabs" aria-label="Navigation CV et formules">
+    <a class="cvx-tab {{ page == 'deblocage' ? 'is-active' }}" href="{{ path('logistique_cv_deblocage') }}">
+      <span class="cvx-tab-index">1</span>
+      <span><strong>CV de déblocage</strong><small>Volumes accordés et octrois</small></span>
+    </a>
+    <a class="cvx-tab {{ page == 'execution' ? 'is-active' }}" href="{{ path('logistique_cv_execution') }}">
+      <span class="cvx-tab-index">2</span>
+      <span><strong>CV d’exécution</strong><small>Contrats et consommation</small></span>
+    </a>
+    <a class="cvx-tab {{ page == 'formules' ? 'is-active' }}" href="{{ path('logistique_formules') }}">
+      <span class="cvx-tab-index">3</span>
+      <span><strong>Formules</strong><small>Affectation et fichiers</small></span>
+    </a>
+  </nav>
+
+  {% if page != 'formules' %}
+    <p class="cvx-note">
+      Un CV clôturé ou totalement consommé quitte les listes de travail et les choix de création, mais reste conservé dans l’historique et l’apurement.
+      {% if cvsFermes %}
+        <a href="{{ page == 'deblocage' ? path('logistique_cv_deblocage') : path('logistique_cv_execution') }}">Afficher seulement les CV actifs</a>
+      {% else %}
+        <a href="{{ page == 'deblocage' ? path('logistique_cv_deblocage', {fermes: 1}) : path('logistique_cv_execution', {fermes: 1}) }}">Afficher aussi les CV clôturés ou épuisés</a>
+      {% endif %}
+      {% if montrerFermes %} · {{ masquesDeb }} déblocage(s) et {{ masquesExe }} exécution(s) hors listes actives{% endif %}
+    </p>
+  {% endif %}
+

@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+{% block title %}CV d’exécution{% endblock %}
+{% block body %}
+{% set titre = 'CV d’exécution' %}
+{% set intro = 'Les contrats d’exécution consomment le volume du CV de déblocage. Corrigez un numéro, une période ou un volume : le disponible et le solde sont recalculés sans jamais dépasser le volume accordé.' %}
+{% include 'logistique/gestion/_cvs_header.html.twig' %}
+
+<section class="cvx-card cvx-card-create">
+  <header class="cvx-card-head">
+    <div><span class="cvx-step">Nouveau</span><h2>Créer un contrat d’exécution</h2></div>
+    <span class="cvx-count">{{ executions|length }} contrat(s) affiché(s)</span>
+  </header>
+  <form method="post" class="cvx-form-grid">
+    <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
+    <input type="hidden" name="action" value="execution">
+    <label class="cvx-field"><span>CV de déblocage</span><select name="deblocage" required><option value="">Sélectionnez</option>{% for d in deblocages %}<option value="{{ d.id }}">{{ d.numeroCv }} — solde {{ bilansDeb[d.id ~ ''].restant|number_format(3, ',', ' ') }} kg</option>{% endfor %}</select></label>
+    <label class="cvx-field"><span>Période</span><input name="periode" maxlength="100" placeholder="Ex. Novembre 2026"></label>
+    <label class="cvx-field"><span>N° CV d’exécution</span><input name="numero" maxlength="25" required placeholder="Ex. EXE-2026-001"></label>
+    <label class="cvx-field"><span>Volume octroyé (kg)</span><input type="number" name="volume" min="0.001" step="0.001" required placeholder="0.000"></label>
+    <div class="cvx-form-actions"><button class="cvx-btn cvx-btn-primary" type="submit">Créer le contrat d’exécution</button></div>
+  </form>
+</section>
+
+<section class="cvx-card">
+  <header class="cvx-card-head">
+    <div><span class="cvx-step">Suivi</span><h2>Contrats et consommation</h2></div>
+    <span class="cvx-hint">La consommation est convertie en poids fève avant déduction.</span>
+  </header>
+  <div class="cvx-table-scroll">
+    <table class="exp-table cvx-table">
+      <thead><tr><th>Exécution / déblocage</th><th class="num">Volume octroyé (kg fève)</th><th class="num">Consommé (kg fève)</th><th class="num">Restant (kg fève)</th><th>Correction</th><th>Statut / clôture</th>{% if peut_supprimer %}<th>Suppression</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for e in executions %}
+        {% set b = bilansExe[e.id ~ ''] %}
+        <tr class="{{ b.restant < 0 ? 'cvx-row-error' }}">
+          <td><strong>{{ e.numeroCvExecution ?: '—' }}</strong><br><small>{{ e.periode ?: 'Période non renseignée' }}</small><br><small>Déblocage : {{ e.codeCvDeblocage ? e.codeCvDeblocage.numeroCv : 'manquant' }}</small></td>
+          <td class="num cvx-strong">{{ b.volume|number_format(3, ',', ' ') }}</td>
+          <td class="num">{{ b.consomme|number_format(3, ',', ' ') }}</td>
+          <td class="num {{ b.restant < 0 ? 'exp-error cvx-negative' : 'cvx-balance' }}">{{ b.restant|number_format(3, ',', ' ') }}</td>
+          <td>
+            {% if e.clotureLe or (e.codeCvDeblocage and e.codeCvDeblocage.clotureLe) %}
+              <span class="cvx-muted">Réouvrir pour corriger</span>
+            {% else %}
+              <form method="post" class="cvx-inline-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
+                <input type="hidden" name="action" value="corriger_execution">
+                <input type="hidden" name="id" value="{{ e.id }}">
+                <input aria-label="Numéro du contrat {{ e.numeroCvExecution }}" name="numero" maxlength="25" value="{{ e.numeroCvExecution }}" required>
+                <input aria-label="Période du contrat {{ e.numeroCvExecution }}" name="periode" maxlength="100" value="{{ e.periode }}" placeholder="Période">
+                <input aria-label="Volume du contrat {{ e.numeroCvExecution }}" type="number" name="volume" min="0.001" step="0.001" value="{{ b.volume|number_format(3, '.', '') }}" required>
+                <button class="cvx-btn cvx-btn-small" type="submit">Recalculer</button>
+              </form>
+            {% endif %}
+          </td>
+          <td>
+            {% if e.clotureLe %}
+              <span class="cvx-badge cvx-badge-clos">Clôturé le {{ e.clotureLe|date('d/m/Y') }}</span>
+              {% if e.cloturePar %}<br><small>par {{ e.cloturePar }}</small>{% endif %}
+              {% if peut_supprimer %}
+                <form method="post" class="cvx-inline-form cvx-inline-form-stack"><input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}"><input type="hidden" name="action" value="rouvrir_execution"><input type="hidden" name="id" value="{{ e.id }}"><label><input type="checkbox" name="confirmer" value="oui" required> Confirmer la réouverture</label><button type="submit" class="cvx-btn cvx-btn-small">Réouvrir</button></form>
+              {% endif %}
+            {% elseif e.codeCvDeblocage and e.codeCvDeblocage.clotureLe %}
+              <span class="cvx-badge cvx-badge-clos">Déblocage clôturé</span>
+            {% elseif b.restant <= 0 %}
+              <span class="cvx-badge cvx-badge-epuise">Totalement consommé</span>
+            {% else %}
+              <span class="cvx-badge cvx-badge-actif">Actif</span>
+              <details class="cvx-details"><summary>Clôturer</summary><form method="post" class="cvx-inline-form cvx-inline-form-stack"><input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}"><input type="hidden" name="action" value="cloturer_execution"><input type="hidden" name="id" value="{{ e.id }}"><label>Motif (facultatif)<input name="motif" maxlength="255" placeholder="Ex. solde reporté"></label><label><input type="checkbox" name="confirmer" value="oui" required> Confirmer la clôture</label><button type="submit" class="cvx-btn cvx-btn-small">Clôturer ce CV</button></form></details>
+            {% endif %}
+          </td>
+          {% if peut_supprimer %}
+            <td><form method="post" class="cvx-inline-form cvx-inline-form-stack"><input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}"><input type="hidden" name="action" value="supprimer_execution"><input type="hidden" name="id" value="{{ e.id }}"><label><input type="checkbox" name="confirmer" value="oui" required> Confirmer la suppression</label><button type="submit" class="cvx-btn cvx-btn-small cvx-btn-danger">Supprimer</button></form></td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ peut_supprimer ? 7 : 6 }}" class="cvx-empty">Aucun contrat d’exécution pour ce filtre.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="cvx-note">Masse, beurre et tourteaux : la consommation est convertie en poids fève (1,25 × tonnage de la formule) avant d’être déduite du CV. Les fèves restent à l’équivalent 1 pour 1.</p>
+</section>
+</div>
+{% endblock %}
