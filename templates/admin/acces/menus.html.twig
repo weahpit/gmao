@@ -1,0 +1,130 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Menus & pages — CITRAC GMAO{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/administration/acces.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Administration</span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Menus & pages</span>
+{% endblock %}
+
+{% block body %}
+<div class="acces-page">
+    <section class="acces-hero">
+        <span class="acces-kicker"><i data-lucide="list-tree" style="width:16px;height:16px;"></i> Référentiel des accès</span>
+        <h1>Menus & pages</h1>
+        <p>Chaque entrée relie un libellé de menu à une route exacte ou à un préfixe de routes. C’est ce référentiel qui alimente la matrice des droits et le contrôle d’accès des pages.</p>
+    </section>
+
+    <nav class="acces-tabs" aria-label="Administration des accès">
+        <a href="{{ path('admin_permissions_index') }}"><i data-lucide="table-2" style="width:17px;height:17px;"></i> Matrice des droits</a>
+        <a href="{{ path('admin_permissions_menus') }}" class="actif"><i data-lucide="list-tree" style="width:17px;height:17px;"></i> Menus & pages</a>
+    </nav>
+
+    <div class="acces-layout" style="grid-template-columns: 370px minmax(0, 1fr);">
+        <section class="acces-card">
+            <div class="acces-card-head">
+                <h2>{{ edition ? 'Modifier le menu' : 'Ajouter un menu' }}</h2>
+                {% if edition %}<a href="{{ path('admin_permissions_menus') }}" class="acces-btn">Annuler</a>{% endif %}
+            </div>
+            <form method="post" action="{{ path('admin_permissions_menus_enregistrer') }}" class="acces-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('acces_menu') }}">
+                {% if edition %}<input type="hidden" name="id" value="{{ edition.id }}">{% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="nom_menu">Libellé affiché</label>
+                    <input class="form-control" id="nom_menu" name="nom_menu" maxlength="100" required value="{{ edition ? edition.nomMenu : '' }}" placeholder="Ex. Parc machines">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="classname_menu">Route ou préfixe de routes</label>
+                    <input class="form-control" id="classname_menu" name="classname_menu" maxlength="100" required value="{{ edition ? edition.classnameMenu : '' }}" placeholder="Ex. parc_machines">
+                    <div class="aide">Une route exacte protège une page. Un préfixe (ex. <code>parc_machines</code>) protège toutes les pages du module.</div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-7">
+                        <label class="form-label" for="parent_menu">Menu parent</label>
+                        <select class="form-select" id="parent_menu" name="parent_menu">
+                            <option value="">— Aucun (menu principal) —</option>
+                            {% for ligne in arbre %}
+                                {% if not edition or ligne.menu.id != edition.id %}
+                                    <option value="{{ ligne.id }}" {{ edition and edition.parentM and edition.parentM.id == ligne.menu.id ? 'selected' }}>{% if ligne.niveau > 0 %}{% for i in 1..ligne.niveau %}— {% endfor %}{% endif %}{{ ligne.menu.nomMenu }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label" for="ordre">Ordre</label>
+                        <input type="number" class="form-control" id="ordre" name="ordre" min="0" max="9999" value="{{ edition ? edition.ordre : 0 }}">
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-7">
+                        <label class="form-label" for="icon_menu">Icône Lucide</label>
+                        <input class="form-control" id="icon_menu" name="icon_menu" maxlength="50" value="{{ edition ? edition.iconMenu : '' }}" placeholder="wrench, factory, shield…">
+                    </div>
+                    <div class="col-5 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" role="switch" id="actif" name="actif" value="1" {{ not edition or edition.actif ? 'checked' }}>
+                            <label class="form-check-label" for="actif">Menu actif</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="description">Description (facultatif)</label>
+                    <textarea class="form-control" id="description" name="description" rows="3" maxlength="255" placeholder="Rôle de cette page dans le processus…">{{ edition ? edition.description : '' }}</textarea>
+                </div>
+                <button type="submit" class="btn w-100" style="background:#2d6049;color:#fff;border-radius:9px;"><i data-lucide="save" style="width:16px;height:16px;"></i> {{ edition ? 'Mettre à jour' : 'Ajouter le menu' }}</button>
+            </form>
+        </section>
+
+        <section class="acces-card">
+            <div class="acces-card-head">
+                <div>
+                    <h2>Arborescence des menus</h2>
+                    <small class="text-muted">{{ arbre|length }} entrée{{ arbre|length > 1 ? 's' : '' }} · cliquez sur un libellé pour le modifier</small>
+                </div>
+            </div>
+            <ul class="acces-list">
+                {% for ligne in arbre %}
+                    {% set m = ligne.menu %}
+                    <li>
+                        <span class="puce" style="width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#e8f1ea;color:#234f3c;flex:0 0 auto;margin-left:{{ ligne.niveau * 14 }}px;">
+                            <i data-lucide="{{ m.iconMenu ?: 'file-text' }}" style="width:16px;height:16px;"></i>
+                        </span>
+                        <div class="infos">
+                            <div class="titre">
+                                <a href="{{ path('admin_permissions_menus', {edit: ligne.id}) }}" style="color:#1f2d26;text-decoration:none;">{{ m.nomMenu }}</a>
+                                {% if not m.actif %}<span class="badge-doux off">Inactif</span>{% endif %}
+                                {% if m.parentM %}<span class="badge-doux">{{ m.parentM.nomMenu }}</span>{% endif %}
+                            </div>
+                            <div class="meta">
+                                <code>{{ m.classnameMenu ?: '—' }}</code> · ordre {{ m.ordre }} · {{ compteDroits[ligne.id] ?? 0 }} groupe{{ (compteDroits[ligne.id] ?? 0) > 1 ? 's' : '' }} paramétré{{ (compteDroits[ligne.id] ?? 0) > 1 ? 's' : '' }}
+                                {% if m.description %}<br>{{ m.description }}{% endif %}
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <a href="{{ path('admin_permissions_menus', {edit: ligne.id}) }}" class="acces-btn" title="Modifier"><i data-lucide="pencil" style="width:14px;height:14px;"></i></a>
+                            <form method="post" action="{{ path('admin_permissions_menus_supprimer', {id: ligne.id}) }}" data-confirm="Supprimer ce menu et tous les droits associés ?">
+                                <input type="hidden" name="_token" value="{{ csrf_token('acces_menu_supprimer') }}">
+                                <button type="submit" class="acces-btn" style="color:#a04444;" title="Supprimer"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button>
+                            </form>
+                        </div>
+                    </li>
+                {% else %}
+                    <li class="acces-empty"><strong>Aucun menu.</strong>Ajoutez votre première page avec le formulaire de gauche.</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/admin/acces.js') }}"></script>
+{% endblock %}

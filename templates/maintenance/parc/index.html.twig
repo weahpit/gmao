@@ -1,0 +1,157 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Parc machines — CITRAC GMAO{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Maintenance</span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Parc machines</span>
+{% endblock %}
+
+{% block body %}
+<div class="parc-page">
+    <section class="parc-hero">
+        <div>
+            <span class="parc-kicker"><i data-lucide="factory" style="width:15px;height:15px;"></i> Patrimoine industriel</span>
+            <h1>Parc machines</h1>
+            <p>Arborescence des sites et ateliers, fiche technique, organes, pièces de rechange, documentation et typologies de maintenance.</p>
+        </div>
+        <div class="parc-hero-actions">
+            <a class="parc-btn" href="{{ path('parc_machines_sites') }}"><i data-lucide="network" style="width:15px;height:15px;"></i> Sites & ateliers</a>
+            {% if droits.exporter %}<a class="parc-btn" href="{{ path('parc_machines_export') }}"><i data-lucide="download" style="width:15px;height:15px;"></i> Exporter</a>{% endif %}
+            {% if droits.ecrire %}<a class="parc-btn plein" href="{{ path('parc_machines_new') }}"><i data-lucide="plus" style="width:15px;height:15px;"></i> Nouvelle machine</a>{% endif %}
+        </div>
+    </section>
+
+    <div class="parc-stats">
+        <div class="parc-stat"><span class="ico"><i data-lucide="cog"></i></span><div><strong>{{ stats.machines }}</strong><span>machines référencées</span></div></div>
+        <div class="parc-stat"><span class="ico"><i data-lucide="layers-3"></i></span><div><strong>{{ stats.organes }}</strong><span>organes et sous-ensembles</span></div></div>
+        <div class="parc-stat"><span class="ico"><i data-lucide="files"></i></span><div><strong>{{ stats.documents }}</strong><span>documents techniques</span></div></div>
+        <div class="parc-stat"><span class="ico" style="background:#f8e5e2;color:#9e3d35;"><i data-lucide="triangle-alert"></i></span><div><strong>{{ stats.critiques }}</strong><span>machines critiques</span></div></div>
+    </div>
+
+    <form method="get" action="{{ path('parc_machines_index') }}" class="parc-toolbar">
+        <label class="visually-hidden" for="pm-q">Rechercher une machine</label>
+        <input id="pm-q" type="search" name="q" value="{{ q }}" placeholder="Rechercher un code, un nom, un modèle, un numéro de série…">
+        <select name="site" aria-label="Filtrer par site">
+            <option value="">Tous les sites</option>
+            {% for site in sites %}<option value="{{ site.id }}" {{ siteId == site.id ? 'selected' }}>{{ site.nom }}</option>{% endfor %}
+        </select>
+        <select name="atelier" aria-label="Filtrer par atelier">
+            <option value="">Tous les ateliers</option>
+            {% for atelier in ateliers %}<option value="{{ atelier.id }}" {{ atelierId == atelier.id ? 'selected' }}>{{ atelier.nom }}{% if atelier.site %} · {{ atelier.site.nom }}{% endif %}</option>{% endfor %}
+        </select>
+        <select name="criticite" aria-label="Filtrer par criticité">
+            <option value="">Toutes criticités</option>
+            {% for niveau in criticites %}<option value="{{ niveau.id }}" {{ criticiteId == niveau.id ? 'selected' }}>{{ niveau.libelle }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="parc-btn sombre"><i data-lucide="filter" style="width:14px;height:14px;"></i> Filtrer</button>
+        {% if q or siteId or atelierId or criticiteId %}<a class="parc-btn" href="{{ path('parc_machines_index') }}">Réinitialiser</a>{% endif %}
+    </form>
+
+    <div class="parc-layout">
+        <aside class="parc-card">
+            <div class="parc-card-head">
+                <h2>Arborescence</h2>
+                <small>{{ machines|length }} résultat{{ machines|length > 1 ? 's' : '' }}</small>
+            </div>
+            <div class="parc-tree">
+                <a href="{{ path('parc_machines_index') }}" class="{{ not siteId and not atelierId ? 'actif' }} mb-1"><i data-lucide="layout-grid" style="width:13px;height:13px;"></i> Toutes les machines</a>
+                {% for noeud in arbre %}
+                    {% set site = noeud.site %}
+                    {% set totalSite = noeud.directes|length %}
+                    {% for item in noeud.ateliers %}{% set totalSite = totalSite + item.machines|length %}{% endfor %}
+                    <details {{ siteId == site.id or (not siteId and loop.first) ? 'open' }}>
+                        <summary>
+                            <i data-lucide="chevron-right" class="chev" style="width:13px;height:13px;"></i>
+                            <i data-lucide="building-2" style="width:14px;height:14px;color:#6d8a79;"></i>
+                            <span>{{ site.nom }}</span><span class="count">{{ totalSite }}</span>
+                        </summary>
+                        <div class="enfant">
+                            <a href="{{ path('parc_machines_index', {site: site.id}) }}" class="{{ siteId == site.id and not atelierId ? 'actif' }}">Vue du site</a>
+                            {% for item in noeud.ateliers %}
+                                {% set atelier = item.atelier %}
+                                <details {{ atelierId == atelier.id ? 'open' }}>
+                                    <summary>
+                                        <i data-lucide="chevron-right" class="chev" style="width:11px;height:11px;"></i>
+                                        <i data-lucide="warehouse" style="width:13px;height:13px;color:#82968a;"></i>
+                                        <span>{{ atelier.nom }}</span><span class="count">{{ item.machines|length }}</span>
+                                    </summary>
+                                    <div class="enfant">
+                                        <a href="{{ path('parc_machines_index', {atelier: atelier.id}) }}" class="{{ atelierId == atelier.id ? 'actif' }}">Vue de l’atelier</a>
+                                        {% for machine in item.machines %}
+                                            <a href="{{ path('parc_machines_detail', {id: machine.id}) }}" title="{{ machine.nom }}">{{ machine.code }} · {{ machine.nom }}</a>
+                                        {% endfor %}
+                                        {% if item.machines is empty %}<span class="vide">Aucune machine</span>{% endif %}
+                                    </div>
+                                </details>
+                            {% endfor %}
+                            {% for machine in noeud.directes %}
+                                <a href="{{ path('parc_machines_detail', {id: machine.id}) }}" title="{{ machine.nom }}">{{ machine.code }} · {{ machine.nom }}</a>
+                            {% endfor %}
+                        </div>
+                    </details>
+                {% endfor %}
+                {% if sansSite|length %}
+                    <details>
+                        <summary><i data-lucide="chevron-right" class="chev" style="width:13px;height:13px;"></i><i data-lucide="map-pin-off" style="width:14px;height:14px;color:#a1825f;"></i><span>Sans site</span><span class="count">{{ sansSite|length }}</span></summary>
+                        <div class="enfant">
+                            {% for machine in sansSite %}<a href="{{ path('parc_machines_detail', {id: machine.id}) }}">{{ machine.code }} · {{ machine.nom }}</a>{% endfor %}
+                        </div>
+                    </details>
+                {% endif %}
+                {% if arbre is empty and sansSite is empty %}<div class="vide">Aucun site ni machine. Créez d’abord un site et un atelier.</div>{% endif %}
+            </div>
+            <div class="parc-tree-footer">
+                <a class="parc-btn mini" href="{{ path('parc_machines_sites') }}"><i data-lucide="settings-2" style="width:13px;height:13px;"></i> Configurer les sites</a>
+            </div>
+        </aside>
+
+        <section class="parc-card">
+            <div class="parc-card-head">
+                <h2>Machines</h2>
+                <small>{{ q ? 'Filtre : « ' ~ q ~ ' »' : 'Vue consolidée du parc' }}</small>
+            </div>
+            <div class="parc-list">
+                {% for machine in machines %}
+                    {% set crit = machine.criticite ? machine.criticite.libelle|lower|replace({'é':'e'}) : 'normale' %}
+                    <article class="parc-machine">
+                        {% if machine.photo %}
+                            <img class="parc-photo" src="{{ asset(machine.photo) }}" alt="Photo de {{ machine.nom }}" loading="lazy">
+                        {% else %}
+                            <div class="parc-photo placeholder"><i data-lucide="cog" style="width:25px;height:25px;"></i></div>
+                        {% endif %}
+                        <div>
+                            <div class="code">{{ machine.code }}</div>
+                            <a class="nom" href="{{ path('parc_machines_detail', {id: machine.id}) }}">{{ machine.nom }}</a>
+                            <div class="meta">
+                                <span class="crit {{ crit }}">{{ machine.criticite ? machine.criticite.libelle : 'Non définie' }}</span>
+                                <span><i data-lucide="map-pin"></i> {{ machine.site ? machine.site.nom : 'Site non affecté' }}{% if machine.atelier %} / {{ machine.atelier.nom }}{% endif %}</span>
+                                {% if machine.modele %}<span><i data-lucide="tag"></i> {{ machine.modele }}</span>{% endif %}
+                                <span><i data-lucide="layers-3"></i> {{ machine.organes|length }} organe{{ machine.organes|length > 1 ? 's' : '' }}</span>
+                                {% for liaison in machine.typologies %}<span class="parc-chip">{{ liaison.typologie ? liaison.typologie.libelle : '' }}</span>{% endfor %}
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <a class="parc-btn mini" href="{{ path('parc_machines_detail', {id: machine.id}) }}" title="Ouvrir la fiche"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i></a>
+                            {% if droits.imprimer %}<a class="parc-btn mini" href="{{ path('parc_machines_etiquette', {id: machine.id}) }}" title="Étiquette et QR"><i data-lucide="qr-code" style="width:14px;height:14px;"></i></a>{% endif %}
+                            {% if droits.ecrire %}<a class="parc-btn mini" href="{{ path('parc_machines_edit', {id: machine.id}) }}" title="Modifier"><i data-lucide="pencil" style="width:14px;height:14px;"></i></a>{% endif %}
+                        </div>
+                    </article>
+                {% else %}
+                    <div class="parc-empty">
+                        <strong>Aucune machine ne correspond à cette vue.</strong>
+                        {% if droits.ecrire %}Créez une machine ou ajustez les filtres.{% else %}Ajustez les filtres ou demandez l’accès à un administrateur.{% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

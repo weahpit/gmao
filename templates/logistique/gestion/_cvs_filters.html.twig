@@ -1,0 +1,6 @@
+<form class="cvx-filters" method="get" action="{{ path(filtreRoute) }}">
+  <label class="cvx-filter-search"><span>Rechercher</span><input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="{{ filtrePlaceholder }}"></label>
+  <label><span>État</span><select name="etat">{% for valeur, libelle in etatOptions %}<option value="{{ valeur }}" {{ etat == valeur ? 'selected' }}>{{ libelle }}</option>{% endfor %}</select></label>
+  <button class="cvx-btn cvx-btn-primary" type="submit">Filtrer</button>
+  {% if q or (etat != 'tous' and etat != 'toutes') %}<a class="cvx-btn cvx-btn-ghost" href="{{ path(filtreRoute) }}">Réinitialiser</a>{% endif %}
+</form>

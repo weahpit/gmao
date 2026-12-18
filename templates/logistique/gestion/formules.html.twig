@@ -3,18 +3,21 @@
 {% block body %}
 {% set titre = 'Formules' %}
 {% set intro = 'Créez une formule, rattachez son fichier, puis corrigez son numéro ou son volume. La consommation en poids fève et le solde du CV d’exécution sont recalculés automatiquement.' %}
+{% set filtreRoute = 'logistique_formules' %}
+{% set filtrePlaceholder = 'N° formule, CV ou OT' %}
+{% set etatOptions = {'toutes': 'Toutes les formules', 'disponibles': 'Disponibles', 'affectees': 'Affectées à un dossier', 'avec_fichier': 'Avec fichier', 'sans_fichier': 'Sans fichier'} %}
 {% include 'logistique/gestion/_cvs_header.html.twig' %}
 
 <section class="cvx-card cvx-card-create">
   <header class="cvx-card-head">
     <div><span class="cvx-step">Nouveau</span><h2>Ajouter une formule</h2></div>
-    <span class="cvx-count">{{ formules|length }} formule(s)</span>
+    <span class="cvx-count">{{ formules|length }} / {{ formulesToutes|length }} formule(s)</span>
   </header>
   <p class="cvx-note">Aucun volume à saisir à la création : il sera calculé depuis les poids nets des conteneurs du dossier. Le fichier peut être chargé maintenant ou plus tard.</p>
   <form method="post" enctype="multipart/form-data" class="cvx-form-grid">
     <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
     <input type="hidden" name="action" value="formule">
-    <label class="cvx-field"><span>CV d’exécution</span><select name="execution" required><option value="">Sélectionnez</option>{% for e in executions %}{% if not e.clotureLe and (not e.codeCvDeblocage or not e.codeCvDeblocage.clotureLe) and bilansExe[e.id ~ ''].restant > 0 %}<option value="{{ e.id }}">{{ e.numeroCvExecution }} — {{ e.codeCvDeblocage ? e.codeCvDeblocage.numeroCv : '?' }} — {{ bilansExe[e.id ~ ''].restant|number_format(3, ',', ' ') }} kg restants</option>{% endif %}{% endfor %}</select></label>
+    <label class="cvx-field"><span>CV d’exécution</span><select name="execution" required><option value="">Sélectionnez</option>{% for e in executionsDisponibles %}{% if not e.clotureLe and (not e.codeCvDeblocage or not e.codeCvDeblocage.clotureLe) and bilansExe[e.id ~ ''].restant > 0 %}<option value="{{ e.id }}">{{ e.numeroCvExecution }} — {{ e.codeCvDeblocage ? e.codeCvDeblocage.numeroCv : '?' }} — {{ bilansExe[e.id ~ ''].restant|number_format(3, ',', ' ') }} kg restants</option>{% endif %}{% endfor %}</select></label>
     <label class="cvx-field"><span>N° formule</span><input name="numero" maxlength="60" required placeholder="Ex. F-2026-001"></label>
     <label class="cvx-field cvx-field-file"><span>Fichier de la formule</span><input type="file" name="fichier" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"><small>20 Mo maximum.</small></label>
     <div class="cvx-form-actions"><button class="cvx-btn cvx-btn-primary" type="submit">Enregistrer la formule</button></div>
@@ -26,6 +29,7 @@
     <div><span class="cvx-step">Suivi</span><h2>Formules et affectations</h2></div>
     <span class="cvx-hint">La correction d’un volume met à jour la consommation et les soldes.</span>
   </header>
+  {% include 'logistique/gestion/_cvs_filters.html.twig' %}
   <div class="cvx-table-scroll">
     <table class="exp-table cvx-table">
       <thead><tr><th>Formule</th><th>CV d’exécution</th><th class="num">Volume (kg)</th><th class="num">Consommé (kg)</th><th>Dossier</th><th>Fichier</th><th>Correction</th>{% if peut_supprimer %}<th>Suppression</th>{% endif %}</tr></thead>
@@ -65,6 +69,7 @@
       </tbody>
     </table>
   </div>
+  <p class="cvx-note">La suppression retire la formule de son dossier, met à jour les références CV du dossier et recalcule les consommations et soldes. Le fichier joint est supprimé lorsqu’il n’est plus utilisé.</p>
 </section>
 </div>
 {% endblock %}

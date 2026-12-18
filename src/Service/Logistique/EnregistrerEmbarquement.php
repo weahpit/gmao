@@ -12,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class EnregistrerEmbarquement
 {
-    public function __construct(private EntityManagerInterface $em, private ReglesCvs $cvs, private DocumentsExport $documents, private \App\Service\Organisation\ChoixCampagne $campagnes, private \App\Service\Production\TransfertLotOption $transfertsOption) {}
+    public function __construct(private EntityManagerInterface $em, private ReglesCvs $cvs, private DocumentsExport $documents, private \App\Service\Organisation\ChoixCampagne $campagnes) {}
 
     /** Creation/edition atomique : stock, TC, formules, dossier et liste de documents. */
     public function enregistrer(array $donnees, array $conteneurs, array $formules, string $auteur, ?Dossier $dossier = null): Dossier
@@ -121,16 +121,9 @@ final class EnregistrerEmbarquement
             }
             $idsLots = array_unique(array_merge(array_keys($ancienneReservation), array_keys($demandes)));
             sort($idsLots);
-            $lotsAutorises = null;
-            if (!$creation && $this->transfertsOption->restrictionOtActive()) {
-                $lotsAutorises = array_flip(array_unique(array_merge(array_keys($ancienneReservation), $this->transfertsOption->idsLotsFichesValidees($dossier))));
-            }
             foreach ($idsLots as $id) {
                 $lot = $this->reference(Lot::class, $id);
                 $this->em->refresh($lot, LockMode::PESSIMISTIC_WRITE);
-                if ($lotsAutorises !== null && isset($demandes[$id]) && !isset($lotsAutorises[$id])) {
-                    throw new \InvalidArgumentException('Lot ' . $lot->getNumeroLot() . ' : aucune fiche d’empotage validée pour cet OT. Faites valider la fiche de transfert avant de charger ce lot.');
-                }
                 $base = ReglesCvs::grammes($lot->getPoidsNetDispo() ?? $lot->getPnTh() ?? 0);
                 $disponible = $base + ($ancienneReservation[$id] ?? 0);
                 if (isset($demandes[$id]) && (string) $lot->getCodeProduit()?->getId() !== (string) $produit->getId()) throw new \InvalidArgumentException('Un lot ne correspond pas au produit du dossier.');

@@ -1,0 +1,117 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Sites & ateliers — CITRAC GMAO{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item"><a href="{{ path('parc_machines_index') }}">Parc machines</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Sites & ateliers</span>
+{% endblock %}
+
+{% block body %}
+<div class="parc-page">
+    <section class="parc-hero" style="padding:22px 28px;">
+        <div>
+            <span class="parc-kicker"><i data-lucide="network" style="width:15px;height:15px;"></i> Structure du parc</span>
+            <h1>Sites & ateliers</h1>
+            <p>Organisez le parc en sites industriels et ateliers. Les machines se rattachent ensuite à cette arborescence.</p>
+        </div>
+        <div class="parc-hero-actions"><a class="parc-btn" href="{{ path('parc_machines_index') }}"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Retour au parc</a></div>
+    </section>
+
+    <div class="parc-form-grid">
+        <div>
+            <section class="parc-card parc-section">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="mb-0"><i data-lucide="building-2" style="width:17px;height:17px;"></i> {{ editionSite ? 'Modifier le site' : 'Nouveau site' }}</h2>
+                    {% if editionSite %}<a class="parc-btn mini" href="{{ path('parc_machines_sites') }}">Annuler</a>{% endif %}
+                </div>
+                <form method="post" action="{{ path('parc_machines_sites') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('parc_sites') }}">
+                    <input type="hidden" name="type" value="site">
+                    {% if editionSite %}<input type="hidden" name="id" value="{{ editionSite.id }}">{% endif %}
+                    <div class="row g-2">
+                        <div class="col-md-4"><div class="parc-field"><label for="site_code">Code</label><input id="site_code" name="code" maxlength="30" required value="{{ editionSite ? editionSite.code : '' }}" placeholder="Ex. ABJ"></div></div>
+                        <div class="col-md-8"><div class="parc-field"><label for="site_nom">Nom du site</label><input id="site_nom" name="nom" maxlength="120" required value="{{ editionSite ? editionSite.nom : '' }}" placeholder="Ex. Usine d’Abidjan"></div></div>
+                        <div class="col-12"><div class="parc-field"><label for="site_adresse">Adresse</label><input id="site_adresse" name="adresse" maxlength="255" value="{{ editionSite ? editionSite.adresse : '' }}"></div></div>
+                        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="site_actif" name="actif" value="1" {{ not editionSite or editionSite.actif ? 'checked' }}><label class="form-check-label" for="site_actif">Site actif</label></div></div>
+                    </div>
+                    <div class="d-flex justify-content-end mt-3"><button class="parc-btn sombre" type="submit"><i data-lucide="save" style="width:14px;height:14px;"></i> Enregistrer le site</button></div>
+                </form>
+            </section>
+
+            <section class="parc-card parc-section" style="margin-top:14px;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="mb-0"><i data-lucide="warehouse" style="width:17px;height:17px;"></i> {{ editionAtelier ? 'Modifier l’atelier' : 'Nouvel atelier' }}</h2>
+                    {% if editionAtelier %}<a class="parc-btn mini" href="{{ path('parc_machines_sites') }}">Annuler</a>{% endif %}
+                </div>
+                {% if sites is empty %}<div class="parc-alerte">Créez d’abord un site avant d’ajouter un atelier.</div>{% endif %}
+                <form method="post" action="{{ path('parc_machines_sites') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('parc_sites') }}">
+                    <input type="hidden" name="type" value="atelier">
+                    {% if editionAtelier %}<input type="hidden" name="id" value="{{ editionAtelier.id }}">{% endif %}
+                    <div class="row g-2">
+                        <div class="col-md-7"><div class="parc-field"><label for="atelier_site">Site</label><select id="atelier_site" name="site" required><option value="">— Sélectionner —</option>{% for site in sites %}<option value="{{ site.id }}" {{ editionAtelier and editionAtelier.site and editionAtelier.site.id == site.id ? 'selected' }}>{{ site.code }} · {{ site.nom }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-5"><div class="parc-field"><label for="atelier_code">Code</label><input id="atelier_code" name="code" maxlength="30" required value="{{ editionAtelier ? editionAtelier.code : '' }}" placeholder="Ex. MEC"></div></div>
+                        <div class="col-12"><div class="parc-field"><label for="atelier_nom">Nom de l’atelier</label><input id="atelier_nom" name="nom" maxlength="120" required value="{{ editionAtelier ? editionAtelier.nom : '' }}" placeholder="Ex. Atelier mécanique"></div></div>
+                        <div class="col-12"><div class="parc-field"><label for="atelier_responsable">Responsable</label><input id="atelier_responsable" name="responsable" maxlength="120" value="{{ editionAtelier ? editionAtelier.responsable : '' }}"></div></div>
+                        <div class="col-12"><div class="parc-field"><label for="atelier_description">Description</label><textarea id="atelier_description" name="description" rows="2" maxlength="2000">{{ editionAtelier ? editionAtelier.description : '' }}</textarea></div></div>
+                        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="atelier_actif" name="actif" value="1" {{ not editionAtelier or editionAtelier.actif ? 'checked' }}><label class="form-check-label" for="atelier_actif">Atelier actif</label></div></div>
+                    </div>
+                    <div class="d-flex justify-content-end mt-3"><button class="parc-btn sombre" type="submit" {{ sites is empty ? 'disabled' }}><i data-lucide="save" style="width:14px;height:14px;"></i> Enregistrer l’atelier</button></div>
+                </form>
+            </section>
+        </div>
+
+        <aside>
+            <section class="parc-card">
+                <div class="parc-card-head"><h2>Sites</h2><small>{{ sites|length }}</small></div>
+                <div style="padding:8px 14px;">
+                    {% for site in sites %}
+                        <div class="d-flex align-items-center gap-2 py-2" style="border-bottom:1px dashed #e7eee9;">
+                            <span class="ico" style="width:32px;height:32px;border-radius:8px;background:#edf4ef;color:#24513e;display:grid;place-items:center;"><i data-lucide="building-2" style="width:15px;height:15px;"></i></span>
+                            <div style="min-width:0;flex:1;">
+                                <div style="font-weight:700;font-size:.84rem;">{{ site.nom }} {% if not site.actif %}<span class="parc-chip">Inactif</span>{% endif %}</div>
+                                <div style="font-size:.71rem;color:#84938a;">{{ site.code }} · {{ site.ateliers|length }} atelier{{ site.ateliers|length > 1 ? 's' : '' }} · {{ site.machines|length }} machine{{ site.machines|length > 1 ? 's' : '' }}</div>
+                            </div>
+                            {% if droits.ecrire %}<a class="parc-btn mini" href="{{ path('parc_machines_sites', {edit_site: site.id}) }}" title="Modifier"><i data-lucide="pencil" style="width:12px;height:12px;"></i></a>{% endif %}
+                            {% if droits.supprimer %}<form method="post" action="{{ path('parc_machines_site_supprimer', {id: site.id}) }}" data-confirm="Supprimer le site {{ site.nom }} ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_sites') }}"><button class="parc-btn mini danger" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:12px;height:12px;"></i></button></form>{% endif %}
+                        </div>
+                    {% else %}
+                        <div class="parc-empty" style="padding:22px;"><strong>Aucun site.</strong>Créez le premier site.</div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="parc-card" style="margin-top:14px;">
+                <div class="parc-card-head"><h2>Ateliers</h2><small>{{ ateliers|length }}</small></div>
+                <div style="padding:8px 14px;">
+                    {% for atelier in ateliers %}
+                        <div class="d-flex align-items-center gap-2 py-2" style="border-bottom:1px dashed #e7eee9;">
+                            <span class="ico" style="width:32px;height:32px;border-radius:8px;background:#f3f6f4;color:#516b5a;display:grid;place-items:center;"><i data-lucide="warehouse" style="width:15px;height:15px;"></i></span>
+                            <div style="min-width:0;flex:1;">
+                                <div style="font-weight:700;font-size:.84rem;">{{ atelier.nom }} {% if not atelier.actif %}<span class="parc-chip">Inactif</span>{% endif %}</div>
+                                <div style="font-size:.71rem;color:#84938a;">{{ atelier.code }} · {{ atelier.site ? atelier.site.nom : '—' }} · {{ atelier.machines|length }} machine{{ atelier.machines|length > 1 ? 's' : '' }}</div>
+                            </div>
+                            {% if droits.ecrire %}<a class="parc-btn mini" href="{{ path('parc_machines_sites', {edit_atelier: atelier.id}) }}" title="Modifier"><i data-lucide="pencil" style="width:12px;height:12px;"></i></a>{% endif %}
+                            {% if droits.supprimer %}<form method="post" action="{{ path('parc_machines_atelier_supprimer', {id: atelier.id}) }}" data-confirm="Supprimer l’atelier {{ atelier.nom }} ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_sites') }}"><button class="parc-btn mini danger" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:12px;height:12px;"></i></button></form>{% endif %}
+                        </div>
+                    {% else %}
+                        <div class="parc-empty" style="padding:22px;"><strong>Aucun atelier.</strong>Créez un atelier rattaché à un site.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/maintenance/parc.js') }}"></script>
+{% endblock %}

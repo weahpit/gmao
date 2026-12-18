@@ -1,0 +1,272 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ machine.code }} · {{ machine.nom }} — CITRAC GMAO{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item"><a href="{{ path('parc_machines_index') }}">Parc machines</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">{{ machine.code }}</span>
+{% endblock %}
+
+{% block body %}
+{% set crit = machine.criticite ? machine.criticite.libelle|lower|replace({'é':'e'}) : 'normale' %}
+<div class="parc-page">
+    <section class="parc-fiche-hero">
+        {% if machine.photo %}
+            <img class="photo" src="{{ asset(machine.photo) }}" alt="Photo de {{ machine.nom }}">
+        {% else %}
+            <div class="placeholder"><i data-lucide="cog" style="width:48px;height:48px;"></i></div>
+        {% endif %}
+        <div>
+            <div class="code">{{ machine.code }}{% if not machine.actif %} · MACHINE INACTIVE{% endif %}</div>
+            <h1>{{ machine.nom }}</h1>
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+                <span class="crit {{ crit }}">{{ machine.criticite ? machine.criticite.libelle : 'Criticité non définie' }}</span>
+                <span class="parc-chip">{{ machine.etat ? machine.etat.libelle : 'État non défini' }}</span>
+                {% if machine.codeEquipementType %}<span class="parc-chip">{{ machine.codeEquipementType.nomEquipement }}</span>{% endif %}
+            </div>
+            <div class="infos">
+                <span><i data-lucide="building-2" style="width:14px;height:14px;"></i> {{ machine.site ? machine.site.nom : 'Site non affecté' }}</span>
+                <span><i data-lucide="warehouse" style="width:14px;height:14px;"></i> {{ machine.atelier ? machine.atelier.nom : 'Atelier non affecté' }}</span>
+                {% if machine.localisationPrecise %}<span><i data-lucide="map-pin" style="width:14px;height:14px;"></i> {{ machine.localisationPrecise }}</span>{% endif %}
+                {% if machine.marque %}<span><i data-lucide="tag" style="width:14px;height:14px;"></i> {{ machine.marque.nom }} {{ machine.modele }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="parc-qr">
+            {% if qrImage %}<img src="{{ qrImage }}" alt="QR code de la fiche {{ machine.code }}">{% endif %}
+            <small>Scanner pour ouvrir<br>la fiche machine</small>
+        </div>
+    </section>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <div class="parc-tabs mb-0" style="border:0;">
+            <a href="#fiche"><i data-lucide="file-text" style="width:14px;height:14px;"></i> Fiche technique</a>
+            <a href="#organes"><i data-lucide="layers-3" style="width:14px;height:14px;"></i> Organes & PDR</a>
+            <a href="#documents"><i data-lucide="files" style="width:14px;height:14px;"></i> Documentation</a>
+            <a href="#typologies"><i data-lucide="repeat-2" style="width:14px;height:14px;"></i> Typologies</a>
+        </div>
+        <div class="d-flex gap-2">
+            {% if droits.imprimer %}<a class="parc-btn" href="{{ path('parc_machines_etiquette', {id: machine.id}) }}"><i data-lucide="qr-code" style="width:14px;height:14px;"></i> Étiquette</a>{% endif %}
+            {% if droits.ecrire %}<a class="parc-btn sombre" href="{{ path('parc_machines_edit', {id: machine.id}) }}"><i data-lucide="pencil" style="width:14px;height:14px;"></i> Modifier</a>{% endif %}
+        </div>
+    </div>
+
+    <div class="parc-detail-grid">
+        <div>
+            <section class="parc-card parc-section" id="fiche" style="scroll-margin-top:80px;">
+                <h2><i data-lucide="file-text" style="width:17px;height:17px;"></i> Fiche technique</h2>
+                {% if machine.ficheTechnique %}
+                    <div class="parc-fiche-texte">{{ machine.ficheTechnique }}</div>
+                {% else %}
+                    <p class="text-muted mb-0" style="font-size:.84rem;">Aucune fiche technique saisie. {% if droits.ecrire %}<a href="{{ path('parc_machines_edit', {id: machine.id}) }}">Compléter la fiche</a>.{% endif %}</p>
+                {% endif %}
+            </section>
+
+            <section class="parc-card parc-section" id="organes" style="margin-top:14px;scroll-margin-top:80px;">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h2 class="mb-0"><i data-lucide="layers-3" style="width:17px;height:17px;"></i> Organes & pièces de rechange <span class="parc-chip ms-1">{{ arbreOrganes|length }}</span></h2>
+                    {% if droits.ecrire %}<button class="parc-btn mini" type="button" data-bs-toggle="collapse" data-bs-target="#formOrgane"><i data-lucide="plus" style="width:13px;height:13px;"></i> Ajouter un organe</button>{% endif %}
+                </div>
+
+                {% if droits.ecrire %}
+                <div class="collapse mb-3" id="formOrgane">
+                    <form method="post" action="{{ path('parc_machines_organe_enregistrer', {id: machine.id}) }}" class="parc-card" style="padding:14px;background:#fafcfb;">
+                        <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
+                        <div class="row g-2">
+                            <div class="col-md-3"><div class="parc-field mb-0"><label>Code</label><input name="code" maxlength="40" placeholder="Auto"></div></div>
+                            <div class="col-md-5"><div class="parc-field mb-0"><label>Nom de l’organe</label><input name="nom" maxlength="150" required placeholder="Ex. Circuit hydraulique"></div></div>
+                            <div class="col-md-4"><div class="parc-field mb-0"><label>Organe parent</label><select name="parent"><option value="">— Aucun —</option>{% for ligne in arbreOrganes %}<option value="{{ ligne.organe.id }}">{% if ligne.niveau > 0 %}{% for i in 1..ligne.niveau %}· {% endfor %}{% endif %}{{ ligne.organe.nom }}</option>{% endfor %}</select></div></div>
+                            <div class="col-md-3"><div class="parc-field mb-0"><label>Criticité</label><select name="criticite">{% for niveau in ['BASSE','NORMALE','HAUTE','CRITIQUE'] %}<option value="{{ niveau }}" {{ niveau == 'NORMALE' ? 'selected' }}>{{ niveau|capitalize }}</option>{% endfor %}</select></div></div>
+                            <div class="col-md-3"><div class="parc-field mb-0"><label>Quantité</label><input type="number" name="quantite" min="1" value="1"></div></div>
+                            <div class="col-md-6"><div class="parc-field mb-0"><label>Référence constructeur</label><input name="reference_constructeur" maxlength="120"></div></div>
+                            <div class="col-12"><div class="parc-field mb-0"><label>Description</label><textarea name="description" rows="2" maxlength="2000"></textarea></div></div>
+                        </div>
+                        <div class="d-flex justify-content-end mt-3"><button class="parc-btn sombre" type="submit">Enregistrer l’organe</button></div>
+                    </form>
+                </div>
+                {% endif %}
+
+                {% for ligne in arbreOrganes %}
+                    {% set organe = ligne.organe %}
+                    <article class="organe" style="--niveau: {{ ligne.niveau * 18 }}px;">
+                        <div class="organe-head">
+                            <span class="code">{{ organe.code }}</span>
+                            <span class="nom">{{ organe.nom }}</span>
+                            {% set ocrit = organe.criticite|lower %}
+                            <span class="crit {{ ocrit }}">{{ organe.criticite }}</span>
+                            {% if organe.referenceConstructeur %}<span class="parc-chip">Réf. {{ organe.referenceConstructeur }}</span>{% endif %}
+                            <span class="parc-chip">× {{ organe.quantite }}</span>
+                            <div class="actions">
+                                {% if droits.ecrire %}<button type="button" class="parc-btn mini" data-bs-toggle="collapse" data-bs-target="#editOrgane{{ organe.id }}" title="Modifier"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>{% endif %}
+                                {% if droits.supprimer %}
+                                    <form method="post" action="{{ path('parc_machines_organe_supprimer', {id: machine.id, organe: organe.id}) }}" data-confirm="Supprimer l’organe {{ organe.nom }} et ses liaisons PDR ?">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
+                                        <button class="parc-btn mini danger" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if organe.description or organe.pieces|length %}
+                        <div class="organe-body">
+                            {% if organe.description %}<div class="mb-1">{{ organe.description }}</div>{% endif %}
+                            {% if organe.pieces|length %}
+                                <div class="organe-pdr">
+                                    {% for piece in organe.pieces %}
+                                        <span class="pdr"><i data-lucide="package" style="width:11px;height:11px;"></i> {{ piece.article ? piece.article.code ~ ' · ' ~ piece.article.nom : 'Article supprimé' }} <strong>×{{ piece.quantite }}</strong>{% if piece.repere %} <small>rep. {{ piece.repere }}</small>{% endif %}
+                                            {% if droits.supprimer %}<form method="post" action="{{ path('parc_machines_piece_supprimer', {id: machine.id, piece: piece.id}) }}" data-confirm="Retirer cette pièce de l’organe ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button type="submit" aria-label="Retirer">×</button></form>{% endif %}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% if droits.ecrire %}
+                        <div class="collapse" id="editOrgane{{ organe.id }}">
+                            <form method="post" action="{{ path('parc_machines_organe_enregistrer', {id: machine.id}) }}" style="padding:12px;border-top:1px solid #edf2ee;background:#fcfdfc;">
+                                <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
+                                <input type="hidden" name="organe_id" value="{{ organe.id }}">
+                                <div class="row g-2">
+                                    <div class="col-md-3"><div class="parc-field mb-0"><label>Code</label><input name="code" maxlength="40" value="{{ organe.code }}" required></div></div>
+                                    <div class="col-md-5"><div class="parc-field mb-0"><label>Nom</label><input name="nom" maxlength="150" value="{{ organe.nom }}" required></div></div>
+                                    <div class="col-md-4"><div class="parc-field mb-0"><label>Parent</label><select name="parent"><option value="">— Aucun —</option>{% for autre in arbreOrganes %}{% if autre.organe.id != organe.id %}<option value="{{ autre.organe.id }}" {{ organe.parent and organe.parent.id == autre.organe.id ? 'selected' }}>{{ autre.organe.nom }}</option>{% endif %}{% endfor %}</select></div></div>
+                                    <div class="col-md-4"><div class="parc-field mb-0"><label>Criticité</label><select name="criticite">{% for niveau in ['BASSE','NORMALE','HAUTE','CRITIQUE'] %}<option value="{{ niveau }}" {{ organe.criticite == niveau ? 'selected' }}>{{ niveau|capitalize }}</option>{% endfor %}</select></div></div>
+                                    <div class="col-md-2"><div class="parc-field mb-0"><label>Quantité</label><input type="number" name="quantite" min="1" value="{{ organe.quantite }}"></div></div>
+                                    <div class="col-md-6"><div class="parc-field mb-0"><label>Référence</label><input name="reference_constructeur" maxlength="120" value="{{ organe.referenceConstructeur }}"></div></div>
+                                    <div class="col-12"><div class="parc-field mb-0"><label>Description</label><textarea name="description" rows="2">{{ organe.description }}</textarea></div></div>
+                                </div>
+                                <div class="d-flex justify-content-end mt-2"><button class="parc-btn sombre mini" type="submit">Mettre à jour</button></div>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </article>
+                {% else %}
+                    <div class="parc-empty" style="padding:25px;"><strong>Aucun organe.</strong>{% if droits.ecrire %}Ajoutez le premier organe pour structurer la machine.{% endif %}</div>
+                {% endfor %}
+
+                {% if droits.ecrire and arbreOrganes|length %}
+                <div class="parc-panel" style="margin-top:12px;">
+                    <h3><i data-lucide="link" style="width:14px;height:14px;"></i> Rattacher une pièce de rechange à un organe</h3>
+                    <form method="post" action="{{ path('parc_machines_piece_ajouter', {id: machine.id}) }}" class="row g-2 align-items-end">
+                        <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
+                        <div class="col-md-3"><div class="parc-field mb-0"><label>Organe</label><select name="organe" required><option value="">—</option>{% for ligne in arbreOrganes %}<option value="{{ ligne.organe.id }}">{{ ligne.organe.code }} · {{ ligne.organe.nom }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-4"><div class="parc-field mb-0"><label>Article PDR</label><select name="article" required><option value="">—</option>{% for article in articles %}<option value="{{ article.id }}">{{ article.code }} · {{ article.nom }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-2"><div class="parc-field mb-0"><label>Quantité</label><input type="number" name="quantite" min="1" value="1"></div></div>
+                        <div class="col-md-2"><div class="parc-field mb-0"><label>Repère</label><input name="repere" maxlength="120"></div></div>
+                        <div class="col-md-1"><button class="parc-btn sombre mini w-100" type="submit" title="Rattacher"><i data-lucide="plus" style="width:13px;height:13px;"></i></button></div>
+                    </form>
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="parc-card parc-section" id="documents" style="margin-top:14px;scroll-margin-top:80px;">
+                <h2><i data-lucide="files" style="width:17px;height:17px;"></i> Documentation technique <span class="parc-chip ms-1">{{ documents|length }}</span></h2>
+                {% if droits.ecrire %}
+                <form method="post" enctype="multipart/form-data" action="{{ path('parc_machines_document_ajouter', {id: machine.id}) }}" class="parc-card mb-3" style="padding:13px;background:#fafcfb;">
+                    <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4"><div class="parc-field mb-0"><label>Fichier</label><input type="file" name="document" required accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"><div class="aide">20 Mo maximum.</div></div></div>
+                        <div class="col-md-3"><div class="parc-field mb-0"><label>Libellé</label><input name="nom" maxlength="180" placeholder="Facultatif"></div></div>
+                        <div class="col-md-3"><div class="parc-field mb-0"><label>Type</label><select name="type"><option value="NOTICE">Notice constructeur</option><option value="PLAN">Plan / schéma</option><option value="PROCEDURE">Procédure de maintenance</option><option value="CERTIFICAT">Certificat / conformité</option><option value="GARANTIE">Garantie</option><option value="AUTRE">Autre document</option></select></div></div>
+                        <div class="col-md-2"><button class="parc-btn sombre w-100" type="submit">Ajouter</button></div>
+                    </div>
+                </form>
+                {% endif %}
+                {% for document in documents %}
+                    <div class="parc-doc">
+                        <span class="ico"><i data-lucide="{{ document.type == 'PLAN' ? 'drafting-compass' : (document.type == 'NOTICE' ? 'book-open' : 'file-text') }}" style="width:17px;height:17px;"></i></span>
+                        <div>
+                            <div class="nom">{{ document.nom }}</div>
+                            <div class="meta">{{ document.typeLibelle }} · {{ document.tailleLisible }} · {{ document.createdAt|date('d/m/Y') }}{% if document.createdBy %} · {{ document.createdBy }}{% endif %}</div>
+                        </div>
+                        <div class="actions">
+                            <a class="parc-btn mini" href="{{ path('parc_machines_document_telecharger', {id: machine.id, document: document.id}) }}" title="Télécharger"><i data-lucide="download" style="width:13px;height:13px;"></i></a>
+                            {% if droits.supprimer %}<form method="post" action="{{ path('parc_machines_document_supprimer', {id: machine.id, document: document.id}) }}" data-confirm="Supprimer ce document ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button class="parc-btn mini danger" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button></form>{% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="parc-empty" style="padding:22px;"><strong>Aucun document.</strong>Ajoutez les notices, plans et procédures de la machine.</div>
+                {% endfor %}
+            </section>
+
+            <section class="parc-card parc-section" id="typologies" style="margin-top:14px;scroll-margin-top:80px;">
+                <h2><i data-lucide="repeat-2" style="width:17px;height:17px;"></i> Typologies de maintenance</h2>
+                {% if droits.ecrire %}
+                <form method="post" action="{{ path('parc_machines_typologie_enregistrer', {id: machine.id}) }}" class="parc-card mb-3" style="padding:13px;background:#fafcfb;">
+                    <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4"><div class="parc-field mb-0"><label>Typologie</label><select name="typologie" required><option value="">—</option>{% for typologie in typologies %}<option value="{{ typologie.id }}">{{ typologie.libelle }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-2"><div class="parc-field mb-0"><label>Périodicité (jours)</label><input type="number" name="periodicite_jours" min="1"></div></div>
+                        <div class="col-md-2"><div class="parc-field mb-0"><label>Durée (heures)</label><input type="number" step="0.25" name="duree_heures" min="0"></div></div>
+                        <div class="col-md-2"><div class="parc-field mb-0"><label>Commentaire</label><input name="commentaire" maxlength="2000"></div></div>
+                        <div class="col-md-2"><button class="parc-btn sombre w-100" type="submit">Associer</button></div>
+                    </div>
+                </form>
+                {% endif %}
+                <div class="d-flex flex-wrap gap-2">
+                    {% for liaison in liaisons %}
+                        <div class="parc-card" style="padding:11px 13px;min-width:220px;flex:1;">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="type-chip" style="--couleur: {{ liaison.typologie ? liaison.typologie.couleur : '#2f6b4f' }};">{{ liaison.typologie ? liaison.typologie.libelle : 'Typologie supprimée' }}</span>
+                                {% if not liaison.active %}<span class="parc-chip">Inactive</span>{% endif %}
+                                {% if droits.supprimer %}<form method="post" class="ms-auto" action="{{ path('parc_machines_typologie_supprimer', {id: machine.id, liaison: liaison.id}) }}" data-confirm="Retirer cette typologie de la machine ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button class="parc-btn mini danger" type="submit"><i data-lucide="x" style="width:12px;height:12px;"></i></button></form>{% endif %}
+                            </div>
+                            <div class="mt-2" style="font-size:.76rem;color:#687a6e;">
+                                {% if liaison.periodiciteJours %}Tous les {{ liaison.periodiciteJours }} jours{% else %}Périodicité libre{% endif %}
+                                {% if liaison.dureeHeures %} · {{ liaison.dureeHeures }} h{% endif %}
+                                {% if liaison.commentaire %}<br>{{ liaison.commentaire }}{% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0" style="font-size:.84rem;">Aucune typologie associée. Ajoutez le préventif, le correctif ou le conditionnel applicable à cette machine.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <aside>
+            <section class="parc-card parc-section">
+                <h2><i data-lucide="info" style="width:17px;height:17px;"></i> Identité de la machine</h2>
+                <dl class="parc-kv">
+                    <div><dt>Code</dt><dd>{{ machine.code }}</dd></div>
+                    <div><dt>N° série</dt><dd>{{ machine.numeroSerie ?: '—' }}</dd></div>
+                    <div><dt>Marque</dt><dd>{{ machine.marque ? machine.marque.nom : '—' }}</dd></div>
+                    <div><dt>Modèle</dt><dd>{{ machine.modele ?: '—' }}</dd></div>
+                    <div><dt>Constructeur</dt><dd>{{ machine.constructeur ?: '—' }}</dd></div>
+                    <div><dt>Année</dt><dd>{{ machine.anneeMiseService ?: '—' }}</dd></div>
+                    <div><dt>Puissance</dt><dd>{{ machine.puissance ?: '—' }}</dd></div>
+                    <div><dt>Capacité</dt><dd>{{ machine.capacite ?: '—' }}</dd></div>
+                    <div><dt>Entrée</dt><dd>{{ machine.dateEntree ? machine.dateEntree|date('d/m/Y') : '—' }}</dd></div>
+                    <div><dt>Dernière maintenance</dt><dd>{{ machine.dateDerniereMaintenance ? machine.dateDerniereMaintenance|date('d/m/Y') : '—' }}</dd></div>
+                    <div><dt>Site</dt><dd>{{ machine.site ? machine.site.nom : '—' }}</dd></div>
+                    <div><dt>Atelier</dt><dd>{{ machine.atelier ? machine.atelier.nom : '—' }}</dd></div>
+                </dl>
+                {% if machine.localisationPrecise %}<div class="mt-2" style="font-size:.79rem;color:#63756a;"><i data-lucide="map-pin" style="width:13px;height:13px;"></i> {{ machine.localisationPrecise }}</div>{% endif %}
+            </section>
+
+            <section class="parc-card parc-section" style="margin-top:14px;">
+                <h2><i data-lucide="activity" style="width:17px;height:17px;"></i> Synthèse</h2>
+                <div class="d-flex justify-content-between py-2" style="border-bottom:1px dashed #e7eee9;font-size:.83rem;"><span>Organes</span><strong>{{ arbreOrganes|length }}</strong></div>
+                <div class="d-flex justify-content-between py-2" style="border-bottom:1px dashed #e7eee9;font-size:.83rem;"><span>Documents</span><strong>{{ documents|length }}</strong></div>
+                <div class="d-flex justify-content-between py-2" style="border-bottom:1px dashed #e7eee9;font-size:.83rem;"><span>Typologies</span><strong>{{ liaisons|length }}</strong></div>
+                <div class="d-flex justify-content-between py-2" style="font-size:.83rem;"><span>Pièces PDR liées</span><strong>{{ nbPieces }}</strong></div>
+            </section>
+
+            <section class="parc-card parc-section" style="margin-top:14px;">
+                <h2><i data-lucide="qr-code" style="width:17px;height:17px;"></i> Codification</h2>
+                <p style="font-size:.79rem;color:#687a6e;">Le QR code ouvre directement cette fiche après authentification. Utilisez l’étiquette pour l’apposer sur la machine.</p>
+                <a class="parc-btn w-100 justify-content-center" href="{{ path('parc_machines_etiquette', {id: machine.id}) }}"><i data-lucide="printer" style="width:14px;height:14px;"></i> Imprimer l’étiquette</a>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/maintenance/parc.js') }}"></script>
+{% endblock %}

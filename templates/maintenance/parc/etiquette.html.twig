@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Étiquette {{ machine.code }} — CITRAC GMAO</title>
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+</head>
+<body class="etiq-page">
+    <div class="etiq-actions">
+        <button type="button" class="parc-btn sombre" data-print><i data-lucide="printer" style="width:15px;height:15px;"></i> Imprimer</button>
+        <a class="parc-btn" href="{{ path('parc_machines_detail', {id: machine.id}) }}">Retour à la fiche</a>
+    </div>
+
+    <section class="etiq-label" aria-label="Étiquette machine {{ machine.code }}">
+        <div>
+            <div class="etiq-marque">CITRAC · GMAO Maintenance</div>
+            <h1>{{ machine.nom }}</h1>
+            <div class="code">{{ machine.code }}</div>
+            <div class="site">
+                {% if machine.site %}{{ machine.site.nom }}{% endif %}{% if machine.atelier %} · {{ machine.atelier.nom }}{% endif %}
+                {% if machine.localisationPrecise %}<br>{{ machine.localisationPrecise }}{% endif %}
+            </div>
+            {% if machine.criticite %}<div style="margin-top:4mm;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#7b8a80;">Criticité : <strong style="color:#233e2f;">{{ machine.criticite.libelle }}</strong></div>{% endif %}
+        </div>
+        <div class="etiq-qr">
+            {% if qrImage %}<img src="{{ qrImage }}" alt="QR code fiche {{ machine.code }}">{% endif %}
+            <small>Scanner pour ouvrir<br>la fiche machine</small>
+        </div>
+        <div class="etiq-footer">
+            <span>{{ machine.marque ? machine.marque.nom : '' }} {{ machine.modele ? '· ' ~ machine.modele : '' }}{% if machine.numeroSerie %} · N° {{ machine.numeroSerie }}{% endif %}</span>
+            <span>{{ url }}</span>
+        </div>
+    </section>
+
+    <script src="{{ asset('js/maintenance/parc.js') }}"></script>
+</body>
+</html>

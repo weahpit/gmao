@@ -8,7 +8,7 @@
       <div class="cvx-hero-meta">
         <span class="cvx-pill">Volumes en kg</span>
         <span class="cvx-pill">Recalcul automatique</span>
-        {% if page != 'formules' %}<span class="cvx-pill">{{ montrerFermes ? 'Historique affiché' : 'CV actifs' }}</span>{% endif %}
+        {% if page != 'formules' %}<span class="cvx-pill">Tous les CV affichés</span>{% endif %}
       </div>
     </div>
     <div class="cvx-hero-actions">
@@ -34,13 +34,7 @@
 
   {% if page != 'formules' %}
     <p class="cvx-note">
-      Un CV clôturé ou totalement consommé quitte les listes de travail et les choix de création, mais reste conservé dans l’historique et l’apurement.
-      {% if cvsFermes %}
-        <a href="{{ page == 'deblocage' ? path('logistique_cv_deblocage') : path('logistique_cv_execution') }}">Afficher seulement les CV actifs</a>
-      {% else %}
-        <a href="{{ page == 'deblocage' ? path('logistique_cv_deblocage', {fermes: 1}) : path('logistique_cv_execution', {fermes: 1}) }}">Afficher aussi les CV clôturés ou épuisés</a>
-      {% endif %}
-      {% if montrerFermes %} · {{ masquesDeb }} déblocage(s) et {{ masquesExe }} exécution(s) hors listes actives{% endif %}
+      Tous les CV sont affichés, y compris les CV clôturés et ceux dont le solde est à zéro. Les listes de création ne proposent que les CV ouverts et encore disponibles.
     </p>
   {% endif %}
 

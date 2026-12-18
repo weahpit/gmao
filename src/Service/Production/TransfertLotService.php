@@ -4,7 +4,6 @@ namespace App\Service\Production;
 
 use App\Entity\Logistique\Dossier;
 use App\Entity\Logistique\Magasin;
-use App\Entity\User;
 use App\Entity\Production\CasierMagasin;
 use App\Entity\Production\Lot;
 use App\Entity\Production\TransfertLot;
@@ -12,10 +11,6 @@ use App\Entity\Production\TransfertLotLigne;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\LockMode;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Email;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -31,9 +26,6 @@ final class TransfertLotService
         private readonly EntityManagerInterface $em,
         private readonly MagasinageService $magasinage,
         private readonly LoggerInterface $logger,
-        private readonly MailerInterface $mailer,
-        private readonly UrlGeneratorInterface $urlGenerator,
-        #[Autowire('%mail_from%')] private readonly string $mailFrom = 'support.citrac@ndiasoft.com',
     ) {
     }
 
@@ -110,7 +102,7 @@ final class TransfertLotService
     /**
      * @param array<int,array{lot_id?:string,poids?:mixed}> $lignes
      */
-    public function creer(Magasin $magasin, string $type, array $lignes, ?string $commentaire, string $auteur, ?Dossier $destinationDossier = null): TransfertLot
+    public function creer(Magasin $magasin, string $type, array $lignes, ?string $commentaire, string $auteur, ?CasierMagasin $destinationCasier = null, ?Dossier $destinationDossier = null): TransfertLot
     {
         $type = strtoupper(trim($type));
         if (!array_key_exists($type, TransfertLot::TYPES)) {
@@ -129,6 +121,15 @@ final class TransfertLotService
             throw new \DomainException('Une fiche ne peut pas contenir plus de 200 lots.');
         }
         if ($type === TransfertLot::STOCKAGE) {
+            if (count($lignes) !== 1) {
+                throw new \DomainException('Une fiche de stockage concerne un seul lot : un casier ne contient qu’un lot.');
+            }
+            if ($destinationCasier === null) {
+                throw new \DomainException('Choisissez le magasin et le casier de destination.');
+            }
+            if ($destinationCasier->getLot() !== null) {
+                throw new \DomainException('Le casier ' . $destinationCasier->getNom() . ' est déjà occupé. Choisissez un casier libre.');
+            }
             $destinationDossier = null;
         } else {
             if ($destinationDossier === null) {
@@ -137,19 +138,19 @@ final class TransfertLotService
             if ($destinationDossier->isCloture() === true) {
                 throw new \DomainException('Cet ordre de transport est clôturé : choisissez un OT ouvert.');
             }
+            $destinationCasier = null;
         }
 
         $fiche = (new TransfertLot())
             ->setNumero($this->numero())
             ->setType($type)
             ->setMagasinSource($magasin)
+            ->setDestinationCasier($destinationCasier)
             ->setDestinationDossier($destinationDossier)
             ->setCommentaire($commentaire !== '' ? $commentaire : null)
             ->setCreePar($auteur);
 
         $vus = [];
-        $casiersVus = [];
-        $dernierCasier = null;
         foreach ($lignes as $donnee) {
             $id = trim((string) $donnee['lot_id']);
             if (!Uuid::isValid($id)) {
@@ -176,37 +177,11 @@ final class TransfertLotService
                 throw new \DomainException(sprintf('Le lot %s figure déjà dans la fiche %s (%s).', $lot->getNumeroLot(), $autre->getNumero(), $autre->getStatutLibelle()));
             }
 
-            $destinationMagasin = null;
-            $destinationCasier = null;
-            if ($type === TransfertLot::STOCKAGE) {
-                $destinationMagasin = $this->magasinDestination($donnee['destination_magasin'] ?? '');
-                $destinationCasier = $this->casierDestination($donnee['destination_casier'] ?? '');
-                if ($destinationCasier->getLot() !== null) {
-                    throw new \DomainException('Le casier ' . $destinationCasier->getNom() . ' est déjà occupé. Choisissez un casier libre.');
-                }
-                if (!$destinationCasier->getPlan()->getMagasin()->getId()->equals($destinationMagasin->getId())) {
-                    throw new \DomainException('Le casier ' . $destinationCasier->getNom() . ' n’appartient pas au magasin de destination choisi.');
-                }
-                $cleCasier = (string) $destinationCasier->getId();
-                if (isset($casiersVus[$cleCasier])) {
-                    throw new \DomainException('Le casier ' . $destinationCasier->getNom() . ' est choisi pour deux lots : un casier ne contient qu’un lot.');
-                }
-                $casiersVus[$cleCasier] = true;
-                $dernierCasier = $destinationCasier;
-            }
-
-            $ligne = (new TransfertLotLigne())
+            $fiche->addLigne((new TransfertLotLigne())
                 ->setLot($lot)
                 ->setLotNumero($lot->getNumeroLot())
                 ->setProduit($lot->getCodeProduit()?->getLibelle())
-                ->setPoidsKg($poids)
-                ->setDestinationMagasin($destinationMagasin)
-                ->setDestinationCasier($destinationCasier);
-            $fiche->addLigne($ligne);
-        }
-
-        if ($type === TransfertLot::STOCKAGE && $fiche->getLignes()->count() === 1) {
-            $fiche->setDestinationCasier($dernierCasier);
+                ->setPoidsKg($poids));
         }
 
         $this->em->persist($fiche);
@@ -226,9 +201,6 @@ final class TransfertLotService
         }
         if ($fiche->getLignes()->isEmpty()) {
             throw new \DomainException('La fiche ne contient aucun lot.');
-        }
-        if ($fiche->getType() === TransfertLot::STOCKAGE) {
-            $this->verifierDestinationsStockage($fiche);
         }
 
         foreach ($fiche->getLignes() as $ligne) {
@@ -288,6 +260,14 @@ final class TransfertLotService
         }
 
         if ($fiche->getType() === TransfertLot::STOCKAGE) {
+            if ($casier === null) {
+                throw new \DomainException('Choisissez le casier de destination.');
+            }
+            // Le casier peut se trouver dans un autre magasin : le lot change
+            // alors de magasin au moment de l'exécution.
+            if ($casier->getLot() !== null) {
+                throw new \DomainException('Le casier ' . $casier->getNom() . ' est occupé par le lot ' . $casier->getLot()->getNumeroLot() . '. Choisissez un casier libre.');
+            }
             $dossier = null;
         } else {
             if ($dossier === null) {
@@ -317,23 +297,6 @@ final class TransfertLotService
                     throw new \DomainException(sprintf('Lot %s : le disponible a changé (%s kg) et ne couvre plus le poids de la fiche (%s kg).', $lot->getNumeroLot(), $this->kg($dispo), $this->kg($poids)));
                 }
 
-                $casierLigne = null;
-                $magasinLigne = null;
-                if ($fiche->getType() === TransfertLot::STOCKAGE) {
-                    $casierLigne = $ligne->getDestinationCasier() ?? $casier ?? $fiche->getDestinationCasier();
-                    if (!$casierLigne instanceof CasierMagasin) {
-                        throw new \DomainException('Lot ' . $ligne->getLotNumero() . ' : aucune destination n’est enregistrée pour ce lot.');
-                    }
-                    $casierLigne = $this->em->find(CasierMagasin::class, $casierLigne->getId(), LockMode::PESSIMISTIC_WRITE);
-                    if (!$casierLigne instanceof CasierMagasin || $casierLigne->getLot() !== null) {
-                        throw new \DomainException('Lot ' . $ligne->getLotNumero() . ' : le casier de destination est désormais occupé. Reprenez la fiche pour choisir un casier libre.');
-                    }
-                    $magasinLigne = $ligne->getDestinationMagasin() ?? $casierLigne->getPlan()->getMagasin();
-                    if (!$casierLigne->getPlan()->getMagasin()->getId()->equals($magasinLigne->getId())) {
-                        throw new \DomainException('Lot ' . $ligne->getLotNumero() . ' : le casier et le magasin de destination ne correspondent plus.');
-                    }
-                }
-
                 $detail = ['poids' => $poids, 'avant' => $dispo];
                 if ($poids + 0.0005 < $dispo) {
                     $nouveau = $this->fractionner($lot, $poids, $auteur);
@@ -351,14 +314,14 @@ final class TransfertLotService
                     $detail['retire_de'] = $casierActuel->getNom();
                 }
 
-                if ($fiche->getType() === TransfertLot::STOCKAGE) {
-                    $magasinCible = $magasinLigne ?? $casierLigne->getPlan()->getMagasin();
+                if ($fiche->getType() === TransfertLot::STOCKAGE && $casier !== null) {
+                    $magasinCible = $casier->getPlan()->getMagasin();
                     if ($lot->getCodeMagasin() === null || !$lot->getCodeMagasin()->getId()->equals($magasinCible->getId())) {
                         $lot->setCodeMagasin($magasinCible);
                         $detail['magasin_destination'] = $magasinCible->getLibelle();
                     }
-                    $this->magasinage->placerLot($casierLigne, $lot, $auteur, false);
-                    $detail['casier'] = $casierLigne->getNom();
+                    $this->magasinage->placerLot($casier, $lot, $auteur, false);
+                    $detail['casier'] = $casier->getNom();
                 } elseif ($dossier !== null) {
                     $lot->addCodeDossier($dossier);
                     $detail['ot'] = $dossier->getNumeroOt();
@@ -367,12 +330,8 @@ final class TransfertLotService
                 $ligne->marquerExecute($detail);
             }
 
-            $casierFiche = null;
-            if ($fiche->getType() === TransfertLot::STOCKAGE && $fiche->getLignes()->count() === 1) {
-                $casierFiche = $fiche->getLignes()->first()->getDestinationCasier() ?? $fiche->getDestinationCasier();
-            }
             $fiche->setStatut(TransfertLot::EXECUTE)
-                ->setDestinationCasier($casierFiche)
+                ->setDestinationCasier($casier)
                 ->setDestinationDossier($dossier)
                 ->setExecutePar($auteur)
                 ->setExecuteLe(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
@@ -399,57 +358,6 @@ final class TransfertLotService
         return $comptes;
     }
 
-    private function verifierDestinationsStockage(TransfertLot $fiche): void
-    {
-        $casiers = [];
-        foreach ($fiche->getLignes() as $ligne) {
-            $casier = $ligne->getDestinationCasier() ?? $fiche->getDestinationCasier();
-            if (!$casier instanceof CasierMagasin) {
-                throw new \DomainException('Lot ' . $ligne->getLotNumero() . ' : choisissez le magasin et le casier de destination.');
-            }
-            $magasin = $ligne->getDestinationMagasin() ?? $casier->getPlan()->getMagasin();
-            if (!$casier->getPlan()->getMagasin()->getId()->equals($magasin->getId())) {
-                throw new \DomainException('Lot ' . $ligne->getLotNumero() . ' : le casier choisi n’appartient pas au magasin de destination.');
-            }
-            if ($casier->getLot() !== null) {
-                throw new \DomainException('Lot ' . $ligne->getLotNumero() . ' : le casier ' . $casier->getNom() . ' est déjà occupé.');
-            }
-            $cle = (string) $casier->getId();
-            if (isset($casiers[$cle])) {
-                throw new \DomainException('Le casier ' . $casier->getNom() . ' est choisi pour deux lots : un casier ne contient qu’un lot.');
-            }
-            $casiers[$cle] = true;
-        }
-    }
-
-    private function magasinDestination(mixed $id): Magasin
-    {
-        $id = trim((string) $id);
-        if (!Uuid::isValid($id)) {
-            throw new \DomainException('Choisissez le magasin de destination de chaque lot.');
-        }
-        $magasin = $this->em->find(Magasin::class, Uuid::fromString($id));
-        if (!$magasin instanceof Magasin) {
-            throw new \DomainException('Le magasin de destination choisi est introuvable.');
-        }
-
-        return $magasin;
-    }
-
-    private function casierDestination(mixed $id): CasierMagasin
-    {
-        $id = trim((string) $id);
-        if (!Uuid::isValid($id)) {
-            throw new \DomainException('Choisissez le casier de destination de chaque lot.');
-        }
-        $casier = $this->em->find(CasierMagasin::class, Uuid::fromString($id));
-        if (!$casier instanceof CasierMagasin) {
-            throw new \DomainException('Le casier de destination choisi est introuvable.');
-        }
-
-        return $casier;
-    }
-
     private function verifierLot(TransfertLot $fiche, Lot $lot): void
     {
         $magasin = $lot->getCodeMagasin();
@@ -469,77 +377,6 @@ final class TransfertLotService
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
-    }
-
-    /** @return list<string> */
-    public function adressesDirectionLogistique(): array
-    {
-        $adresses = [];
-        $utilisateurs = $this->em->getRepository(User::class)->createQueryBuilder('u')
-            ->where('u.active = true')
-            ->andWhere('u.bloque = false OR u.bloque IS NULL')
-            ->getQuery()
-            ->getResult();
-        foreach ($utilisateurs as $utilisateur) {
-            $email = mb_strtolower(trim((string) $utilisateur->getEmail()));
-            if (in_array('ROLE_DL', $utilisateur->getRoles(), true) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $adresses[$email] = $email;
-            }
-        }
-
-        return array_values($adresses);
-    }
-
-    public function notifierDirectionLogistique(TransfertLot $fiche): int
-    {
-        $destinataires = $this->adressesDirectionLogistique();
-        if ($destinataires === []) {
-            $this->logger->warning('Fiche de transfert soumise sans destinataire ROLE_DL actif.', ['numero' => $fiche->getNumero()]);
-
-            return 0;
-        }
-
-        $lignes = [];
-        foreach ($fiche->getLignes() as $ligne) {
-            $destination = '';
-            if ($fiche->getType() === TransfertLot::STOCKAGE) {
-                $magasin = $ligne->getDestinationMagasin()?->getLibelle();
-                $casier = $ligne->getDestinationCasier()?->getNom();
-                if ($magasin !== null || $casier !== null) {
-                    $destination = ' → ' . ($magasin ?? 'magasin non précisé') . ' / casier ' . ($casier ?? 'non précisé');
-                }
-            }
-            $lignes[] = '- ' . $ligne->getLotNumero() . ' : ' . number_format((float) $ligne->getPoidsKg(), 3, ',', ' ') . ' kg' . $destination;
-        }
-
-        $destinationGenerale = $fiche->getDestinationDossier() !== null
-            ? 'OT ' . $fiche->getDestinationDossier()->getNumeroOt()
-            : 'destinations indiquées lot par lot';
-        $texte = "Bonjour,\n\n"
-            . 'La fiche de transfert ' . $fiche->getNumero() . ' a été soumise par ' . $fiche->getSoumisPar() . " et attend votre décision.\n\n"
-            . 'Type : ' . $fiche->getTypeLibelle() . "\n"
-            . 'Magasin source : ' . $fiche->getMagasinSource()->getLibelle() . "\n"
-            . 'Destination : ' . $destinationGenerale . "\n\n"
-            . implode("\n", $lignes) . "\n\n"
-            . 'Vous pouvez consulter la fiche, la modifier si nécessaire, puis la valider ou l’invalider :' . "\n"
-            . $this->urlGenerator->generate('production_magasinage_transfert_detail', ['id' => (string) $fiche->getId()], UrlGeneratorInterface::ABSOLUTE_URL) . "\n\n"
-            . "Cordialement,\nCITRAC";
-
-        $envoyes = 0;
-        foreach ($destinataires as $destinataire) {
-            try {
-                $this->mailer->send((new Email())
-                    ->from(\App\Service\Notifications\IdentiteExpediteurV96::adresse($this->mailFrom))
-                    ->to($destinataire)
-                    ->subject('CITRAC — Fiche de transfert ' . $fiche->getNumero() . ' à valider')
-                    ->text($texte));
-                ++$envoyes;
-            } catch (\Throwable $e) {
-                $this->logger->error('Notification de fiche de transfert non envoyée', ['numero' => $fiche->getNumero(), 'destinataire' => $destinataire, 'exception' => $e]);
-            }
-        }
-
-        return $envoyes;
     }
 
     private function poids(string $valeur): float

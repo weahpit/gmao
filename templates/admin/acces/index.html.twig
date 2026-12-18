@@ -1,0 +1,188 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Droits d’accès — CITRAC GMAO{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/administration/acces.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Administration</span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Droits d’accès</span>
+{% endblock %}
+
+{% block body %}
+<div class="acces-page">
+    <section class="acces-hero">
+        <span class="acces-kicker"><i data-lucide="shield-check" style="width:16px;height:16px;"></i> Gouvernance des accès</span>
+        <h1>Menus, pages et permissions</h1>
+        <p>Choisissez un groupe, puis accordez page par page les droits de consultation, d’écriture, de suppression, d’impression et d’export. Les contrôles sont appliqués côté serveur avant l’ouverture de chaque page.</p>
+    </section>
+
+    <div class="acces-stats">
+        <div class="acces-stat">
+            <span class="ico"><i data-lucide="users"></i></span>
+            <div><strong>{{ groupes|length }}</strong><span>groupes utilisateurs</span></div>
+        </div>
+        <div class="acces-stat">
+            <span class="ico"><i data-lucide="layout-list"></i></span>
+            <div><strong>{{ nbMenus }}</strong><span>menus et pages déclarés</span></div>
+        </div>
+        <div class="acces-stat">
+            <span class="ico"><i data-lucide="check-check"></i></span>
+            <div><strong>{{ stats.menus }}</strong><span>pages ouvertes à ce groupe</span></div>
+        </div>
+        <div class="acces-stat">
+            <span class="ico"><i data-lucide="key-round"></i></span>
+            <div><strong>{{ stats.droits }}</strong><span>droits accordés</span></div>
+        </div>
+    </div>
+
+    <nav class="acces-tabs" aria-label="Administration des accès">
+        <a href="{{ path('admin_permissions_index') }}" class="actif"><i data-lucide="table-2" style="width:17px;height:17px;"></i> Matrice des droits</a>
+        <a href="{{ path('admin_permissions_menus') }}"><i data-lucide="list-tree" style="width:17px;height:17px;"></i> Menus & pages</a>
+    </nav>
+
+    {% if groupes is empty %}
+        <div class="acces-card acces-empty">
+            <strong>Aucun groupe utilisateur.</strong>
+            Créez un premier groupe pour commencer à définir des droits.
+        </div>
+    {% else %}
+        <div class="acces-layout">
+            <aside class="acces-card">
+                <div class="acces-card-head">
+                    <h2>Groupes</h2>
+                    <button type="button" class="acces-btn" data-bs-toggle="modal" data-bs-target="#modalNouveauGroupe">
+                        <i data-lucide="plus" style="width:14px;height:14px;"></i> Nouveau
+                    </button>
+                </div>
+                <div class="acces-group-list">
+                    {% for g in groupes %}
+                        <a class="acces-group {{ groupe and g.id == groupe.id ? 'actif' }}" href="{{ path('admin_permissions_index', {groupe: g.id}) }}">
+                            <span class="initial">{{ g.nomGroupe|slice(0, 2)|upper }}</span>
+                            <span>
+                                <span class="nom d-block">{{ g.nomGroupe }}</span>
+                                <small>{{ g.users|length }} utilisateur{{ g.users|length > 1 ? 's' : '' }}</small>
+                            </span>
+                            {% if groupe and g.id == groupe.id %}<i data-lucide="chevron-right" style="width:16px;height:16px;margin-left:auto;"></i>{% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            </aside>
+
+            <section class="acces-card">
+                <div class="acces-matrix-head">
+                    <div>
+                        <h2>{{ groupe ? groupe.nomGroupe : 'Sélectionnez un groupe' }}</h2>
+                        <p>Cochez les droits à accorder. Tout droit d’écriture, de suppression, d’impression ou d’export ouvre automatiquement la consultation.</p>
+                    </div>
+                    <label class="acces-search">
+                        <i data-lucide="search" style="width:16px;height:16px;"></i>
+                        <input type="search" id="accesRecherche" placeholder="Filtrer un menu ou une route…" autocomplete="off" aria-label="Filtrer les menus">
+                    </label>
+                </div>
+
+                <div class="acces-note">
+                    <i data-lucide="info" style="width:17px;height:17px;flex:0 0 auto;margin-top:1px;"></i>
+                    <span><strong>Administrateur :</strong> les comptes portant le rôle administrateur conservent tous les droits, indépendamment de cette matrice. Les pages non rattachées à un menu restent accessibles pour ne pas interrompre les anciens modules.</span>
+                </div>
+
+                {% if groupe %}
+                <form method="post" action="{{ path('admin_permissions_enregistrer') }}" id="formDroits">
+                    <input type="hidden" name="_token" value="{{ csrf_token('acces_' ~ groupe.id) }}">
+                    <input type="hidden" name="groupe" value="{{ groupe.id }}">
+
+                    <div class="acces-toolbar">
+                        <button type="button" class="acces-btn" data-action="tout-consulter"><i data-lucide="eye" style="width:14px;height:14px;"></i> Tout consulter</button>
+                        <button type="button" class="acces-btn" data-action="tout-vider"><i data-lucide="eraser" style="width:14px;height:14px;"></i> Tout retirer</button>
+                        <span style="margin-left:auto;align-self:center;color:#7a897f;font-size:.78rem;" id="compteurDroits"></span>
+                    </div>
+
+                    <div class="acces-table-wrap">
+                        <table class="acces-table" id="tableDroits">
+                            <thead>
+                                <tr>
+                                    <th class="menu-col">Menu / page</th>
+                                    {% for cle, libelle in droits %}
+                                        <th scope="col">{{ libelle }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for ligne in arbre %}
+                                {% set m = ligne.menu %}
+                                {% set p = permissions[ligne.id] is defined ? permissions[ligne.id] : null %}
+                                <tr data-search="{{ (ligne.chemin ~ ' ' ~ (m.classnameMenu ?? '') ~ ' ' ~ m.nomMenu)|lower|e('html_attr') }}">
+                                    <td>
+                                        <div class="menu-cell" style="padding-left: {{ ligne.niveau * 18 }}px;">
+                                            <span class="puce"><i data-lucide="{{ m.iconMenu ?: 'file-text' }}" style="width:15px;height:15px;"></i></span>
+                                            <span>
+                                                <span class="libelle">{{ m.nomMenu }}</span>
+                                                {% if not m.actif %}<span class="badge-doux off">Inactif</span>{% endif %}
+                                                <span class="route">{{ m.classnameMenu ?: '—' }}</span>
+                                                {% if ligne.niveau > 0 %}<span class="chemin">{{ ligne.chemin }}</span>{% endif %}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    {% for cle in droits|keys %}
+                                        <td class="droit">
+                                            <label class="switch-droit" title="{{ droits[cle] }} — {{ m.nomMenu }}">
+                                                <input type="checkbox" name="perm[{{ ligne.id }}][{{ cle }}]" value="1" {{ p and p.peut(cle) ? 'checked' }} data-droit="{{ cle }}">
+                                                <span class="piste"></span>
+                                                <span class="visually-hidden">{{ droits[cle] }} pour {{ m.nomMenu }}</span>
+                                            </label>
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="6" class="acces-empty">Aucun menu déclaré. Ajoutez vos pages depuis l’onglet « Menus & pages ».</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="acces-savebar">
+                        <span class="resume">Groupe <strong>{{ groupe.nomGroupe }}</strong> · {{ stats.ecriture }} page{{ stats.ecriture > 1 ? 's' : '' }} en écriture · {{ stats.suppression }} en suppression</span>
+                        <div class="d-flex gap-2">
+                            <a href="{{ path('admin_permissions_menus') }}" class="btn btn-outline-secondary" style="border-radius:9px;">Gérer les menus</a>
+                            <button type="submit" class="btn btn-success" style="border-radius:9px;background:#2d6049;border-color:#2d6049;"><i data-lucide="save" style="width:16px;height:16px;"></i> Enregistrer les droits</button>
+                        </div>
+                    </div>
+                </form>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="modalNouveauGroupe" tabindex="-1" aria-labelledby="titreNouveauGroupe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:16px;overflow:hidden;">
+            <form method="post" action="{{ path('admin_permissions_groupe') }}">
+                <div class="modal-header" style="background:#234f3c;color:#fff;">
+                    <h2 class="modal-title fs-5" id="titreNouveauGroupe">Nouveau groupe</h2>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="_token" value="{{ csrf_token('acces_groupe') }}">
+                    <label class="form-label fw-bold" for="nom_groupe">Nom du groupe</label>
+                    <input class="form-control" id="nom_groupe" name="nom_groupe" maxlength="100" required placeholder="Ex. RESPONSABLE MAINTENANCE">
+                    <div class="form-text">Le groupe est créé sans droit. Vous définirez ensuite ses accès dans la matrice.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="background:#2d6049;border-color:#2d6049;">Créer le groupe</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/admin/acces.js') }}"></script>
+{% endblock %}

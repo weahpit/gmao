@@ -3,17 +3,20 @@
 {% block body %}
 {% set titre = 'CV d’exécution' %}
 {% set intro = 'Les contrats d’exécution consomment le volume du CV de déblocage. Corrigez un numéro, une période ou un volume : le disponible et le solde sont recalculés sans jamais dépasser le volume accordé.' %}
+{% set filtreRoute = 'logistique_cv_execution' %}
+{% set filtrePlaceholder = 'N° d’exécution, période ou CV de déblocage' %}
+{% set etatOptions = {'tous': 'Tous les CV', 'actifs': 'Actifs', 'clotures': 'Clôturés', 'zero': 'Solde à zéro'} %}
 {% include 'logistique/gestion/_cvs_header.html.twig' %}
 
 <section class="cvx-card cvx-card-create">
   <header class="cvx-card-head">
     <div><span class="cvx-step">Nouveau</span><h2>Créer un contrat d’exécution</h2></div>
-    <span class="cvx-count">{{ executions|length }} contrat(s) affiché(s)</span>
+    <span class="cvx-count">{{ executions|length }} / {{ executionsTous|length }} contrat(s) affiché(s)</span>
   </header>
   <form method="post" class="cvx-form-grid">
     <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
     <input type="hidden" name="action" value="execution">
-    <label class="cvx-field"><span>CV de déblocage</span><select name="deblocage" required><option value="">Sélectionnez</option>{% for d in deblocages %}<option value="{{ d.id }}">{{ d.numeroCv }} — solde {{ bilansDeb[d.id ~ ''].restant|number_format(3, ',', ' ') }} kg</option>{% endfor %}</select></label>
+    <label class="cvx-field"><span>CV de déblocage</span><select name="deblocage" required><option value="">Sélectionnez</option>{% for d in deblocagesDisponibles %}<option value="{{ d.id }}">{{ d.numeroCv }} — solde {{ bilansDeb[d.id ~ ''].restant|number_format(3, ',', ' ') }} kg</option>{% endfor %}</select></label>
     <label class="cvx-field"><span>Période</span><input name="periode" maxlength="100" placeholder="Ex. Novembre 2026"></label>
     <label class="cvx-field"><span>N° CV d’exécution</span><input name="numero" maxlength="25" required placeholder="Ex. EXE-2026-001"></label>
     <label class="cvx-field"><span>Volume octroyé (kg)</span><input type="number" name="volume" min="0.001" step="0.001" required placeholder="0.000"></label>
@@ -26,6 +29,7 @@
     <div><span class="cvx-step">Suivi</span><h2>Contrats et consommation</h2></div>
     <span class="cvx-hint">La consommation est convertie en poids fève avant déduction.</span>
   </header>
+  {% include 'logistique/gestion/_cvs_filters.html.twig' %}
   <div class="cvx-table-scroll">
     <table class="exp-table cvx-table">
       <thead><tr><th>Exécution / déblocage</th><th class="num">Volume octroyé (kg fève)</th><th class="num">Consommé (kg fève)</th><th class="num">Restant (kg fève)</th><th>Correction</th><th>Statut / clôture</th>{% if peut_supprimer %}<th>Suppression</th>{% endif %}</tr></thead>

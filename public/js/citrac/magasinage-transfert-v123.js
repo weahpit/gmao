@@ -16,7 +16,10 @@
 
   var blocStockage = document.getElementById('trf-dest-stockage');
   var blocEmpotage = document.getElementById('trf-dest-empotage');
+  var magasinDest = document.getElementById('trf-dest-magasin');
+  var casierDest = document.getElementById('trf-dest-casier');
   var dossierDest = document.getElementById('trf-dest-dossier');
+  var noteDest = document.getElementById('trf-dest-note');
   var recherche = document.getElementById('trf-recherche');
   var compteur = document.getElementById('trf-compteur');
   var aucun = document.getElementById('trf-aucun-resultat');
@@ -27,7 +30,6 @@
   var recapLots = document.getElementById('trf-recap-lots');
   var recapPoids = document.getElementById('trf-recap-poids');
   var boutonCreer = document.getElementById('trf-creer');
-  var colonnesDestination = Array.prototype.slice.call(document.querySelectorAll('.trf-dest-col'));
 
   function typeCourant() {
     var choix = document.querySelector('input[name="type"]:checked');
@@ -47,109 +49,72 @@
     return document.getElementById('poids-' + caseLot.value);
   }
 
-  function ligneDe(caseLot) {
-    return caseLot.closest('.trf-ligne');
+  function synchroniserPoids(caseLot) {
+    var poids = poidsDe(caseLot);
+    if (!poids) { return; }
+    poids.disabled = !caseLot.checked;
+    if (caseLot.checked && !poids.value) { poids.value = caseLot.getAttribute('data-poids') || ''; }
   }
 
-  function initialiserMagasins(ligne) {
-    var magasin = ligne.querySelector('.trf-dest-magasin');
-    if (!magasin || magasin.getAttribute('data-init') === '1') { return; }
-    magasin.innerHTML = '';
-    var vide = document.createElement('option');
-    vide.value = '';
-    vide.textContent = 'Choisir un magasin…';
-    magasin.appendChild(vide);
+  function initialiserDestinations() {
+    if (!magasinDest) { return; }
+    var sourceId = (document.getElementById('trf-magasin-source') || {}).value || '';
+    var premier = '';
     Object.keys(destinations).forEach(function (id) {
       var infos = destinations[id] || {};
       var option = document.createElement('option');
       option.value = id;
       option.textContent = infos.magasin || id;
-      if (!infos.casiers || infos.casiers.length === 0) {
-        option.textContent += ' (aucun casier libre)';
-        option.disabled = true;
-      }
-      magasin.appendChild(option);
+      var vide = !infos.casiers || infos.casiers.length === 0;
+      if (vide) { option.textContent += ' (aucun casier libre)'; option.disabled = true; }
+      else if (!premier) { premier = id; }
+      magasinDest.appendChild(option);
     });
-    magasin.setAttribute('data-init', '1');
+    if (sourceId && destinations[sourceId] && destinations[sourceId].casiers && destinations[sourceId].casiers.length) {
+      magasinDest.value = sourceId;
+    } else if (premier) {
+      magasinDest.value = premier;
+    }
+    remplirCasiers();
   }
 
-  function casiersUtilises(saufLigne) {
-    var utilises = {};
-    cases.forEach(function (caseLot) {
-      if (!caseLot.checked) { return; }
-      var ligne = ligneDe(caseLot);
-      if (!ligne || ligne === saufLigne) { return; }
-      var casier = ligne.querySelector('.trf-dest-casier');
-      if (casier && casier.value) { utilises[casier.value] = true; }
-    });
-    return utilises;
-  }
-
-  function remplirCasiers(ligne) {
-    var magasin = ligne.querySelector('.trf-dest-magasin');
-    var casier = ligne.querySelector('.trf-dest-casier');
-    if (!magasin || !casier) { return; }
-    var ancienne = casier.value;
-    var infos = destinations[magasin.value] || null;
-    casier.innerHTML = '';
-    var vide = document.createElement('option');
-    vide.value = '';
-    vide.textContent = infos && infos.casiers && infos.casiers.length ? 'Choisir un casier…' : 'Aucun casier libre';
-    casier.appendChild(vide);
-    if (!infos || !infos.casiers) { casier.disabled = true; return; }
-    var utilises = casiersUtilises(ligne);
-    infos.casiers.forEach(function (item) {
+  function remplirCasiers() {
+    if (!casierDest) { return; }
+    var infos = destinations[magasinDest.value] || null;
+    casierDest.innerHTML = '';
+    var placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Choisir un casier libre…';
+    casierDest.appendChild(placeholder);
+    if (!infos || !infos.casiers || infos.casiers.length === 0) {
+      casierDest.disabled = true;
+      if (noteDest) { noteDest.textContent = 'Aucun casier libre dans ce magasin. Choisissez un autre magasin ou libérez un casier.'; }
+      return;
+    }
+    infos.casiers.forEach(function (casier) {
       var option = document.createElement('option');
-      option.value = item.id;
-      option.textContent = utilises[item.id] ? item.nom + ' (déjà choisi)' : item.nom;
-      option.disabled = !!utilises[item.id];
-      casier.appendChild(option);
+      option.value = casier.id;
+      option.textContent = casier.nom;
+      casierDest.appendChild(option);
     });
-    if (ancienne) { casier.value = ancienne; }
-    casier.disabled = false;
-  }
-
-  function synchroniserLigne(caseLot) {
-    var ligne = ligneDe(caseLot);
-    if (!ligne) { return; }
-    var poids = poidsDe(caseLot);
-    var magasin = ligne.querySelector('.trf-dest-magasin');
-    var casier = ligne.querySelector('.trf-dest-casier');
-    var stockage = typeCourant() === 'STOCKAGE';
-    if (poids) {
-      poids.disabled = !caseLot.checked;
-      if (caseLot.checked && !poids.value) { poids.value = caseLot.getAttribute('data-poids') || ''; }
-    }
-    if (magasin) {
-      magasin.disabled = !caseLot.checked || !stockage;
-      magasin.required = caseLot.checked && stockage;
-      if (!magasin.disabled) { initialiserMagasins(ligne); }
-    }
-    if (casier) {
-      casier.disabled = !caseLot.checked || !stockage || !magasin || !magasin.value;
-      casier.required = caseLot.checked && stockage;
-    }
-    ligne.classList.toggle('is-selected', caseLot.checked);
-  }
-
-  function synchroniserToutesLignes() {
-    cases.forEach(synchroniserLigne);
+    casierDest.disabled = typeCourant() !== 'STOCKAGE';
+    if (noteDest) { noteDest.textContent = infos.casiers.length + ' casier(s) libre(s) dans ' + infos.magasin + '.'; }
   }
 
   function majType() {
     var stockage = typeCourant() === 'STOCKAGE';
     if (blocStockage) { blocStockage.hidden = !stockage; }
     if (blocEmpotage) { blocEmpotage.hidden = stockage; }
-    if (dossierDest) {
-      dossierDest.disabled = stockage;
-      dossierDest.required = !stockage;
-    }
-    colonnesDestination.forEach(function (colonne) { colonne.hidden = !stockage; });
+    if (casierDest) { casierDest.disabled = !stockage; }
+    if (dossierDest) { dossierDest.disabled = stockage; }
     Array.prototype.forEach.call(document.querySelectorAll('.trf-type-carte'), function (carte) {
       var radio = carte.querySelector('input[type="radio"]');
       carte.classList.toggle('is-actif', !!(radio && radio.checked));
     });
-    synchroniserToutesLignes();
+    if (stockage) {
+      var coches = cases.filter(function (c) { return c.checked; });
+      coches.slice(1).forEach(function (c) { c.checked = false; synchroniserPoids(c); });
+    }
     selection();
   }
 
@@ -178,40 +143,18 @@
     }, 0);
     if (selectionPill) { selectionPill.textContent = coches.length + ' sélectionné' + (coches.length > 1 ? 's' : ''); }
     if (recapLots) { recapLots.textContent = coches.length === 0 ? 'Aucun lot sélectionné' : coches.length + ' lot(s) sélectionné(s)'; }
-    if (recapPoids) {
-      recapPoids.textContent = coches.length === 0
-        ? 'Choisissez au moins un lot.'
-        : poids.toLocaleString('fr-FR', {maximumFractionDigits: 3}) + ' kg à transférer';
-    }
-
-    var stockage = typeCourant() === 'STOCKAGE';
-    var destinationOk = true;
-    var poidsOk = coches.length > 0;
-    var casiers = {};
-    if (stockage) {
-      coches.forEach(function (caseLot) {
-        var ligne = ligneDe(caseLot);
-        var magasin = ligne ? ligne.querySelector('.trf-dest-magasin') : null;
-        var casier = ligne ? ligne.querySelector('.trf-dest-casier') : null;
-        var champ = poidsDe(caseLot);
-        if (!magasin || !casier || !magasin.value || !casier.value) { destinationOk = false; }
-        if (casier && casier.value) {
-          if (casiers[casier.value]) { destinationOk = false; }
-          casiers[casier.value] = true;
-        }
-        if (!champ || nombre(champ.value) <= 0) { poidsOk = false; }
-      });
+    if (recapPoids) { recapPoids.textContent = coches.length === 0 ? 'Choisissez au moins un lot.' : poids.toLocaleString('fr-FR', {maximumFractionDigits: 3}) + ' kg à transférer'; }
+    var destinationOk;
+    if (typeCourant() === 'STOCKAGE') {
+      destinationOk = !!(casierDest && !casierDest.disabled && casierDest.value);
     } else {
       destinationOk = !!(dossierDest && !dossierDest.disabled && dossierDest.value);
-      coches.forEach(function (caseLot) {
-        var champ = poidsDe(caseLot);
-        if (!champ || nombre(champ.value) <= 0) { poidsOk = false; }
-      });
     }
-
-    if (boutonCreer) {
-      boutonCreer.disabled = !poidsOk || !destinationOk || !form.checkValidity();
-    }
+    if (boutonCreer) { boutonCreer.disabled = coches.length === 0 || !destinationOk || !form.checkValidity(); }
+    Array.prototype.forEach.call(document.querySelectorAll('.trf-ligne'), function (ligne) {
+      var c = ligne.querySelector('.trf-lot');
+      ligne.classList.toggle('is-selected', !!(c && c.checked));
+    });
     if (tout) {
       var visibles = lignes.filter(function (l) { return !l.hidden; });
       tout.checked = visibles.length > 0 && visibles.every(function (l) {
@@ -223,54 +166,48 @@
 
   function cocherVisibles() {
     var visibles = lignes.filter(function (l) { return !l.hidden; });
+    var stockage = typeCourant() === 'STOCKAGE';
     var tousCoches = visibles.length > 0 && visibles.every(function (l) {
       var c = l.querySelector('.trf-lot');
       return c && c.checked;
     });
-    visibles.forEach(function (ligne) {
-      var c = ligne.querySelector('.trf-lot');
-      if (c) {
-        c.checked = !tousCoches;
-        synchroniserLigne(c);
+    if (stockage) {
+      cases.forEach(function (c) { c.checked = false; synchroniserPoids(c); });
+      if (visibles.length) {
+        var premier = visibles[0].querySelector('.trf-lot');
+        if (premier) { premier.checked = true; synchroniserPoids(premier); }
       }
-    });
+    } else {
+      visibles.forEach(function (l) {
+        var c = l.querySelector('.trf-lot');
+        if (c) { c.checked = !tousCoches; synchroniserPoids(c); }
+      });
+    }
     selection();
   }
 
+  if (magasinDest) {
+    magasinDest.addEventListener('change', function () { remplirCasiers(); selection(); });
+  }
+  if (casierDest) { casierDest.addEventListener('change', selection); }
+  if (dossierDest) { dossierDest.addEventListener('change', selection); }
   Array.prototype.forEach.call(document.querySelectorAll('input[name="type"]'), function (radio) {
     radio.addEventListener('change', majType);
   });
-
   cases.forEach(function (caseLot) {
-    synchroniserLigne(caseLot);
+    synchroniserPoids(caseLot);
     caseLot.addEventListener('change', function () {
-      synchroniserLigne(caseLot);
+      if (caseLot.checked && typeCourant() === 'STOCKAGE') {
+        cases.forEach(function (autre) {
+          if (autre !== caseLot && autre.checked) { autre.checked = false; synchroniserPoids(autre); }
+        });
+      }
       selection();
     });
   });
-
-  lignes.forEach(function (ligne) {
-    var magasin = ligne.querySelector('.trf-dest-magasin');
-    var casier = ligne.querySelector('.trf-dest-casier');
-    if (magasin) {
-      magasin.addEventListener('change', function () {
-        remplirCasiers(ligne);
-        synchroniserLigne(ligne.querySelector('.trf-lot'));
-        selection();
-      });
-    }
-    if (casier) {
-      casier.addEventListener('change', function () {
-        synchroniserLigne(ligne.querySelector('.trf-lot'));
-        selection();
-      });
-    }
-  });
-
   Array.prototype.forEach.call(document.querySelectorAll('.trf-poids'), function (champ) {
     champ.addEventListener('input', selection);
   });
-  if (dossierDest) { dossierDest.addEventListener('change', selection); }
   if (recherche) { recherche.addEventListener('input', filtrer); }
   if (tout) { tout.addEventListener('change', cocherVisibles); }
   var boutonCocher = document.getElementById('trf-cocher-visibles');
@@ -278,12 +215,13 @@
   var boutonDecocher = document.getElementById('trf-decocher');
   if (boutonDecocher) {
     boutonDecocher.addEventListener('click', function () {
-      cases.forEach(function (c) { c.checked = false; synchroniserLigne(c); });
+      cases.forEach(function (c) { c.checked = false; synchroniserPoids(c); });
       selection();
     });
   }
   if (form) { form.addEventListener('input', selection); }
 
+  initialiserDestinations();
   majType();
   filtrer();
   selection();

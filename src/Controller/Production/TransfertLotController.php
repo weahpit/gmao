@@ -6,7 +6,6 @@ use App\Entity\Logistique\Dossier;
 use App\Entity\Logistique\Magasin;
 use App\Entity\Production\CasierMagasin;
 use App\Entity\Production\TransfertLot;
-use App\Service\Production\TransfertLotOption;
 use App\Service\Production\TransfertLotService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -32,7 +31,6 @@ final class TransfertLotController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TransfertLotService $transferts,
-        private readonly TransfertLotOption $option,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -145,27 +143,7 @@ final class TransfertLotController extends AbstractController
             'peutPreparer' => $this->aUnRole(self::ROLES_PREPARATION),
             'peutValider' => $this->aUnRole(self::ROLES_VALIDATION),
             'peutExecuter' => $this->aUnRole(self::ROLES_EXECUTION),
-            'estAdmin' => $this->isGranted('ROLE_ADMIN'),
-            'optionRestrictionOt' => $this->option->restrictionOtActive(),
-            'optionInstallable' => $this->option->tableDisponible(),
         ]);
-    }
-
-    #[Route('/option', name: 'production_magasinage_transfert_option', methods: ['POST'])]
-    public function option(Request $r): Response
-    {
-        $this->acces(['ROLE_ADMIN']);
-        try {
-            $this->csrf($r);
-            $this->option->enregistrer($r->request->getBoolean('restriction_ot'), $this->auteur());
-            $this->addFlash('success', $r->request->getBoolean('restriction_ot')
-                ? 'Option activée : un OT ne proposera que les lots de ses fiches d’empotage validées.'
-                : 'Option désactivée : tous les lots disponibles restent proposés pour un OT.');
-        } catch (\Throwable $e) {
-            return $this->echec($e, 'production_magasinage_transferts');
-        }
-
-        return $this->redirectToRoute('production_magasinage_transferts', [], 303);
     }
 
     #[Route('/nouvelle', name: 'production_magasinage_transfert_nouvelle', methods: ['GET'])]
@@ -224,19 +202,17 @@ final class TransfertLotController extends AbstractController
             $magasin = $this->magasin((string) $r->request->get('magasin', ''));
             $lots = (array) $r->request->all('lots');
             $poids = (array) $r->request->all('poids');
-            $destinations = (array) $r->request->all('destinations');
             $lignes = [];
             foreach ($lots as $lotId) {
                 if (!is_string($lotId)) {
                     continue;
                 }
-                $destination = is_array($destinations[$lotId] ?? null) ? $destinations[$lotId] : [];
-                $lignes[] = [
-                    'lot_id' => $lotId,
-                    'poids' => $poids[$lotId] ?? '',
-                    'destination_magasin' => $destination['magasin'] ?? '',
-                    'destination_casier' => $destination['casier'] ?? '',
-                ];
+                $lignes[] = ['lot_id' => $lotId, 'poids' => $poids[$lotId] ?? ''];
+            }
+            $destinationCasier = null;
+            $idCasier = (string) $r->request->get('destination_casier', '');
+            if ($idCasier !== '' && Uuid::isValid($idCasier)) {
+                $destinationCasier = $this->em->find(CasierMagasin::class, Uuid::fromString($idCasier));
             }
             $destinationDossier = null;
             $idDossier = (string) $r->request->get('destination_dossier', '');
@@ -249,6 +225,7 @@ final class TransfertLotController extends AbstractController
                 $lignes,
                 $r->request->get('commentaire'),
                 $this->auteur(),
+                $destinationCasier,
                 $destinationDossier
             );
             $this->addFlash('success', 'Fiche ' . $fiche->getNumero() . ' créée en brouillon. Soumettez-la pour validation.');
@@ -275,6 +252,8 @@ final class TransfertLotController extends AbstractController
             'peutPreparer' => $this->aUnRole(self::ROLES_PREPARATION),
             'peutValider' => $this->aUnRole(self::ROLES_VALIDATION),
             'peutExecuter' => $this->aUnRole(self::ROLES_EXECUTION),
+            'casiersLibres' => $fiche->estValide() && $fiche->getType() === TransfertLot::STOCKAGE
+                ? $this->transferts->casiersLibres($fiche->getMagasinSource()) : [],
         ]);
     }
 
@@ -286,9 +265,7 @@ final class TransfertLotController extends AbstractController
         try {
             $this->csrf($r);
             $this->transferts->soumettre($fiche, $this->auteur());
-            $envoyes = $this->transferts->notifierDirectionLogistique($fiche);
-            $this->addFlash('success', 'Fiche ' . $fiche->getNumero() . ' soumise : elle attend la validation de la Direction Logistique ou du DG.'
-                . ($envoyes > 0 ? ' Un e-mail a été envoyé à la Direction Logistique.' : ' Aucun e-mail n’a pu être envoyé : vérifiez les comptes ROLE_DL actifs.'));
+            $this->addFlash('success', 'Fiche ' . $fiche->getNumero() . ' soumise : elle attend la validation de la Direction Logistique ou du DG.');
         } catch (\Throwable $e) {
             return $this->echec($e, 'production_magasinage_transfert_detail', ['id' => $id]);
         }
@@ -345,19 +322,17 @@ final class TransfertLotController extends AbstractController
             return $this->redirectToRoute('production_magasinage_transfert_detail', ['id' => $id], 303);
         }
 
-        $besoinCasier = $this->besoinCasier($fiche);
         if ($r->isMethod('POST')) {
             try {
                 $this->csrf($r);
                 $casier = null;
                 $dossier = null;
-                if ($fiche->getType() === TransfertLot::STOCKAGE && $besoinCasier) {
+                if ($fiche->getType() === TransfertLot::STOCKAGE) {
                     $idCasier = (string) $r->request->get('casier', '');
                     if ($idCasier !== '') {
                         $casier = Uuid::isValid($idCasier) ? $this->em->find(CasierMagasin::class, Uuid::fromString($idCasier)) : null;
                     }
-                }
-                if ($fiche->getType() === TransfertLot::EMPOTAGE) {
+                } else {
                     $idDossier = (string) $r->request->get('dossier', '');
                     if ($idDossier !== '') {
                         $dossier = Uuid::isValid($idDossier) ? $this->em->find(Dossier::class, Uuid::fromString($idDossier)) : null;
@@ -374,24 +349,8 @@ final class TransfertLotController extends AbstractController
 
         return $this->render('production/magasinage/transferts/executer.html.twig', [
             'fiche' => $fiche,
+            'groupesCasiers' => $fiche->getType() === TransfertLot::STOCKAGE ? $this->transferts->casiersLibresGroupes() : [],
             'dossiers' => $fiche->getType() === TransfertLot::EMPOTAGE ? $this->transferts->dossiersOuverts() : [],
-            'besoinCasier' => $besoinCasier,
-            'groupesCasiers' => $besoinCasier ? $this->transferts->casiersLibresGroupes() : [],
         ]);
-    }
-
-    /** Une ancienne fiche sans destination par lot peut encore être exécutée avec un casier global. */
-    private function besoinCasier(TransfertLot $fiche): bool
-    {
-        if ($fiche->getType() !== TransfertLot::STOCKAGE || $fiche->getDestinationCasier() !== null) {
-            return false;
-        }
-        foreach ($fiche->getLignes() as $ligne) {
-            if ($ligne->getDestinationCasier() === null) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

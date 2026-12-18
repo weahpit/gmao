@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block title %}Nouvelle fiche de transfert{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=127">{% endblock %}
-{% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/magasinage-transfert-v123.js') }}?v=127" defer></script>{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="{{ asset('css/citrac/magasinage-v122.css') }}?v=124">{% endblock %}
+{% block javascripts %}{{ parent() }}<script src="{{ asset('js/citrac/magasinage-transfert-v123.js') }}?v=124" defer></script>{% endblock %}
 {% block breadcrumb %}
   <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
   <span class="breadcrumb-sep">/</span>
@@ -22,7 +22,7 @@
     <div class="trf-hero-texte">
       <span class="mgz-eyebrow">Production · Magasinage · Transfert de lots</span>
       <h1>Nouvelle fiche de transfert</h1>
-      <p>Recherchez les lots, cochez-les, puis indiquez pour chacun le poids et sa destination. La fiche part en brouillon puis attend la validation de la Direction Logistique ou du DG.</p>
+      <p>Choisissez la destination, recherchez les lots et cochez-les. La fiche part en brouillon puis attend la validation de la Direction Logistique ou du DG.</p>
     </div>
     <div class="trf-hero-actions">
       <a class="mgz-btn mgz-btn-ghost" href="{{ path('production_magasinage_transferts') }}">← Fiches</a>
@@ -62,7 +62,7 @@
                   {% else %}<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>{% endif %}
                 </span>
                 <strong>{{ libelle }}</strong>
-                <small>{% if code == 'STOCKAGE' %}Plusieurs lots · un magasin et un casier libre par lot{% else %}Plusieurs lots · un OT non clôturé{% endif %}</small>
+                <small>{% if code == 'STOCKAGE' %}Un seul lot · un casier libre{% else %}Plusieurs lots · un OT non clôturé{% endif %}</small>
               </label>
             {% endfor %}
           </div>
@@ -75,7 +75,11 @@
           </header>
 
           <div id="trf-dest-stockage" class="trf-dest">
-            <p class="trf-aide">Pour chaque lot coché, choisissez son magasin de destination puis un casier libre dans ce magasin. Ces deux informations sont obligatoires et apparaissent sur la ligne du lot.</p>
+            <div class="trf-champs">
+              <label>Magasin de destination<select id="trf-dest-magasin"></select></label>
+              <label>Casier libre<select id="trf-dest-casier" name="destination_casier" required></select></label>
+            </div>
+            <p class="trf-aide" id="trf-dest-note">Sélectionnez un magasin puis un casier libre.</p>
           </div>
 
           <div id="trf-dest-empotage" class="trf-dest" hidden>
@@ -117,7 +121,7 @@
 
         <div class="trf-table-wrap">
           <table class="trf-table">
-            <thead><tr><th class="trf-check"><input type="checkbox" id="trf-tout" aria-label="Cocher les lots affichés"></th><th>Lot</th><th>Produit</th><th>Propriétaire</th><th>Qualité</th><th class="num">Poids disponible</th><th class="num">Poids à transférer</th><th class="trf-dest-col">Magasin destination</th><th class="trf-dest-col">Casier destination</th></tr></thead>
+            <thead><tr><th class="trf-check"><input type="checkbox" id="trf-tout" aria-label="Cocher les lots affichés"></th><th>Lot</th><th>Produit</th><th>Propriétaire</th><th>Qualité</th><th class="num">Poids disponible</th><th class="num">Poids à transférer</th></tr></thead>
             <tbody id="trf-lots">
             {% for lot in lots %}
               <tr class="trf-ligne" data-search="{{ (lot.numeroLot ~ ' ' ~ (lot.codeProduit ? lot.codeProduit.libelle : '') ~ ' ' ~ (lot.codeProprio ? lot.codeProprio.denomination : '') ~ ' ' ~ (lot.qualite ?: ''))|lower }}">
@@ -128,8 +132,6 @@
                 <td>{% if lot.qualite %}<span class="trf-qualite">{{ lot.qualite }}</span>{% else %}—{% endif %}</td>
                 <td class="num">{{ lot.poidsNetDispo|default(0)|number_format(3, ',', ' ') }} <small>kg</small></td>
                 <td class="num trf-poids-cell"><input class="trf-poids" id="poids-{{ lot.id }}" type="number" name="poids[{{ lot.id }}]" min="0.001" step="0.001" value="{{ lot.poidsNetDispo }}" aria-label="Poids à transférer pour le lot {{ lot.numeroLot }}"><span>kg</span></td>
-                <td class="trf-dest-col"><select class="trf-dest-magasin" name="destinations[{{ lot.id }}][magasin]" aria-label="Magasin de destination du lot {{ lot.numeroLot }}" disabled><option value="">Choisir un magasin…</option></select></td>
-                <td class="trf-dest-col"><select class="trf-dest-casier" name="destinations[{{ lot.id }}][casier]" aria-label="Casier de destination du lot {{ lot.numeroLot }}" disabled><option value="">Choisir un casier…</option></select></td>
               </tr>
             {% endfor %}
             <tr id="trf-aucun-resultat" hidden><td colspan="7" class="trf-aucun">Aucun lot ne correspond à cette recherche.</td></tr>

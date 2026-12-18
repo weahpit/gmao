@@ -3,6 +3,9 @@
 namespace App\Entity;
 
 use App\Entity\Maintenance\FicheIntervention;
+use App\Entity\Maintenance\MachineDocument;
+use App\Entity\Maintenance\MachineTypologie;
+use App\Entity\Maintenance\Organe;
 use App\Repository\EquipementRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -21,6 +24,41 @@ class Equipement
 
     #[ORM\Column(length: 20)]
     private ?string $code = null;
+
+    #[ORM\ManyToOne(inversedBy: 'machines')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Site $site = null;
+
+    #[ORM\ManyToOne(inversedBy: 'machines')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Atelier $atelier = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $photo = null;
+
+    #[ORM\Column(name: 'fiche_technique', type: Types::TEXT, nullable: true)]
+    private ?string $fiche_technique = null;
+
+    #[ORM\Column(name: 'annee_mise_service', nullable: true)]
+    private ?int $annee_mise_service = null;
+
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $constructeur = null;
+
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $puissance = null;
+
+    #[ORM\Column(length: 80, nullable: true)]
+    private ?string $capacite = null;
+
+    #[ORM\Column(name: 'localisation_precise', length: 255, nullable: true)]
+    private ?string $localisation_precise = null;
+
+    #[ORM\Column(options: ['default' => true])]
+    private bool $actif = true;
+
+    #[ORM\Column(name: 'date_derniere_maintenance', type: Types::DATE_MUTABLE, nullable: true)]
+    private ?\DateTime $date_derniere_maintenance = null;
 
     #[ORM\ManyToOne(inversedBy: 'equipements')]
     private ?Marque $marque = null;
@@ -82,10 +120,31 @@ class Equipement
     #[ORM\Column(nullable: true)]
     private ?int $seuil = null;
 
+    /**
+     * @var Collection<int, Organe>
+     */
+    #[ORM\OneToMany(targetEntity: Organe::class, mappedBy: 'machine')]
+    private Collection $organes;
+
+    /**
+     * @var Collection<int, MachineDocument>
+     */
+    #[ORM\OneToMany(targetEntity: MachineDocument::class, mappedBy: 'machine')]
+    private Collection $documents;
+
+    /**
+     * @var Collection<int, MachineTypologie>
+     */
+    #[ORM\OneToMany(targetEntity: MachineTypologie::class, mappedBy: 'machine')]
+    private Collection $typologies;
+
     public function __construct()
     {
         $this->mouvementEquipements = new ArrayCollection();
         $this->ficheInterventions = new ArrayCollection();
+        $this->organes = new ArrayCollection();
+        $this->documents = new ArrayCollection();
+        $this->typologies = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -353,6 +412,225 @@ class Equipement
     public function setSeuil(?int $seuil): static
     {
         $this->seuil = $seuil;
+
+        return $this;
+    }
+
+    public function getSite(): ?Site
+    {
+        return $this->site;
+    }
+
+    public function setSite(?Site $site): static
+    {
+        $this->site = $site;
+
+        return $this;
+    }
+
+    public function getAtelier(): ?Atelier
+    {
+        return $this->atelier;
+    }
+
+    public function setAtelier(?Atelier $atelier): static
+    {
+        $this->atelier = $atelier;
+
+        return $this;
+    }
+
+    public function getPhoto(): ?string
+    {
+        return $this->photo;
+    }
+
+    public function setPhoto(?string $photo): static
+    {
+        $this->photo = $photo;
+
+        return $this;
+    }
+
+    public function getFicheTechnique(): ?string
+    {
+        return $this->fiche_technique;
+    }
+
+    public function setFicheTechnique(?string $fiche_technique): static
+    {
+        $this->fiche_technique = $fiche_technique;
+
+        return $this;
+    }
+
+    public function getAnneeMiseService(): ?int
+    {
+        return $this->annee_mise_service;
+    }
+
+    public function setAnneeMiseService(?int $annee_mise_service): static
+    {
+        $this->annee_mise_service = $annee_mise_service;
+
+        return $this;
+    }
+
+    public function getConstructeur(): ?string
+    {
+        return $this->constructeur;
+    }
+
+    public function setConstructeur(?string $constructeur): static
+    {
+        $this->constructeur = $constructeur;
+
+        return $this;
+    }
+
+    public function getPuissance(): ?string
+    {
+        return $this->puissance;
+    }
+
+    public function setPuissance(?string $puissance): static
+    {
+        $this->puissance = $puissance;
+
+        return $this;
+    }
+
+    public function getCapacite(): ?string
+    {
+        return $this->capacite;
+    }
+
+    public function setCapacite(?string $capacite): static
+    {
+        $this->capacite = $capacite;
+
+        return $this;
+    }
+
+    public function getLocalisationPrecise(): ?string
+    {
+        return $this->localisation_precise;
+    }
+
+    public function setLocalisationPrecise(?string $localisation_precise): static
+    {
+        $this->localisation_precise = $localisation_precise;
+
+        return $this;
+    }
+
+    public function isActif(): bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function getDateDerniereMaintenance(): ?\DateTime
+    {
+        return $this->date_derniere_maintenance;
+    }
+
+    public function setDateDerniereMaintenance(?\DateTime $date_derniere_maintenance): static
+    {
+        $this->date_derniere_maintenance = $date_derniere_maintenance;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Organe>
+     */
+    public function getOrganes(): Collection
+    {
+        return $this->organes;
+    }
+
+    public function addOrgane(Organe $organe): static
+    {
+        if (!$this->organes->contains($organe)) {
+            $this->organes->add($organe);
+            $organe->setMachine($this);
+        }
+
+        return $this;
+    }
+
+    public function removeOrgane(Organe $organe): static
+    {
+        if ($this->organes->removeElement($organe)) {
+            if ($organe->getMachine() === $this) {
+                $organe->setMachine(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, MachineDocument>
+     */
+    public function getDocuments(): Collection
+    {
+        return $this->documents;
+    }
+
+    public function addDocument(MachineDocument $document): static
+    {
+        if (!$this->documents->contains($document)) {
+            $this->documents->add($document);
+            $document->setMachine($this);
+        }
+
+        return $this;
+    }
+
+    public function removeDocument(MachineDocument $document): static
+    {
+        if ($this->documents->removeElement($document)) {
+            if ($document->getMachine() === $this) {
+                $document->setMachine(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, MachineTypologie>
+     */
+    public function getTypologies(): Collection
+    {
+        return $this->typologies;
+    }
+
+    public function addTypologie(MachineTypologie $typologie): static
+    {
+        if (!$this->typologies->contains($typologie)) {
+            $this->typologies->add($typologie);
+            $typologie->setMachine($this);
+        }
+
+        return $this;
+    }
+
+    public function removeTypologie(MachineTypologie $typologie): static
+    {
+        if ($this->typologies->removeElement($typologie)) {
+            if ($typologie->getMachine() === $this) {
+                $typologie->setMachine(null);
+            }
+        }
 
         return $this;
     }

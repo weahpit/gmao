@@ -3,12 +3,15 @@
 {% block body %}
 {% set titre = 'CV de déblocage' %}
 {% set intro = 'Créez les volumes accordés, puis corrigez un numéro, une période ou un volume. Chaque correction recalcule immédiatement les octrois et les soldes des contrats d’exécution.' %}
+{% set filtreRoute = 'logistique_cv_deblocage' %}
+{% set filtrePlaceholder = 'N° CV, période ou propriétaire' %}
+{% set etatOptions = {'tous': 'Tous les CV', 'actifs': 'Actifs', 'clotures': 'Clôturés', 'zero': 'Solde à zéro'} %}
 {% include 'logistique/gestion/_cvs_header.html.twig' %}
 
 <section class="cvx-card cvx-card-create">
   <header class="cvx-card-head">
     <div><span class="cvx-step">Nouveau</span><h2>Créer un CV de déblocage</h2></div>
-    <span class="cvx-count">{{ deblocages|length }} CV affiché(s)</span>
+    <span class="cvx-count">{{ deblocages|length }} / {{ deblocagesTous|length }} CV affiché(s)</span>
   </header>
   <form method="post" class="cvx-form-grid">
     <input type="hidden" name="_token" value="{{ csrf_token('operations_logistiques') }}">
@@ -26,6 +29,7 @@
     <div><span class="cvx-step">Suivi</span><h2>Volumes accordés et soldes</h2></div>
     <span class="cvx-hint">Le solde = accordé − octroyé aux exécutions.</span>
   </header>
+  {% include 'logistique/gestion/_cvs_filters.html.twig' %}
   <div class="cvx-table-scroll">
     <table class="exp-table cvx-table">
       <thead><tr><th>CV de déblocage</th><th>Propriétaire</th><th class="num">Accordé (kg)</th><th class="num">Octroyé (kg)</th><th class="num">Solde (kg)</th><th>Correction</th><th>Statut / clôture</th>{% if peut_supprimer %}<th>Suppression</th>{% endif %}</tr></thead>

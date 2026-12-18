@@ -30,6 +30,15 @@ class Menu
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $classname_menu = null;
 
+    #[ORM\Column(name: 'ordre', options: ['default' => 0])]
+    private int $ordre = 0;
+
+    #[ORM\Column(name: 'actif', options: ['default' => true])]
+    private bool $actif = true;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $description = null;
+
     /**
      * @var Collection<int, Permission>
      */
@@ -101,6 +110,42 @@ class Menu
     public function setClassnameMenu(string $classname_menu): static
     {
         $this->classname_menu = $classname_menu;
+
+        return $this;
+    }
+
+    public function getOrdre(): int
+    {
+        return $this->ordre;
+    }
+
+    public function setOrdre(int $ordre): static
+    {
+        $this->ordre = $ordre;
+
+        return $this;
+    }
+
+    public function isActif(): bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
 
         return $this;
     }

@@ -1,0 +1,154 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ machine.id ? 'Modifier' : 'Nouvelle' }} machine — CITRAC GMAO{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item"><a href="{{ path('parc_machines_index') }}">Parc machines</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">{{ machine.id ? machine.code : 'Nouvelle machine' }}</span>
+{% endblock %}
+
+{% block body %}
+<div class="parc-page">
+    <section class="parc-hero" style="padding:22px 28px;">
+        <div>
+            <span class="parc-kicker"><i data-lucide="cog" style="width:15px;height:15px;"></i> Fiche machine</span>
+            <h1>{{ machine.id ? 'Modifier ' ~ machine.nom : 'Nouvelle machine' }}</h1>
+            <p>Identification, localisation, données techniques et photo. Les organes, documents et typologies se complètent ensuite depuis la fiche.</p>
+        </div>
+        <div class="parc-hero-actions">
+            <a class="parc-btn" href="{{ machine.id ? path('parc_machines_detail', {id: machine.id}) : path('parc_machines_index') }}"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Retour</a>
+        </div>
+    </section>
+
+    {% if sites is empty %}
+        <div class="parc-alerte"><strong>Aucun site enregistré.</strong> Créez d’abord un site et un atelier pour rattacher la machine à l’arborescence. <a href="{{ path('parc_machines_sites') }}">Configurer les sites</a>.</div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" action="{{ machine.id ? path('parc_machines_edit', {id: machine.id}) : path('parc_machines_new') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ (machine.id ? machine.id : 'new')) }}">
+        <div class="parc-form-grid">
+            <div>
+                <section class="parc-card parc-section">
+                    <h2><i data-lucide="badge-info" style="width:17px;height:17px;"></i> Identification</h2>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="parc-field">
+                                <label for="code">Code machine</label>
+                                <input id="code" name="code" maxlength="20" value="{{ machine.code }}" placeholder="Auto si vide">
+                                <div class="aide">Codification unique, 20 caractères maximum.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="parc-field requis">
+                                <label for="nom">Désignation</label>
+                                <input id="nom" name="nom" maxlength="255" required value="{{ machine.nom }}" placeholder="Ex. Presse hydraulique ligne 2">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="parc-field">
+                                <label for="categorie">Catégorie</label>
+                                <select id="categorie" name="categorie"><option value="">— Sélectionner —</option>
+                                    {% for categorie in categories %}<option value="{{ categorie.id }}" {{ machine.codeEquipementType and machine.codeEquipementType.id == categorie.id ? 'selected' }}>{{ categorie.nomEquipement }}</option>{% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="parc-field">
+                                <label for="nature">Nature</label>
+                                <select id="nature" name="nature"><option value="">— Sélectionner —</option>
+                                    {% for nature in natures %}<option value="{{ nature.id }}" {{ machine.nature and machine.nature.id == nature.id ? 'selected' }}>{{ nature.libelle }}</option>{% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="parc-card parc-section" style="margin-top:14px;">
+                    <h2><i data-lucide="map-pinned" style="width:17px;height:17px;"></i> Localisation</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="parc-field">
+                                <label for="site">Site</label>
+                                <select id="site" name="site"><option value="">— Non affecté —</option>
+                                    {% for site in sites %}<option value="{{ site.id }}" {{ machine.site and machine.site.id == site.id ? 'selected' }}>{{ site.code }} · {{ site.nom }}</option>{% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="parc-field">
+                                <label for="atelier">Atelier</label>
+                                <select id="atelier" name="atelier"><option value="">— Non affecté —</option>
+                                    {% for atelier in ateliers %}<option value="{{ atelier.id }}" data-site="{{ atelier.site ? atelier.site.id : '' }}" {{ machine.atelier and machine.atelier.id == atelier.id ? 'selected' }}>{{ atelier.code }} · {{ atelier.nom }}{% if atelier.site %} ({{ atelier.site.nom }}){% endif %}</option>{% endfor %}
+                                </select>
+                                <div class="aide">L’atelier détermine automatiquement son site.</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="parc-field">
+                                <label for="localisation_precise">Localisation précise</label>
+                                <input id="localisation_precise" name="localisation_precise" maxlength="255" value="{{ machine.localisationPrecise }}" placeholder="Bâtiment, niveau, travée, repère…">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="parc-card parc-section" style="margin-top:14px;">
+                    <h2><i data-lucide="wrench" style="width:17px;height:17px;"></i> Données techniques</h2>
+                    <div class="row g-3">
+                        <div class="col-md-4"><div class="parc-field"><label for="marque">Marque</label><select id="marque" name="marque"><option value="">—</option>{% for marque in marques %}<option value="{{ marque.id }}" {{ machine.marque and machine.marque.id == marque.id ? 'selected' }}>{{ marque.nom }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="modele">Modèle</label><input id="modele" name="modele" maxlength="100" value="{{ machine.modele }}"></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="numero_serie">Numéro de série</label><input id="numero_serie" name="numero_serie" maxlength="100" value="{{ machine.numeroSerie }}"></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="constructeur">Constructeur</label><input id="constructeur" name="constructeur" maxlength="120" value="{{ machine.constructeur }}"></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="annee_mise_service">Année de mise en service</label><input id="annee_mise_service" type="number" min="1900" max="{{ 'now'|date('Y') + 1 }}" name="annee_mise_service" value="{{ machine.anneeMiseService }}"></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="date_entree">Date d’entrée</label><input id="date_entree" type="date" name="date_entree" value="{{ machine.dateEntree ? machine.dateEntree|date('Y-m-d') : '' }}"></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="puissance">Puissance</label><input id="puissance" name="puissance" maxlength="50" value="{{ machine.puissance }}" placeholder="Ex. 75 kW"></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="capacite">Capacité</label><input id="capacite" name="capacite" maxlength="80" value="{{ machine.capacite }}" placeholder="Ex. 12 t/h"></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="etat">État</label><select id="etat" name="etat"><option value="">—</option>{% for etat in etats %}<option value="{{ etat.id }}" {{ machine.etat and machine.etat.id == etat.id ? 'selected' }}>{{ etat.libelle }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="criticite">Criticité</label><select id="criticite" name="criticite"><option value="">—</option>{% for criticite in criticites %}<option value="{{ criticite.id }}" {{ machine.criticite and machine.criticite.id == criticite.id ? 'selected' }}>{{ criticite.libelle }}</option>{% endfor %}</select></div></div>
+                        <div class="col-12"><div class="parc-field"><label for="fiche_technique">Fiche technique</label><textarea id="fiche_technique" name="fiche_technique" rows="6" maxlength="20000" placeholder="Caractéristiques, consignes d’exploitation, particularités…">{{ machine.ficheTechnique }}</textarea><div class="aide">Ce texte est affiché dans l’onglet « Fiche technique » et reste modifiable par les profils autorisés.</div></div></div>
+                    </div>
+                </section>
+            </div>
+
+            <aside>
+                <section class="parc-card parc-section">
+                    <h2><i data-lucide="image" style="width:17px;height:17px;"></i> Photo de la machine</h2>
+                    {% if machine.photo %}
+                        <img class="parc-photo-apercu mb-3" src="{{ asset(machine.photo) }}" alt="Photo actuelle de {{ machine.nom }}">
+                    {% else %}
+                        <div class="parc-photo-apercu mb-3 d-grid" style="place-items:center;color:#91a097;"><i data-lucide="camera" style="width:36px;height:36px;"></i></div>
+                    {% endif %}
+                    <div class="parc-field">
+                        <label for="photo">Remplacer la photo</label>
+                        <input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+                        <div class="aide">JPEG, PNG ou WebP · 6 Mo maximum. L’image est optimisée automatiquement.</div>
+                    </div>
+                    <hr>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="actif" name="actif" value="1" {{ not machine.id or machine.actif ? 'checked' }}>
+                        <label class="form-check-label" for="actif">Machine active</label>
+                    </div>
+                </section>
+
+                <section class="parc-card parc-section" style="margin-top:14px;">
+                    <h2><i data-lucide="lightbulb" style="width:17px;height:17px;"></i> Aide</h2>
+                    <p class="mb-2" style="font-size:.8rem;color:#627368;">Le code est généré à partir du site et de l’atelier si vous le laissez vide.</p>
+                    <p class="mb-0" style="font-size:.8rem;color:#627368;">Après l’enregistrement, ajoutez les organes, les PDR associés, les documents et les typologies depuis la fiche machine.</p>
+                </section>
+            </aside>
+        </div>
+
+        <div class="parc-card parc-actions" style="margin-top:14px;">
+            <a class="parc-btn" href="{{ machine.id ? path('parc_machines_detail', {id: machine.id}) : path('parc_machines_index') }}">Annuler</a>
+            <button class="parc-btn sombre" type="submit"><i data-lucide="save" style="width:15px;height:15px;"></i> Enregistrer la machine</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
