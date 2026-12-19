@@ -105,8 +105,9 @@ final class ProcedureCitracController extends AbstractController
     public function formulaire(Request $request, ?string $id = null): Response
     {
         $this->exigerGestion();
-        $procedure = $id && Uuid::isValid($id) ? $this->procedures->find(Uuid::fromString($id)) : null;
-        if ($id && !$procedure) { throw $this->createNotFoundException('Procédure introuvable.'); }
+        $modification = $id !== null;
+        $procedure = $modification && Uuid::isValid((string) $id) ? $this->procedures->find(Uuid::fromString((string) $id)) : null;
+        if ($modification && !$procedure) { throw $this->createNotFoundException('Procédure introuvable.'); }
         $procedure ??= (new ProcedureCitrac())->setPortee(ProcedureCitrac::PORTEE_PUBLIQUE);
 
         if ($request->isMethod('POST')) {
@@ -127,6 +128,7 @@ final class ProcedureCitracController extends AbstractController
 
         return $this->render('procedure/form.html.twig', [
             'procedure' => $procedure,
+            'modification' => $modification,
             'rubriques' => $this->rubriques->findActives(),
             'groupes' => $this->em->getRepository(Groupe::class)->findBy([], ['nom_groupe' => 'ASC']),
             'roles' => self::ROLES,

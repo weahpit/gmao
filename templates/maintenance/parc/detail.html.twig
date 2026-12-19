@@ -54,9 +54,11 @@
             <a href="#documents"><i data-lucide="files" style="width:14px;height:14px;"></i> Documentation</a>
             <a href="#typologies"><i data-lucide="repeat-2" style="width:14px;height:14px;"></i> Typologies</a>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 flex-wrap">
             {% if droits.imprimer %}<a class="parc-btn" href="{{ path('parc_machines_etiquette', {id: machine.id}) }}"><i data-lucide="qr-code" style="width:14px;height:14px;"></i> Étiquette</a>{% endif %}
+            {% if droits.ecrire and deplacerUrl %}<button type="button" class="parc-btn" data-bs-toggle="modal" data-bs-target="#deplacerMachineModal"><i data-lucide="move-right" style="width:14px;height:14px;"></i> Déplacer</button>{% endif %}
             {% if droits.ecrire %}<a class="parc-btn sombre" href="{{ path('parc_machines_edit', {id: machine.id}) }}"><i data-lucide="pencil" style="width:14px;height:14px;"></i> Modifier</a>{% endif %}
+            {% if estAdmin and droits.supprimer and supprimerUrl %}<button type="button" class="parc-btn danger" data-bs-toggle="modal" data-bs-target="#supprimerMachineModal"><i data-lucide="trash-2" style="width:14px;height:14px;"></i> Supprimer</button>{% endif %}
         </div>
     </div>
 
@@ -79,7 +81,7 @@
 
                 {% if droits.ecrire %}
                 <div class="collapse mb-3" id="formOrgane">
-                    <form method="post" action="{{ path('parc_machines_organe_enregistrer', {id: machine.id}) }}" class="parc-card" style="padding:14px;background:#fafcfb;">
+                    <form method="post" data-ajax action="{{ path('parc_machines_organe_enregistrer', {id: machine.id}) }}" class="parc-card" style="padding:14px;background:#fafcfb;">
                         <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
                         <div class="row g-2">
                             <div class="col-md-7"><div class="parc-field mb-0"><label>Article PDR constituant l’organe</label><select name="article" required><option value="">— Sélectionner un article du magasin —</option>{% for article in articles %}<option value="{{ article.id }}">{{ article.code }} · {{ article.nom }}{% if article.numeroSerie %} ({{ article.numeroSerie }}){% endif %}</option>{% endfor %}</select><div class="aide">Un organe est obligatoirement un article PDR : son code et sa désignation sont repris automatiquement.</div></div></div>
@@ -113,7 +115,7 @@
                             <div class="actions">
                                 {% if droits.ecrire %}<button type="button" class="parc-btn mini" data-bs-toggle="collapse" data-bs-target="#editOrgane{{ organe.id }}" title="Modifier"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>{% endif %}
                                 {% if droits.supprimer %}
-                                    <form method="post" action="{{ path('parc_machines_organe_supprimer', {id: machine.id, organe: organe.id}) }}" data-confirm="Supprimer l’organe {{ organe.nom }} et ses liaisons PDR ?">
+                                    <form method="post" data-ajax action="{{ path('parc_machines_organe_supprimer', {id: machine.id, organe: organe.id}) }}" data-confirm="Supprimer l’organe {{ organe.nom }} et ses liaisons PDR ?">
                                         <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
                                         <button class="parc-btn mini danger" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button>
                                     </form>
@@ -127,7 +129,7 @@
                                 <div class="organe-pdr">
                                     {% for piece in organe.pieces %}
                                         <span class="pdr"><i data-lucide="package" style="width:11px;height:11px;"></i> {{ piece.article ? piece.article.code ~ ' · ' ~ piece.article.nom : 'Article supprimé' }} <strong>×{{ piece.quantite }}</strong>{% if piece.repere %} <small>rep. {{ piece.repere }}</small>{% endif %}
-                                            {% if droits.supprimer %}<form method="post" action="{{ path('parc_machines_piece_supprimer', {id: machine.id, piece: piece.id}) }}" data-confirm="Retirer cette pièce de l’organe ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button type="submit" aria-label="Retirer">×</button></form>{% endif %}
+                                            {% if droits.supprimer %}<form method="post" data-ajax action="{{ path('parc_machines_piece_supprimer', {id: machine.id, piece: piece.id}) }}" data-confirm="Retirer cette pièce de l’organe ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button type="submit" aria-label="Retirer">×</button></form>{% endif %}
                                         </span>
                                     {% endfor %}
                                 </div>
@@ -136,7 +138,7 @@
                         {% endif %}
                         {% if droits.ecrire %}
                         <div class="collapse" id="editOrgane{{ organe.id }}">
-                            <form method="post" action="{{ path('parc_machines_organe_enregistrer', {id: machine.id}) }}" style="padding:12px;border-top:1px solid #edf2ee;background:#fcfdfc;">
+                            <form method="post" data-ajax action="{{ path('parc_machines_organe_enregistrer', {id: machine.id}) }}" style="padding:12px;border-top:1px solid #edf2ee;background:#fcfdfc;">
                                 <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
                                 <input type="hidden" name="organe_id" value="{{ organe.id }}">
                                 <div class="row g-2">
@@ -159,7 +161,7 @@
                 {% if droits.ecrire and arbreOrganes|length %}
                 <div class="parc-panel" style="margin-top:12px;">
                     <h3><i data-lucide="link" style="width:14px;height:14px;"></i> Rattacher une pièce de rechange à un organe</h3>
-                    <form method="post" action="{{ path('parc_machines_piece_ajouter', {id: machine.id}) }}" class="row g-2 align-items-end">
+                    <form method="post" data-ajax action="{{ path('parc_machines_piece_ajouter', {id: machine.id}) }}" class="row g-2 align-items-end">
                         <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
                         <div class="col-md-3"><div class="parc-field mb-0"><label>Organe</label><select name="organe" required><option value="">—</option>{% for ligne in arbreOrganes %}<option value="{{ ligne.organe.id }}">{{ ligne.organe.code }} · {{ ligne.organe.nom }}</option>{% endfor %}</select></div></div>
                         <div class="col-md-4"><div class="parc-field mb-0"><label>Article PDR</label><select name="article" required><option value="">—</option>{% for article in articles %}<option value="{{ article.id }}">{{ article.code }} · {{ article.nom }}</option>{% endfor %}</select></div></div>
@@ -174,7 +176,7 @@
             <section class="parc-card parc-section" id="documents" style="margin-top:14px;scroll-margin-top:80px;">
                 <h2><i data-lucide="files" style="width:17px;height:17px;"></i> Documentation technique <span class="parc-chip ms-1">{{ documents|length }}</span></h2>
                 {% if droits.ecrire %}
-                <form method="post" enctype="multipart/form-data" action="{{ path('parc_machines_document_ajouter', {id: machine.id}) }}" class="parc-card mb-3" style="padding:13px;background:#fafcfb;">
+                <form method="post" data-ajax enctype="multipart/form-data" action="{{ path('parc_machines_document_ajouter', {id: machine.id}) }}" class="parc-card mb-3" style="padding:13px;background:#fafcfb;">
                     <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
                     <div class="row g-2 align-items-end">
                         <div class="col-md-4"><div class="parc-field mb-0"><label>Fichier</label><input type="file" name="document" required accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"><div class="aide">20 Mo maximum.</div></div></div>
@@ -193,7 +195,7 @@
                         </div>
                         <div class="actions">
                             <a class="parc-btn mini" href="{{ path('parc_machines_document_telecharger', {id: machine.id, document: document.id}) }}" title="Télécharger"><i data-lucide="download" style="width:13px;height:13px;"></i></a>
-                            {% if droits.supprimer %}<form method="post" action="{{ path('parc_machines_document_supprimer', {id: machine.id, document: document.id}) }}" data-confirm="Supprimer ce document ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button class="parc-btn mini danger" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button></form>{% endif %}
+                            {% if droits.supprimer %}<form method="post" data-ajax action="{{ path('parc_machines_document_supprimer', {id: machine.id, document: document.id}) }}" data-confirm="Supprimer ce document ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button class="parc-btn mini danger" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button></form>{% endif %}
                         </div>
                     </div>
                 {% else %}
@@ -204,7 +206,7 @@
             <section class="parc-card parc-section" id="typologies" style="margin-top:14px;scroll-margin-top:80px;">
                 <h2><i data-lucide="repeat-2" style="width:17px;height:17px;"></i> Typologies de maintenance</h2>
                 {% if droits.ecrire %}
-                <form method="post" action="{{ path('parc_machines_typologie_enregistrer', {id: machine.id}) }}" class="parc-card mb-3" style="padding:13px;background:#fafcfb;">
+                <form method="post" data-ajax action="{{ path('parc_machines_typologie_enregistrer', {id: machine.id}) }}" class="parc-card mb-3" style="padding:13px;background:#fafcfb;">
                     <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
                     <div class="row g-2 align-items-end">
                         <div class="col-md-4"><div class="parc-field mb-0"><label>Typologie</label><div class="parc-input-action"><select name="typologie" required><option value="">—</option>{% for typologie in typologies %}<option value="{{ typologie.id }}">{{ typologie.libelle }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="typologies" data-target="typologieAjout" title="Ajouter une typologie"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div><select id="typologieAjout" class="d-none"></select></div></div>
@@ -221,7 +223,7 @@
                             <div class="d-flex align-items-center gap-2">
                                 <span class="type-chip" style="--couleur: {{ liaison.typologie ? liaison.typologie.couleur : '#2f6b4f' }};">{{ liaison.typologie ? liaison.typologie.libelle : 'Typologie supprimée' }}</span>
                                 {% if not liaison.active %}<span class="parc-chip">Inactive</span>{% endif %}
-                                {% if droits.supprimer %}<form method="post" class="ms-auto" action="{{ path('parc_machines_typologie_supprimer', {id: machine.id, liaison: liaison.id}) }}" data-confirm="Retirer cette typologie de la machine ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button class="parc-btn mini danger" type="submit"><i data-lucide="x" style="width:12px;height:12px;"></i></button></form>{% endif %}
+                                {% if droits.supprimer %}<form method="post" data-ajax class="ms-auto" action="{{ path('parc_machines_typologie_supprimer', {id: machine.id, liaison: liaison.id}) }}" data-confirm="Retirer cette typologie de la machine ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}"><button class="parc-btn mini danger" type="submit"><i data-lucide="x" style="width:12px;height:12px;"></i></button></form>{% endif %}
                             </div>
                             <div class="mt-2" style="font-size:.76rem;color:#687a6e;">
                                 {% if liaison.periodiciteJours %}Tous les {{ liaison.periodiciteJours }} jours{% else %}Périodicité libre{% endif %}
@@ -275,6 +277,65 @@
     </div>
 </div>
 
+
+{% if deplacerUrl %}
+<div class="modal fade" id="deplacerMachineModal" tabindex="-1" aria-labelledby="deplacerMachineTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" data-ajax action="{{ deplacerUrl }}" class="modal-content">
+            <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
+            <div class="modal-header">
+                <h2 class="modal-title h6" id="deplacerMachineTitre"><i data-lucide="move-right" style="width:16px;height:16px;"></i> Déplacer le matériel</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3" style="font-size:.82rem;color:#687a6e;">Site actuel : <strong>{{ machine.site ? machine.site.nom : 'non affecté' }}</strong>{% if machine.atelier %} · {{ machine.atelier.nom }}{% endif %}</p>
+                <div class="parc-field">
+                    <label for="deplacerSite">Site de destination <span class="text-danger">*</span></label>
+                    <select id="deplacerSite" name="site" required>
+                        <option value="">— Sélectionner un site —</option>
+                        {% for site in sites %}<option value="{{ site.id }}">{{ site.nom }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="parc-field mt-3 mb-0">
+                    <label for="deplacerAtelier">Atelier de destination</label>
+                    <select id="deplacerAtelier" name="atelier">
+                        <option value="">— Aucun atelier —</option>
+                        {% for atelier in ateliers %}<option value="{{ atelier.id }}" data-site="{{ atelier.site ? atelier.site.id : '' }}">{{ atelier.nom }}{% if atelier.site %} · {{ atelier.site.nom }}{% endif %}</option>{% endfor %}
+                    </select>
+                    <div class="aide">Seuls les ateliers du site choisi sont proposés.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="parc-btn" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="parc-btn sombre"><i data-lucide="check" style="width:14px;height:14px;"></i> Déplacer</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if supprimerUrl %}
+<div class="modal fade" id="supprimerMachineModal" tabindex="-1" aria-labelledby="supprimerMachineTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" data-ajax action="{{ supprimerUrl }}" class="modal-content">
+            <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_supprimer_' ~ machine.id) }}">
+            <div class="modal-header">
+                <h2 class="modal-title h6 text-danger" id="supprimerMachineTitre"><i data-lucide="trash-2" style="width:16px;height:16px;"></i> Supprimer la machine</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Supprimer définitivement <strong>{{ machine.code }} · {{ machine.nom }}</strong> ?</p>
+                <p class="mb-0" style="font-size:.8rem;color:#8a5a52;">Les organes, documents techniques et typologies rattachés seront également supprimés. La suppression est refusée si la machine possède un historique d’interventions ou de mouvements.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="parc-btn" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="parc-btn danger">Supprimer définitivement</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
 <div class="modal fade" id="photoModal" tabindex="-1" aria-labelledby="photoModalTitre" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered parc-photo-modale">
         <div class="modal-content" style="border:0;border-radius:16px;overflow:hidden;background:#0d1a13;">
@@ -292,9 +353,32 @@
 
 {% block javascripts %}
     <script src="{{ asset('js/maintenance/parc.js') }}"></script>
+    <script src="{{ asset('js/maintenance/parc-ajax.js') }}"></script>
     <script src="{{ asset('js/maintenance/parc-quick-add.js') }}"></script>
     <script>
         (function () {
+            var deplacer = document.getElementById('deplacerMachineModal');
+            if (deplacer) {
+                var siteDestination = document.getElementById('deplacerSite');
+                var atelierDestination = document.getElementById('deplacerAtelier');
+                var filtrerAteliers = function () {
+                    var site = siteDestination.value;
+                    Array.from(atelierDestination.options).forEach(function (option) {
+                        if (!option.value) { return; }
+                        var correspond = !site || option.dataset.site === site;
+                        option.hidden = !correspond;
+                        option.disabled = !correspond;
+                        if (option.selected && !correspond) { atelierDestination.value = ''; }
+                    });
+                };
+                siteDestination.addEventListener('change', filtrerAteliers);
+                deplacer.addEventListener('show.bs.modal', function () {
+                    siteDestination.value = '';
+                    atelierDestination.value = '';
+                    filtrerAteliers();
+                });
+            }
+
             var modale = document.getElementById('photoModal');
             if (!modale) { return; }
             modale.addEventListener('show.bs.modal', function (event) {

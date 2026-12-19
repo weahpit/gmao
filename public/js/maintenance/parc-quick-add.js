@@ -27,16 +27,18 @@
             champ.classList.toggle('is-invalid', !!message);
         }
 
-        document.querySelectorAll('[data-quick-add]').forEach(function (declencheur) {
-            declencheur.addEventListener('click', function () {
-                type = TYPES[declencheur.dataset.quickAdd] || null;
-                cible = document.getElementById(declencheur.dataset.target || '');
-                if (!type || !cible) { return; }
-                afficherErreur('');
-                champ.value = '';
-                if (modal) { modal.show(); }
-                window.setTimeout(function () { champ.focus(); }, 250);
-            });
+        // Délégation : les boutons sont remplacés lors du rafraîchissement AJAX
+        // de la fiche machine, sans perdre leur comportement.
+        document.addEventListener('click', function (event) {
+            var declencheur = event.target.closest('[data-quick-add]');
+            if (!declencheur) { return; }
+            type = TYPES[declencheur.dataset.quickAdd] || null;
+            cible = document.getElementById(declencheur.dataset.target || '');
+            if (!type || !cible) { return; }
+            afficherErreur('');
+            champ.value = '';
+            if (modal) { modal.show(); }
+            window.setTimeout(function () { champ.focus(); }, 250);
         });
 
         function ajouter() {

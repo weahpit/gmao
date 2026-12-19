@@ -27,6 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -50,6 +51,51 @@ final class ParcMachineController extends AbstractController
     {
         if (!$this->isCsrfTokenValid($id, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Session expirée ou formulaire invalide. Rechargez la page.');
+        }
+    }
+
+    /** Requête envoyée par la fiche machine sans rechargement complet. */
+    private function estAjax(Request $request): bool
+    {
+        return $request->isXmlHttpRequest()
+            || str_contains((string) $request->headers->get('Accept'), 'application/json');
+    }
+
+    /**
+     * Réponse unifiée : JSON pour les appels AJAX, redirection + flash sinon.
+     *
+     * @param array<string, mixed> $extra
+     * @param array<string, mixed> $parametres
+     */
+    private function repondre(
+        Request $request,
+        bool $ok,
+        string $message,
+        array $extra = [],
+        string $route = 'parc_machines_detail',
+        array $parametres = [],
+    ): Response {
+        if ($this->estAjax($request)) {
+            return $this->json(array_merge(['ok' => $ok, 'message' => $message], $extra), $ok ? 200 : 422);
+        }
+
+        $this->addFlash($ok ? 'success' : 'danger', $message);
+
+        return $this->redirectToRoute($route, $parametres);
+    }
+
+    /**
+     * Génère une URL sans faire échouer le rendu si le cache de routes
+     * n'a pas encore été reconstruit après un déploiement.
+     *
+     * @param array<string, mixed> $parametres
+     */
+    private function urlSiDisponible(string $route, array $parametres = []): ?string
+    {
+        try {
+            return $this->generateUrl($route, $parametres);
+        } catch (RouteNotFoundException) {
+            return null;
         }
     }
 
@@ -188,7 +234,23 @@ final class ParcMachineController extends AbstractController
             'criticites' => $criticites,
             'stats' => ['machines' => (int) $toutes, 'organes' => $nbOrganes, 'documents' => $nbDocuments, 'critiques' => $critiques],
             'droits' => $this->acces->droitsCourants(),
+            'estAdmin' => $this->isGranted('ROLE_ADMIN'),
+            'supprimerUrls' => $this->urlsSuppression($machines),
         ]);
+    }
+
+    /**
+     * @param Equipement[] $machines
+     * @return array<string, string|null>
+     */
+    private function urlsSuppression(array $machines): array
+    {
+        $urls = [];
+        foreach ($machines as $machine) {
+            $urls[(string) $machine->getId()] = $this->urlSiDisponible('parc_machines_supprimer', ['id' => $machine->getId()]);
+        }
+
+        return $urls;
     }
 
     #[Route('/etiquettes', name: 'etiquettes', methods: ['GET'])]
@@ -470,6 +532,11 @@ final class ParcMachineController extends AbstractController
             'qrImage' => $this->qr->dataUri($qrUrl, 420),
             'qrUrl' => $qrUrl,
             'droits' => $this->acces->droitsCourants(),
+            'sites' => $this->em->getRepository(Site::class)->findBy(['actif' => true], ['nom' => 'ASC']),
+            'ateliers' => $this->em->getRepository(Atelier::class)->findBy(['actif' => true], ['nom' => 'ASC']),
+            'estAdmin' => $this->isGranted('ROLE_ADMIN'),
+            'deplacerUrl' => $this->urlSiDisponible('parc_machines_deplacer_site', ['id' => $machine->getId()]),
+            'supprimerUrl' => $this->urlSiDisponible('parc_machines_supprimer', ['id' => $machine->getId()]),
         ]);
     }
 
@@ -480,6 +547,7 @@ final class ParcMachineController extends AbstractController
         $this->acces->exiger('ecrire');
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id, '_fragment' => 'organes'];
 
         try {
             $organeId = (string) $request->request->get('organe_id', '');
@@ -519,12 +587,11 @@ final class ParcMachineController extends AbstractController
                 ->setDescription($this->texte($request, 'description', 2000) ?: null)
                 ->setActif($request->request->get('actif') !== '0');
             $this->em->flush();
-            $this->addFlash('success', 'Organe enregistré.');
-        } catch (\Throwable $e) {
-            $this->addFlash('danger', $e instanceof \DomainException ? $e->getMessage() : 'Enregistrement impossible : ' . $e->getMessage());
-        }
 
-        return $this->redirectToRoute('parc_machines_detail', ['id' => $id, '_fragment' => 'organes']);
+            return $this->repondre($request, true, 'Organe enregistré.', [], 'parc_machines_detail', $retour);
+        } catch (\Throwable $e) {
+            return $this->repondre($request, false, $e instanceof \DomainException ? $e->getMessage() : 'Enregistrement impossible : ' . $e->getMessage(), [], 'parc_machines_detail', $retour);
+        }
     }
 
     #[Route('/{id}/organes/{organe}/supprimer', name: 'organe_supprimer', methods: ['POST'])]
@@ -534,20 +601,23 @@ final class ParcMachineController extends AbstractController
         $this->acces->exiger('supprimer');
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id, '_fragment' => 'organes'];
         $entite = Uuid::isValid($organe) ? $this->em->getRepository(Organe::class)->find(Uuid::fromString($organe)) : null;
+
         if (!$entite || (string) $entite->getMachine()?->getId() !== (string) $machine->getId()) {
-            $this->addFlash('danger', 'Organe introuvable pour cette machine.');
-        } elseif ($entite->getEnfants()->count() > 0) {
-            $this->addFlash('danger', 'Supprimez d’abord les sous-organes de « ' . $entite->getNom() . ' ».');
-        } else {
-            foreach ($entite->getPieces()->toArray() as $piece) {
-                $this->em->remove($piece);
-            }
-            $this->em->remove($entite);
-            $this->em->flush();
-            $this->addFlash('success', 'Organe supprimé.');
+            return $this->repondre($request, false, 'Organe introuvable pour cette machine.', [], 'parc_machines_detail', $retour);
         }
-        return $this->redirectToRoute('parc_machines_detail', ['id' => $id, '_fragment' => 'organes']);
+        if ($entite->getEnfants()->count() > 0) {
+            return $this->repondre($request, false, 'Supprimez d’abord les sous-organes de « ' . $entite->getNom() . ' ».', [], 'parc_machines_detail', $retour);
+        }
+
+        foreach ($entite->getPieces()->toArray() as $piece) {
+            $this->em->remove($piece);
+        }
+        $this->em->remove($entite);
+        $this->em->flush();
+
+        return $this->repondre($request, true, 'Organe supprimé.', [], 'parc_machines_detail', $retour);
     }
 
     #[Route('/{id}/pieces', name: 'piece_ajouter', methods: ['POST'])]
@@ -557,6 +627,8 @@ final class ParcMachineController extends AbstractController
         $this->acces->exiger('ecrire');
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id, '_fragment' => 'organes'];
+
         try {
             $organe = $this->choix(Organe::class, (string) $request->request->get('organe'));
             $article = $this->choix(Equipement::class, (string) $request->request->get('article'));
@@ -571,11 +643,11 @@ final class ParcMachineController extends AbstractController
             $piece->setQuantite($this->entier($request->request->get('quantite'), 1, 9999) ?? 1)
                 ->setRepere($this->texte($request, 'repere', 120) ?: null);
             $this->em->flush();
-            $this->addFlash('success', 'Pièce de rechange rattachée à l’organe.');
+
+            return $this->repondre($request, true, 'Pièce de rechange rattachée à l’organe.', [], 'parc_machines_detail', $retour);
         } catch (\Throwable $e) {
-            $this->addFlash('danger', $e instanceof \DomainException ? $e->getMessage() : 'Rattachement impossible : ' . $e->getMessage());
+            return $this->repondre($request, false, $e instanceof \DomainException ? $e->getMessage() : 'Rattachement impossible : ' . $e->getMessage(), [], 'parc_machines_detail', $retour);
         }
-        return $this->redirectToRoute('parc_machines_detail', ['id' => $id, '_fragment' => 'organes']);
     }
 
     #[Route('/{id}/pieces/{piece}/supprimer', name: 'piece_supprimer', methods: ['POST'])]
@@ -585,13 +657,17 @@ final class ParcMachineController extends AbstractController
         $this->acces->exiger('supprimer');
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id, '_fragment' => 'organes'];
         $entite = Uuid::isValid($piece) ? $this->em->getRepository(OrganePiece::class)->find(Uuid::fromString($piece)) : null;
-        if ($entite && (string) $entite->getOrgane()?->getMachine()?->getId() === (string) $machine->getId()) {
-            $this->em->remove($entite);
-            $this->em->flush();
-            $this->addFlash('success', 'Liaison PDR supprimée.');
+
+        if (!$entite || (string) $entite->getOrgane()?->getMachine()?->getId() !== (string) $machine->getId()) {
+            return $this->repondre($request, false, 'Liaison PDR introuvable.', [], 'parc_machines_detail', $retour);
         }
-        return $this->redirectToRoute('parc_machines_detail', ['id' => $id, '_fragment' => 'organes']);
+
+        $this->em->remove($entite);
+        $this->em->flush();
+
+        return $this->repondre($request, true, 'Liaison PDR supprimée.', [], 'parc_machines_detail', $retour);
     }
 
     #[Route('/{id}/documents', name: 'document_ajouter', methods: ['POST'])]
@@ -601,6 +677,9 @@ final class ParcMachineController extends AbstractController
         $this->acces->exiger('ecrire');
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id, '_fragment' => 'documents'];
+        $cheminNouveau = null;
+
         try {
             $file = $request->files->get('document');
             if (!$file || !$file->isValid()) {
@@ -617,18 +696,19 @@ final class ParcMachineController extends AbstractController
             if (!in_array($ext, $autorisees, true)) {
                 throw new \DomainException('Format non autorisé. Formats acceptés : PDF, images, Word, Excel.');
             }
+            $typeDocument = $this->choix(TypeDocumentTechnique::class, (string) $request->request->get('type_document'));
+            if (!$typeDocument) {
+                throw new \DomainException('Sélectionnez le type de document.');
+            }
             $dossier = $this->getParameter('kernel.project_dir') . '/public/uploads/machines/docs';
             if (!is_dir($dossier) && !mkdir($dossier, 0775, true) && !is_dir($dossier)) {
                 throw new \DomainException('Le dossier de stockage des documents est inaccessible.');
             }
             $nomFichier = 'doc_' . Uuid::v7()->toRfc4122() . '.' . $ext;
+            $cheminNouveau = $dossier . '/' . $nomFichier;
             $file->move($dossier, $nomFichier);
 
             $nom = $this->texte($request, 'nom', 180) ?: $nomOriginal;
-            $typeDocument = $this->choix(TypeDocumentTechnique::class, (string) $request->request->get('type_document'));
-            if (!$typeDocument) {
-                throw new \DomainException('Sélectionnez le type de document.');
-            }
             $document = (new MachineDocument())
                 ->setMachine($machine)
                 ->setNom($nom)
@@ -640,11 +720,15 @@ final class ParcMachineController extends AbstractController
                 ->setCreatedBy($this->getUser()?->getUserIdentifier());
             $this->em->persist($document);
             $this->em->flush();
-            $this->addFlash('success', 'Document ajouté à la fiche machine.');
+
+            return $this->repondre($request, true, 'Document ajouté à la fiche machine.', [], 'parc_machines_detail', $retour);
         } catch (\Throwable $e) {
-            $this->addFlash('danger', $e instanceof \DomainException ? $e->getMessage() : 'Ajout du document impossible : ' . $e->getMessage());
+            if ($cheminNouveau && is_file($cheminNouveau)) {
+                @unlink($cheminNouveau);
+            }
+
+            return $this->repondre($request, false, $e instanceof \DomainException ? $e->getMessage() : 'Ajout du document impossible : ' . $e->getMessage(), [], 'parc_machines_detail', $retour);
         }
-        return $this->redirectToRoute('parc_machines_detail', ['id' => $id, '_fragment' => 'documents']);
     }
 
     #[Route('/{id}/documents/{document}/telecharger', name: 'document_telecharger', methods: ['GET'])]
@@ -675,15 +759,19 @@ final class ParcMachineController extends AbstractController
         $this->acces->exiger('supprimer');
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id, '_fragment' => 'documents'];
         $entite = Uuid::isValid($document) ? $this->em->getRepository(MachineDocument::class)->find(Uuid::fromString($document)) : null;
-        if ($entite && (string) $entite->getMachine()?->getId() === (string) $machine->getId()) {
-            $chemin = $this->getParameter('kernel.project_dir') . '/public/' . $entite->getFichier();
-            if (is_file($chemin)) { @unlink($chemin); }
-            $this->em->remove($entite);
-            $this->em->flush();
-            $this->addFlash('success', 'Document supprimé.');
+
+        if (!$entite || (string) $entite->getMachine()?->getId() !== (string) $machine->getId()) {
+            return $this->repondre($request, false, 'Document introuvable.', [], 'parc_machines_detail', $retour);
         }
-        return $this->redirectToRoute('parc_machines_detail', ['id' => $id, '_fragment' => 'documents']);
+
+        $chemin = $this->getParameter('kernel.project_dir') . '/public/' . $entite->getFichier();
+        $this->em->remove($entite);
+        $this->em->flush();
+        if (is_file($chemin)) { @unlink($chemin); }
+
+        return $this->repondre($request, true, 'Document supprimé.', [], 'parc_machines_detail', $retour);
     }
 
     #[Route('/{id}/typologies', name: 'typologie_enregistrer', methods: ['POST'])]
@@ -693,6 +781,8 @@ final class ParcMachineController extends AbstractController
         $this->acces->exiger('ecrire');
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id, '_fragment' => 'typologies'];
+
         try {
             $typologie = $this->choix(TypologieMaintenance::class, (string) $request->request->get('typologie'));
             if (!$typologie) {
@@ -709,11 +799,11 @@ final class ParcMachineController extends AbstractController
                 ->setCommentaire($this->texte($request, 'commentaire', 2000) ?: null)
                 ->setActive($request->request->get('active') !== '0');
             $this->em->flush();
-            $this->addFlash('success', 'Typologie de maintenance enregistrée.');
+
+            return $this->repondre($request, true, 'Typologie de maintenance enregistrée.', [], 'parc_machines_detail', $retour);
         } catch (\Throwable $e) {
-            $this->addFlash('danger', $e instanceof \DomainException ? $e->getMessage() : 'Enregistrement impossible : ' . $e->getMessage());
+            return $this->repondre($request, false, $e instanceof \DomainException ? $e->getMessage() : 'Enregistrement impossible : ' . $e->getMessage(), [], 'parc_machines_detail', $retour);
         }
-        return $this->redirectToRoute('parc_machines_detail', ['id' => $id, '_fragment' => 'typologies']);
     }
 
     #[Route('/{id}/typologies/{liaison}/supprimer', name: 'typologie_supprimer', methods: ['POST'])]
@@ -723,13 +813,130 @@ final class ParcMachineController extends AbstractController
         $this->acces->exiger('supprimer');
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id, '_fragment' => 'typologies'];
         $entite = Uuid::isValid($liaison) ? $this->em->getRepository(MachineTypologie::class)->find(Uuid::fromString($liaison)) : null;
-        if ($entite && (string) $entite->getMachine()?->getId() === (string) $machine->getId()) {
-            $this->em->remove($entite);
-            $this->em->flush();
-            $this->addFlash('success', 'Typologie retirée de la machine.');
+
+        if (!$entite || (string) $entite->getMachine()?->getId() !== (string) $machine->getId()) {
+            return $this->repondre($request, false, 'Typologie introuvable pour cette machine.', [], 'parc_machines_detail', $retour);
         }
-        return $this->redirectToRoute('parc_machines_detail', ['id' => $id, '_fragment' => 'typologies']);
+
+        $this->em->remove($entite);
+        $this->em->flush();
+
+        return $this->repondre($request, true, 'Typologie retirée de la machine.', [], 'parc_machines_detail', $retour);
+    }
+
+    #[Route('/{id}/deplacer-site', name: 'deplacer_site', methods: ['POST'])]
+    public function deplacerSite(string $id, Request $request): Response
+    {
+        $this->securiser(true);
+        $this->acces->exiger('ecrire');
+        $machine = $this->machine($id);
+        $this->csrf($request, 'parc_machine_' . $id);
+        $retour = ['id' => $id];
+
+        try {
+            $site = $this->choix(Site::class, (string) $request->request->get('site'));
+            if (!$site) {
+                throw new \DomainException('Sélectionnez le site de destination.');
+            }
+            $atelier = $this->choix(Atelier::class, (string) $request->request->get('atelier'));
+            if ($atelier && (string) $atelier->getSite()?->getId() !== (string) $site->getId()) {
+                throw new \DomainException('L’atelier sélectionné n’appartient pas au site de destination.');
+            }
+
+            $ancienSite = $machine->getSite()?->getNom() ?? 'Aucun site';
+            $machine->setSite($site)->setAtelier($atelier);
+            $this->em->flush();
+
+            $message = $ancienSite === $site->getNom()
+                ? 'Affectation du matériel mise à jour.'
+                : 'Matériel déplacé de « ' . $ancienSite . ' » vers « ' . $site->getNom() . ' ».';
+
+            return $this->repondre($request, true, $message, ['site' => $site->getNom()], 'parc_machines_detail', $retour);
+        } catch (\Throwable $e) {
+            return $this->repondre($request, false, $e instanceof \DomainException ? $e->getMessage() : 'Déplacement impossible : ' . $e->getMessage(), [], 'parc_machines_detail', $retour);
+        }
+    }
+
+    #[Route('/{id}/supprimer', name: 'supprimer', methods: ['POST'])]
+    public function supprimer(string $id, Request $request): Response
+    {
+        $this->securiser(true);
+        if (!$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException('Seul un administrateur peut supprimer une machine.');
+        }
+        $this->acces->exiger('supprimer');
+        $machine = $this->machine($id);
+        $this->csrf($request, 'parc_machine_supprimer_' . $id);
+
+        $nbInterventions = $machine->getFicheInterventions()->count();
+        $nbMouvements = $machine->getMouvementEquipements()->count();
+        if ($nbInterventions > 0 || $nbMouvements > 0) {
+            return $this->repondre(
+                $request,
+                false,
+                sprintf(
+                    'Suppression impossible : cette machine possède %d intervention(s) et %d mouvement(s) de stock. Désactivez-la pour conserver l’historique.',
+                    $nbInterventions,
+                    $nbMouvements
+                ),
+                [],
+                'parc_machines_detail',
+                ['id' => $id]
+            );
+        }
+
+        $machineId = $machine->getId()->toRfc4122();
+        $fichiers = [];
+        foreach ($machine->getDocuments() as $document) {
+            $fichiers[] = $this->getParameter('kernel.project_dir') . '/public/' . $document->getFichier();
+        }
+        if ($machine->getPhoto()) {
+            $fichiers[] = $this->getParameter('kernel.project_dir') . '/public/' . $machine->getPhoto();
+        }
+
+        $connexion = $this->em->getConnection();
+        $connexion->beginTransaction();
+
+        try {
+            $connexion->executeStatement(
+                'DELETE FROM maintenance.machine_organe_piece WHERE organe_id IN (SELECT id FROM maintenance.machine_organe WHERE machine_id = ?)',
+                [$machineId]
+            );
+            $connexion->executeStatement('DELETE FROM maintenance.machine_document WHERE machine_id = ?', [$machineId]);
+            $connexion->executeStatement('DELETE FROM maintenance.machine_typologie WHERE machine_id = ?', [$machineId]);
+            $connexion->executeStatement('DELETE FROM maintenance.machine_organe WHERE machine_id = ?', [$machineId]);
+
+            $this->em->remove($machine);
+            $this->em->flush();
+            $connexion->commit();
+        } catch (\Throwable $e) {
+            if ($connexion->isTransactionActive()) {
+                $connexion->rollBack();
+            }
+
+            return $this->repondre(
+                $request,
+                false,
+                'Suppression impossible : cette machine est encore référencée par d’autres données (GMAO, informatique, stock). Désactivez-la plutôt.',
+                [],
+                'parc_machines_detail',
+                ['id' => $id]
+            );
+        }
+
+        foreach (array_unique($fichiers) as $fichier) {
+            if (is_file($fichier)) { @unlink($fichier); }
+        }
+
+        return $this->repondre(
+            $request,
+            true,
+            'Machine supprimée définitivement.',
+            ['redirect' => $this->generateUrl('parc_machines_index')],
+            'parc_machines_index'
+        );
     }
 
     #[Route('/{id}/etiquette', name: 'etiquette', methods: ['GET'])]

@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ procedure.id ? 'Modifier' : 'Nouvelle' }} procédure — CITRAC{% endblock %}
+{% block title %}{{ modification ? 'Modifier' : 'Nouvelle' }} procédure — CITRAC{% endblock %}
 
 {% block stylesheets %}
     <link rel="stylesheet" href="{{ asset('css/procedure/procedures.css') }}">
@@ -33,7 +33,7 @@
     <span class="breadcrumb-sep">/</span>
     <span class="breadcrumb-item"><a href="{{ path('procedures_citrac_index') }}">Procédures CITRAC</a></span>
     <span class="breadcrumb-sep">/</span>
-    <span class="breadcrumb-item">{{ procedure.id ? procedure.reference : 'Nouvelle procédure' }}</span>
+    <span class="breadcrumb-item">{{ modification ? procedure.reference : 'Nouvelle procédure' }}</span>
 {% endblock %}
 
 {% block body %}
@@ -41,13 +41,13 @@
     <div class="proc-form-hero">
         <div>
             <span class="proc-kicker" style="color:#2f7a52;"><i data-lucide="book-open-text" style="width:14px;height:14px;"></i> Référentiel qualité</span>
-            <h1>{{ procedure.id ? 'Modifier la procédure' : 'Nouvelle procédure CITRAC' }}</h1>
+            <h1>{{ modification ? 'Modifier la procédure' : 'Nouvelle procédure CITRAC' }}</h1>
             <p>Renseignez la référence, la rubrique et le fichier. La portée détermine qui peut consulter le document.</p>
         </div>
         <a class="proc-btn clair" href="{{ path('procedures_citrac_index') }}"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Retour au référentiel</a>
     </div>
 
-    <form method="post" enctype="multipart/form-data" action="{{ procedure.id ? path('procedures_citrac_modifier', {id: procedure.id}) : path('procedures_citrac_nouvelle') }}">
+    <form method="post" enctype="multipart/form-data" action="{{ modification ? path('procedures_citrac_modifier', {id: procedure.id}) : path('procedures_citrac_nouvelle') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('procedure_citrac') }}">
 
         <section class="proc-form-card">
@@ -134,7 +134,7 @@
 
         <div class="proc-actions">
             <a class="proc-btn clair" href="{{ path('procedures_citrac_index') }}">Annuler</a>
-            <button class="proc-btn sombre" type="submit"><i data-lucide="save" style="width:15px;height:15px;"></i> {{ procedure.id ? 'Enregistrer les modifications' : 'Enregistrer et publier' }}</button>
+            <button class="proc-btn sombre" type="submit"><i data-lucide="save" style="width:15px;height:15px;"></i> {{ modification ? 'Enregistrer les modifications' : 'Enregistrer et publier' }}</button>
         </div>
     </form>
 </div>

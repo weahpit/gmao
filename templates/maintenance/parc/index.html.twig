@@ -147,6 +147,7 @@
                             <a class="parc-btn mini" href="{{ path('parc_machines_detail', {id: machine.id}) }}" title="Ouvrir la fiche"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i></a>
                             {% if droits.imprimer %}<a class="parc-btn mini" href="{{ path('parc_machines_etiquette', {id: machine.id}) }}" title="Étiquette et QR"><i data-lucide="qr-code" style="width:14px;height:14px;"></i></a>{% endif %}
                             {% if droits.ecrire %}<a class="parc-btn mini" href="{{ path('parc_machines_edit', {id: machine.id}) }}" title="Modifier"><i data-lucide="pencil" style="width:14px;height:14px;"></i></a>{% endif %}
+                            {% if estAdmin and droits.supprimer and supprimerUrls[machine.id] is defined and supprimerUrls[machine.id] %}<form method="post" action="{{ supprimerUrls[machine.id] }}" data-confirm="Supprimer définitivement {{ machine.code }} · {{ machine.nom }} ?"><input type="hidden" name="_token" value="{{ csrf_token('parc_machine_supprimer_' ~ machine.id) }}"><button class="parc-btn mini danger" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button></form>{% endif %}
                         </div>
                     </article>
                 {% else %}
