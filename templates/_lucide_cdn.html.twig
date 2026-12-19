@@ -1,0 +1,25 @@
+{# ============================================================
+   Icônes Lucide — chargement par CDN
+   ------------------------------------------------------------
+   Le bundle local public/vendor/lucide/lucide.min.js n'était pas
+   déployé sur l'hébergement mutualisé (LWS), ce qui rendait les
+   <i data-lucide="..."> vides. On charge donc le bundle UMD officiel
+   depuis un CDN, avec unpkg puis le bundle local en secours.
+
+   Version figée : 1.94.0 (les noms d'icônes utilisés dans le projet
+   sont tous disponibles dans cette version).
+   ============================================================ #}
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://unpkg.com">
+
+<script defer
+        src="https://cdn.jsdelivr.net/npm/lucide@1.94.0/dist/umd/lucide.min.js"
+        integrity="sha384-79V7K2ABx1XIcmhJL1nqxIhJIS15boHtocvm5iUGC1xZ+f/rBP81SSy2YJm/k6OG"
+        crossorigin="anonymous"></script>
+
+{# Initialise les icônes et bascule sur unpkg, puis sur le bundle local,
+   puis sur le sprite local si les CDN sont indisponibles. #}
+<script defer
+        src="{{ asset('js/citrac-lucide.js') }}"
+        data-local="{{ asset('vendor/lucide/lucide.min.js') }}"
+        data-sprite="{{ asset('js/lucide-sprite.js') }}"></script>

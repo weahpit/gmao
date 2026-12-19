@@ -31,16 +31,33 @@ function lucideReplace(el, size) {
 /**
  * Walk the entire DOM and render every <i data-lucide> into SVG.
  */
-function lucideRenderAll() {
-    document.querySelectorAll('i[data-lucide]').forEach(function(el) {
+function lucideRenderAll(root) {
+    root = root || document;
+
+    if (typeof window.CitracRenderIcons === 'function') {
+        window.CitracRenderIcons(root);
+        return;
+    }
+
+    root.querySelectorAll('i[data-lucide]').forEach(function(el) {
         lucideReplace(el);
     });
 }
 
+function initLucideIcons() {
+    lucideRenderAll(document);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
 
-    /* --- Initial Lucide icon render --- */
-    lucideRenderAll();
+    /* --- Initial Lucide icon render ---
+       Le bundle CDN est chargé en defer. La promesse couvre aussi le cas
+       où le CDN principal échoue et où un CDN de secours est utilisé. */
+    if (window.CitracLucideReady && typeof window.CitracLucideReady.then === 'function') {
+        window.CitracLucideReady.then(initLucideIcons);
+    } else {
+        initLucideIcons();
+    }
 
     /* --- Références barre latérale --- */
     const sidebarToggle = document.querySelector('#sidebarToggle');
@@ -140,9 +157,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* --- Re-run Lucide sprite replacement after dynamic content --- */
     const observer = new MutationObserver(() => {
-        document.querySelectorAll('i[data-lucide]').forEach(function(el) {
-            lucideReplace(el);
-        });
+        if (document.querySelector('i[data-lucide]')) {
+            initLucideIcons();
+        }
     });
     observer.observe(document.body, { childList: true, subtree: true });
 });

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Étiquette {{ machine.code }} — CITRAC GMAO</title>
     <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+    {# Icônes Lucide : chargement CDN (page autonome, hors layout principal). #}
+    {% include '_lucide_cdn.html.twig' %}
 </head>
 <body class="etiq-page">
     <div class="etiq-actions">

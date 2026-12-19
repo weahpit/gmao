@@ -27,7 +27,7 @@ class Organe
     #[ORM\JoinColumn(name: 'article_id', nullable: true, onDelete: 'SET NULL')]
     private ?Equipement $article = null;
 
-    #[ORM\ManyToOne(inversedBy: 'enfants')]
+    #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'enfants')]
     #[ORM\JoinColumn(name: 'parent_id', nullable: true, onDelete: 'CASCADE')]
     private ?self $parent = null;
 

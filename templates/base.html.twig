@@ -24,7 +24,8 @@
     <title>{% block title %}CITRAC PROCESS{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    {#    {% include '_lucide_icons.html.twig' %}#}
+    {# Icônes Lucide : bundle officiel chargé par CDN (voir _lucide_cdn.html.twig). #}
+    {% include '_lucide_cdn.html.twig' %}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
@@ -43,7 +44,6 @@
     <link rel="stylesheet" href="{{ asset('vendor/choices/choices.min.css') }}"/>
     <script src="{{ asset('vendor/choices/choices.min.js') }}"></script>
 
-    <script src="{{ asset('vendor/lucide/lucide.min.js') }}"></script>
     <script src="{{ asset('js/app.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/citrac/recherche-v109.css') }}">
     <script defer src="{{ asset('js/citrac/recherche-v109.js') }}"></script>
