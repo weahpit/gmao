@@ -4,7 +4,11 @@ namespace App\Controller\Maintenance;
 
 use App\Entity\Atelier;
 use App\Entity\Equipement;
+use App\Entity\Maintenance\CategorieMachine;
+use App\Entity\Maintenance\ConstructeurMachine;
 use App\Entity\Maintenance\MachineDocument;
+use App\Entity\Maintenance\NatureMachine;
+use App\Entity\Maintenance\TypeDocumentTechnique;
 use App\Entity\Maintenance\MachineTypologie;
 use App\Entity\Maintenance\Organe;
 use App\Entity\Maintenance\OrganePiece;
@@ -187,6 +191,74 @@ final class ParcMachineController extends AbstractController
         ]);
     }
 
+    #[Route('/etiquettes', name: 'etiquettes', methods: ['GET'])]
+    public function etiquettes(Request $request): Response
+    {
+        $this->securiser();
+        $this->acces->exiger('imprimer');
+
+        $formats = [
+            'A3' => ['largeur' => 297, 'hauteur' => 420, 'libelle' => 'A3'],
+            'A4' => ['largeur' => 210, 'hauteur' => 297, 'libelle' => 'A4'],
+            'A5' => ['largeur' => 148, 'hauteur' => 210, 'libelle' => 'A5'],
+            'A6' => ['largeur' => 105, 'hauteur' => 148, 'libelle' => 'A6'],
+            'MINI' => ['largeur' => 70, 'hauteur' => 40, 'libelle' => 'Mini 70 × 40 mm'],
+        ];
+        $format = strtoupper((string) $request->query->get('format', 'A4'));
+        if (!isset($formats[$format])) {
+            $format = 'A4';
+        }
+        $orientation = strtolower((string) $request->query->get('orientation', 'portrait')) === 'paysage' ? 'paysage' : 'portrait';
+
+        $ids = $request->query->all('ids');
+        if (isset($ids['']) || !is_array($ids)) {
+            $ids = [];
+        }
+        $ids = array_values(array_filter(array_map('strval', $ids), static fn (string $id): bool => Uuid::isValid($id)));
+        if ($ids === []) {
+            $brut = (string) $request->query->get('selection', '');
+            foreach (explode(',', $brut) as $morceau) {
+                $morceau = trim($morceau);
+                if (Uuid::isValid($morceau)) {
+                    $ids[] = $morceau;
+                }
+            }
+        }
+
+        $qb = $this->em->getRepository(Equipement::class)->createQueryBuilder('e')
+            ->leftJoin('e.site', 's')->addSelect('s')
+            ->leftJoin('e.atelier', 'a')->addSelect('a')
+            ->where('e.site IS NOT NULL OR e.atelier IS NOT NULL');
+        if ($ids !== []) {
+            $qb->andWhere('e.id IN (:ids)')->setParameter('ids', array_map(static fn (string $id) => Uuid::fromString($id), array_slice(array_unique($ids), 0, 300)));
+        }
+        $machines = $qb->orderBy('s.nom', 'ASC')->addOrderBy('a.nom', 'ASC')->addOrderBy('e.nom', 'ASC')
+            ->setMaxResults(300)->getQuery()->getResult();
+
+        $qrs = [];
+        foreach ($machines as $machine) {
+            $qrs[(string) $machine->getId()] = $this->qr->dataUri(
+                $this->generateUrl('parc_machines_detail', ['id' => $machine->getId()], UrlGeneratorInterface::ABSOLUTE_URL),
+                300
+            );
+        }
+
+        $largeurDisponible = ($orientation === 'paysage' ? $formats[$format]['hauteur'] : $formats[$format]['largeur']) - 12;
+        $largeurCarte = ['A3' => 66, 'A4' => 62, 'A5' => 62, 'A6' => 62, 'MINI' => 70][$format];
+        $colonnes = max(1, (int) floor($largeurDisponible / $largeurCarte));
+
+        return $this->render('maintenance/parc/etiquettes.html.twig', [
+            'machines' => $machines,
+            'qrs' => $qrs,
+            'format' => $format,
+            'orientation' => $orientation,
+            'formats' => $formats,
+            'largeur' => $formats[$format]['largeur'],
+            'hauteur' => $formats[$format]['hauteur'],
+            'colonnes' => $colonnes,
+        ]);
+    }
+
     #[Route('/nouvelle', name: 'new', methods: ['GET', 'POST'])]
     #[Route('/{id}/modifier', name: 'edit', methods: ['GET', 'POST'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     public function formulaire(Request $request, ?string $id = null): Response
@@ -215,11 +287,13 @@ final class ParcMachineController extends AbstractController
             'machine' => $machine,
             'sites' => $sites,
             'ateliers' => $ateliers,
-            'categories' => $this->em->getRepository(\App\Entity\EquipementType::class)->findBy([], ['nom_equipement' => 'ASC']),
+            'categories' => $this->em->getRepository(CategorieMachine::class)->findBy(['actif' => true], ['libelle' => 'ASC']),
+            'naturesMachines' => $this->em->getRepository(NatureMachine::class)->findBy(['actif' => true], ['libelle' => 'ASC']),
+            'constructeurs' => $this->em->getRepository(ConstructeurMachine::class)->findBy(['actif' => true], ['nom' => 'ASC']),
             'marques' => $this->em->getRepository(\App\Entity\Marque::class)->findBy([], ['nom' => 'ASC']),
             'etats' => $this->em->getRepository(\App\Entity\EtatEquipement::class)->findBy([], ['libelle' => 'ASC']),
             'criticites' => $this->em->getRepository(\App\Entity\Criticite::class)->findBy([], ['libelle' => 'ASC']),
-            'natures' => $this->em->getRepository(\App\Entity\NatureEquipement::class)->findBy([], ['libelle' => 'ASC']),
+            'natures' => $this->em->getRepository(NatureMachine::class)->findBy(['actif' => true], ['libelle' => 'ASC']),
         ]);
     }
 
@@ -253,14 +327,15 @@ final class ParcMachineController extends AbstractController
             ->setNom($nom)
             ->setSite($site)
             ->setAtelier($atelier)
-            ->setCodeEquipementType($this->choix(\App\Entity\EquipementType::class, (string) $request->request->get('categorie')))
+            ->setCategorieMachine($this->choix(CategorieMachine::class, (string) $request->request->get('categorie')))
+            ->setNatureMachine($this->choix(NatureMachine::class, (string) $request->request->get('nature')))
+            ->setConstructeurMachine($this->choix(ConstructeurMachine::class, (string) $request->request->get('constructeur_machine')))
             ->setMarque($this->choix(\App\Entity\Marque::class, (string) $request->request->get('marque')))
             ->setEtat($this->choix(\App\Entity\EtatEquipement::class, (string) $request->request->get('etat')))
             ->setCriticite($this->choix(\App\Entity\Criticite::class, (string) $request->request->get('criticite')))
-            ->setNature($this->choix(\App\Entity\NatureEquipement::class, (string) $request->request->get('nature')))
             ->setModele($this->texte($request, 'modele', 100) ?: null)
             ->setNumeroSerie($this->texte($request, 'numero_serie', 100) ?: null)
-            ->setConstructeur($this->texte($request, 'constructeur', 120) ?: null)
+            ->setConstructeur($this->choix(ConstructeurMachine::class, (string) $request->request->get('constructeur_machine'))?->getNom() ?: ($this->texte($request, 'constructeur', 120) ?: null))
             ->setPuissance($this->texte($request, 'puissance', 50) ?: null)
             ->setCapacite($this->texte($request, 'capacite', 80) ?: null)
             ->setLocalisationPrecise($this->texte($request, 'localisation_precise', 255) ?: null)
@@ -368,10 +443,18 @@ final class ParcMachineController extends AbstractController
             ->where('mt.machine = :machine')->setParameter('machine', $machine)
             ->orderBy('t.libelle', 'ASC')->getQuery()->getResult();
         $typologies = $this->em->getRepository(TypologieMaintenance::class)->findBy(['actif' => true], ['libelle' => 'ASC']);
+        $typesDocuments = $this->em->getRepository(TypeDocumentTechnique::class)->findBy(['actif' => true], ['ordre' => 'ASC', 'libelle' => 'ASC']);
 
         $articles = $this->em->getRepository(Equipement::class)->createQueryBuilder('e')
             ->where('e.id <> :machine')->setParameter('machine', $machine)
             ->orderBy('e.nom', 'ASC')->setMaxResults(500)->getQuery()->getResult();
+        $articlesById = [];
+        foreach ($articles as $article) { $articlesById[(string) $article->getId()] = $article; }
+        foreach ($organes as $organe) {
+            if ($organe->getArticle()) { $articlesById[(string) $organe->getArticle()->getId()] = $organe->getArticle(); }
+        }
+        $articles = array_values($articlesById);
+        usort($articles, static fn (Equipement $a, Equipement $b): int => strcasecmp($a->getNom(), $b->getNom()));
 
         $qrUrl = $this->generateUrl('parc_machines_detail', ['id' => $machine->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
 
@@ -382,6 +465,7 @@ final class ParcMachineController extends AbstractController
             'nbPieces' => $nbPieces,
             'liaisons' => $liaisons,
             'typologies' => $typologies,
+            'typesDocuments' => $typesDocuments,
             'articles' => $articles,
             'qrImage' => $this->qr->dataUri($qrUrl, 420),
             'qrUrl' => $qrUrl,
@@ -413,17 +497,25 @@ final class ParcMachineController extends AbstractController
                 throw new \DomainException('L’organe parent est invalide.');
             }
 
-            $code = strtoupper($this->texte($request, 'code', 40));
-            if ($code === '') {
-                $code = 'ORG-' . str_pad((string) (count($machine->getOrganes()) + 1), 3, '0', STR_PAD_LEFT);
+            $article = $this->choix(Equipement::class, (string) $request->request->get('article'));
+            if (!$article) {
+                throw new \DomainException('Sélectionnez l’article PDR qui constitue cet organe.');
+            }
+            $base = strtoupper($article->getCode() ?: 'ORG');
+            $code = $base;
+            $suffixe = 2;
+            while (($existant = $this->em->getRepository(Organe::class)->findOneBy(['machine' => $machine, 'code' => $code])) !== null
+                && (!$organe->getId() || (string) $existant->getId() !== (string) $organe->getId())) {
+                $code = $base . '-' . $suffixe++;
             }
             $organe
+                ->setArticle($article)
                 ->setCode($code)
-                ->setNom($this->texte($request, 'nom', 150, true))
+                ->setNom($article->getNom())
                 ->setParent($parent)
                 ->setCriticite($this->texte($request, 'criticite', 20) ?: 'NORMALE')
                 ->setQuantite($this->entier($request->request->get('quantite'), 1, 9999) ?? 1)
-                ->setReferenceConstructeur($this->texte($request, 'reference_constructeur', 120) ?: null)
+                ->setReferenceConstructeur($this->texte($request, 'reference_constructeur', 120) ?: ($article->getNumeroSerie() ?: null))
                 ->setDescription($this->texte($request, 'description', 2000) ?: null)
                 ->setActif($request->request->get('actif') !== '0');
             $this->em->flush();
@@ -533,10 +625,15 @@ final class ParcMachineController extends AbstractController
             $file->move($dossier, $nomFichier);
 
             $nom = $this->texte($request, 'nom', 180) ?: $nomOriginal;
+            $typeDocument = $this->choix(TypeDocumentTechnique::class, (string) $request->request->get('type_document'));
+            if (!$typeDocument) {
+                throw new \DomainException('Sélectionnez le type de document.');
+            }
             $document = (new MachineDocument())
                 ->setMachine($machine)
                 ->setNom($nom)
-                ->setType($this->texte($request, 'type', 30) ?: 'AUTRE')
+                ->setTypeDocument($typeDocument)
+                ->setType($typeDocument->getCode() ?: 'AUTRE')
                 ->setFichier('uploads/machines/docs/' . $nomFichier)
                 ->setMime($mime)
                 ->setTaille($taille)

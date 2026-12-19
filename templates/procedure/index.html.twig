@@ -1,0 +1,188 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Procédures CITRAC — Référentiel qualité{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/procedure/procedures.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Procédures CITRAC</span>
+{% endblock %}
+
+{% block body %}
+<div class="proc-page">
+    <section class="proc-hero">
+        <div>
+            <span class="proc-kicker"><i data-lucide="book-open-text" style="width:15px;height:15px;"></i> Référentiel documentaire</span>
+            <h1>Procédures CITRAC</h1>
+            <p>Consultez les procédures par rubrique. Les documents publics sont accessibles à tous les collaborateurs ; les documents privés sont réservés aux groupes et rôles autorisés par l’Assurance Qualité.</p>
+        </div>
+        <div class="proc-hero-actions">
+            {% if gestion %}
+                <button type="button" class="proc-btn" data-bs-toggle="modal" data-bs-target="#rubriquesModal"><i data-lucide="folder-tree" style="width:15px;height:15px;"></i> Rubriques</button>
+                <a class="proc-btn plein" href="{{ path('procedures_citrac_nouvelle') }}"><i data-lucide="plus" style="width:15px;height:15px;"></i> Nouvelle procédure</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="proc-stats">
+        <div class="proc-stat"><span class="ico"><i data-lucide="files"></i></span><div><strong>{{ total }}</strong><span>procédures consultables</span></div></div>
+        <div class="proc-stat"><span class="ico"><i data-lucide="globe"></i></span><div><strong>{{ publiques }}</strong><span>documents publics</span></div></div>
+        <div class="proc-stat"><span class="ico" style="background:#fbf1dd;color:#8a641f;"><i data-lucide="lock"></i></span><div><strong>{{ privees }}</strong><span>documents privés</span></div></div>
+        <div class="proc-stat"><span class="ico"><i data-lucide="folder-tree"></i></span><div><strong>{{ rubriques|length }}</strong><span>rubriques actives</span></div></div>
+    </div>
+
+    <form method="get" action="{{ path('procedures_citrac_index') }}" class="proc-toolbar">
+        <label class="visually-hidden" for="proc-q">Rechercher une procédure</label>
+        <input id="proc-q" type="search" name="q" value="{{ filtres.q }}" placeholder="Rechercher une référence, un titre, une rubrique…">
+        <select name="rubrique" aria-label="Filtrer par rubrique">
+            <option value="">Toutes les rubriques</option>
+            {% for rubrique in toutesRubriques %}<option value="{{ rubrique.id }}" {{ filtres.rubrique == rubrique.id ? 'selected' }}>{{ rubrique.nom }}</option>{% endfor %}
+        </select>
+        <select name="portee" aria-label="Filtrer par portée">
+            <option value="">Toutes les portées</option>
+            <option value="PUBLIC" {{ filtres.portee == 'PUBLIC' ? 'selected' }}>Public</option>
+            <option value="PRIVE" {{ filtres.portee == 'PRIVE' ? 'selected' }}>Privé</option>
+        </select>
+        <button type="submit" class="proc-btn sombre"><i data-lucide="filter" style="width:14px;height:14px;"></i> Filtrer</button>
+        {% if filtres.q or filtres.rubrique or filtres.portee %}<a class="proc-btn clair" href="{{ path('procedures_citrac_index') }}">Réinitialiser</a>{% endif %}
+    </form>
+
+    {% for cle, groupe in groupes %}
+        <section class="proc-rubrique">
+            <div class="proc-rubrique-head">
+                <span class="num">{{ loop.index }}</span>
+                <h2>{{ groupe.rubrique ? groupe.rubrique.nom : 'Sans rubrique' }}</h2>
+                {% if groupe.rubrique and groupe.rubrique.description %}<span class="compte d-none d-md-inline">{{ groupe.rubrique.description }}</span>{% endif %}
+                <span class="trait"></span>
+                <span class="compte">{{ groupe.procedures|length }} document{{ groupe.procedures|length > 1 ? 's' : '' }}</span>
+            </div>
+            <div class="proc-grid">
+                {% for procedure in groupe.procedures %}
+                    <article class="proc-card {{ procedure.publique ? '' : 'prive' }}">
+                        <div class="proc-card-head">
+                            <span class="proc-ref">{{ procedure.reference }}</span>
+                            <span class="proc-portee {{ procedure.publique ? 'public' : 'prive' }}">{{ procedure.publique ? 'Public' : 'Privé' }}</span>
+                        </div>
+                        <h3><a href="{{ path('procedures_citrac_telecharger', {id: procedure.id}) }}" target="_blank" rel="noopener">{{ procedure.titre }}</a></h3>
+                        {% if procedure.description %}<p class="proc-desc">{{ procedure.description }}</p>{% endif %}
+
+                        {% if not procedure.publique %}
+                            <div class="proc-acces">
+                                {% for groupeAcces in procedure.groupes %}<span class="puce"><i data-lucide="users" style="width:10px;height:10px;"></i> {{ groupeAcces.nomGroupe }}</span>{% endfor %}
+                                {% for role in procedure.roles %}<span class="puce">{{ rolesLibelles[role]|default(role) }}</span>{% endfor %}
+                                {% if procedure.groupes is empty and procedure.roles is empty %}<span class="puce">Assurance Qualité et Administration</span>{% endif %}
+                            </div>
+                        {% endif %}
+
+                        <div class="proc-meta">
+                            <span><i data-lucide="calendar" style="width:12px;height:12px;"></i> {{ procedure.createdAt|date('d/m/Y') }}</span>
+                            {% if not procedure.actif %}<span style="color:#a13d33;font-weight:700;">Inactif</span>{% endif %}
+                            {% if procedure.createdBy %}<span><i data-lucide="user-round" style="width:12px;height:12px;"></i> {{ procedure.createdBy }}</span>{% endif %}
+                        </div>
+
+                        <div class="proc-card-foot">
+                            <span class="taille">{{ procedure.tailleLisible }}</span>
+                            <a class="proc-btn sombre mini" href="{{ path('procedures_citrac_telecharger', {id: procedure.id}) }}" target="_blank" rel="noopener"><i data-lucide="eye" style="width:13px;height:13px;"></i> Ouvrir</a>
+                            {% if gestion %}
+                                <a class="proc-btn clair mini" href="{{ path('procedures_citrac_modifier', {id: procedure.id}) }}" title="Modifier"><i data-lucide="pencil" style="width:13px;height:13px;"></i></a>
+                                <form method="post" action="{{ path('procedures_citrac_supprimer', {id: procedure.id}) }}" data-confirm="Supprimer définitivement la procédure « {{ procedure.titre }} » ?">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('procedure_supprimer') }}">
+                                    <button class="proc-btn danger mini" type="submit" title="Supprimer"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% else %}
+        <div class="proc-empty">
+            <strong>Aucune procédure ne correspond à votre recherche.</strong>
+            {% if gestion %}Créez une procédure ou ajustez les filtres.{% else %}Ajustez les filtres ou contactez l’Assurance Qualité pour obtenir un accès.{% endif %}
+        </div>
+    {% endfor %}
+</div>
+
+{% if gestion %}
+<div class="modal fade proc-modal" id="rubriquesModal" tabindex="-1" aria-labelledby="rubriquesTitre" aria-hidden="true"
+     data-url="{{ path('procedures_citrac_rubrique_ajout') }}" data-token="{{ csrf_token('procedure_rubrique') }}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="rubriquesTitre">Rubriques documentaires</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <div class="proc-rub-liste">
+                    {% for rubrique in toutesRubriques %}
+                        <div class="proc-rub-item">
+                            <i data-lucide="folder" style="width:14px;height:14px;color:#2f7a52;"></i>
+                            <span>{{ rubrique.nom }}</span>
+                            <span class="code">{{ rubrique.code }}</span>
+                            <span class="n">#{{ rubrique.ordre }}{% if not rubrique.actif %} · inactive{% endif %}</span>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0 p-2">Aucune rubrique. Ajoutez la première ci-dessous.</p>
+                    {% endfor %}
+                </div>
+                <label class="form-label" for="rubriqueNom">Nouvelle rubrique</label>
+                <div class="d-flex gap-2">
+                    <input class="form-control" id="rubriqueNom" maxlength="150" placeholder="Ex. Sécurité alimentaire">
+                    <button class="proc-btn sombre" type="button" id="rubriqueAjouter"><i data-lucide="plus" style="width:15px;height:15px;"></i> Ajouter</button>
+                </div>
+                <div id="rubriqueErreur" class="text-danger small mt-2" role="alert"></div>
+                <p class="text-muted small mb-0 mt-2">La rubrique est créée immédiatement et apparaît dans les filtres et le formulaire de procédure.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        (function () {
+            document.querySelectorAll('form[data-confirm]').forEach(function (formulaire) {
+                formulaire.addEventListener('submit', function (event) {
+                    if (!window.confirm(this.dataset.confirm || 'Confirmer cette action ?')) { event.preventDefault(); }
+                });
+            });
+
+            var modale = document.getElementById('rubriquesModal');
+            if (!modale) { return; }
+            var champ = document.getElementById('rubriqueNom');
+            var bouton = document.getElementById('rubriqueAjouter');
+            var erreur = document.getElementById('rubriqueErreur');
+            bouton.addEventListener('click', function () {
+                var nom = champ.value.trim();
+                if (!nom) { erreur.textContent = 'Saisissez le nom de la rubrique.'; champ.focus(); return; }
+                bouton.disabled = true;
+                erreur.textContent = '';
+                var donnees = new FormData();
+                donnees.append('nom', nom);
+                donnees.append('_token', modale.dataset.token || '');
+                fetch(modale.dataset.url, {
+                    method: 'POST', body: donnees,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                    credentials: 'same-origin'
+                }).then(function (reponse) {
+                    return reponse.json().catch(function () { return {}; }).then(function (data) {
+                        if (!reponse.ok) { throw new Error(data.message || 'Ajout impossible.'); }
+                        return data;
+                    });
+                }).then(function () {
+                    window.location.reload();
+                }).catch(function (e) {
+                    erreur.textContent = e.message || 'Ajout impossible.';
+                }).finally(function () { bouton.disabled = false; });
+            });
+            champ.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') { event.preventDefault(); bouton.click(); }
+            });
+        })();
+    </script>
+{% endblock %}

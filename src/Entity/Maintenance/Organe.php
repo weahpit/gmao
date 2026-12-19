@@ -23,6 +23,10 @@ class Organe
     #[ORM\JoinColumn(name: 'machine_id', nullable: false, onDelete: 'CASCADE')]
     private ?Equipement $machine = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'article_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Equipement $article = null;
+
     #[ORM\ManyToOne(inversedBy: 'enfants')]
     #[ORM\JoinColumn(name: 'parent_id', nullable: true, onDelete: 'CASCADE')]
     private ?self $parent = null;
@@ -70,6 +74,8 @@ class Organe
     public function getId(): Uuid { return $this->id; }
     public function getMachine(): ?Equipement { return $this->machine; }
     public function setMachine(?Equipement $machine): static { $this->machine = $machine; return $this; }
+    public function getArticle(): ?Equipement { return $this->article; }
+    public function setArticle(?Equipement $article): static { $this->article = $article; return $this; }
     public function getParent(): ?self { return $this->parent; }
     public function setParent(?self $parent): static { $this->parent = $parent; return $this; }
     /** @return Collection<int, self> */

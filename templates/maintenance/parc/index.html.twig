@@ -24,6 +24,7 @@
         </div>
         <div class="parc-hero-actions">
             <a class="parc-btn" href="{{ path('parc_machines_sites') }}"><i data-lucide="network" style="width:15px;height:15px;"></i> Sites & ateliers</a>
+            {% if droits.imprimer %}<button type="button" class="parc-btn" data-bs-toggle="modal" data-bs-target="#etiquettesModal"><i data-lucide="tags" style="width:15px;height:15px;"></i> Étiquettes</button>{% endif %}
             {% if droits.exporter %}<a class="parc-btn" href="{{ path('parc_machines_export') }}"><i data-lucide="download" style="width:15px;height:15px;"></i> Exporter</a>{% endif %}
             {% if droits.ecrire %}<a class="parc-btn plein" href="{{ path('parc_machines_new') }}"><i data-lucide="plus" style="width:15px;height:15px;"></i> Nouvelle machine</a>{% endif %}
         </div>
@@ -123,7 +124,9 @@
                     {% set crit = machine.criticite ? machine.criticite.libelle|lower|replace({'é':'e'}) : 'normale' %}
                     <article class="parc-machine">
                         {% if machine.photo %}
-                            <img class="parc-photo" src="{{ asset(machine.photo) }}" alt="Photo de {{ machine.nom }}" loading="lazy">
+                            <button type="button" class="parc-photo parc-photo-btn" data-bs-toggle="modal" data-bs-target="#photoModal" data-photo-url="{{ asset(machine.photo) }}" data-photo-name="{{ machine.code }} · {{ machine.nom }}" title="Agrandir la photo">
+                                <img src="{{ asset(machine.photo) }}" alt="Photo de {{ machine.nom }}" loading="lazy">
+                            </button>
                         {% else %}
                             <div class="parc-photo placeholder"><i data-lucide="cog" style="width:25px;height:25px;"></i></div>
                         {% endif %}
@@ -134,6 +137,8 @@
                                 <span class="crit {{ crit }}">{{ machine.criticite ? machine.criticite.libelle : 'Non définie' }}</span>
                                 <span><i data-lucide="map-pin"></i> {{ machine.site ? machine.site.nom : 'Site non affecté' }}{% if machine.atelier %} / {{ machine.atelier.nom }}{% endif %}</span>
                                 {% if machine.modele %}<span><i data-lucide="tag"></i> {{ machine.modele }}</span>{% endif %}
+                                {% if machine.categorieMachine %}<span class="parc-chip">{{ machine.categorieMachine.libelle }}</span>{% endif %}
+                                {% if machine.natureMachine %}<span class="parc-chip">{{ machine.natureMachine.libelle }}</span>{% endif %}
                                 <span><i data-lucide="layers-3"></i> {{ machine.organes|length }} organe{{ machine.organes|length > 1 ? 's' : '' }}</span>
                                 {% for liaison in machine.typologies %}<span class="parc-chip">{{ liaison.typologie ? liaison.typologie.libelle : '' }}</span>{% endfor %}
                             </div>
@@ -154,4 +159,111 @@
         </section>
     </div>
 </div>
+
+{% if droits.imprimer %}
+<div class="modal fade" id="etiquettesModal" tabindex="-1" aria-labelledby="etiquettesTitre" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content parc-quick-modal" method="get" action="{{ path('parc_machines_etiquettes') }}" target="_blank">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="etiquettesTitre"><i data-lucide="tags" style="width:18px;height:18px;"></i> Imprimer des étiquettes machines</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label" for="etqFormat">Format papier</label>
+                        <select class="form-select" id="etqFormat" name="format">
+                            <option value="A3">A3</option>
+                            <option value="A4" selected>A4</option>
+                            <option value="A5">A5</option>
+                            <option value="A6">A6</option>
+                            <option value="MINI">Mini 70 × 40 mm</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="etqOrientation">Orientation</label>
+                        <select class="form-select" id="etqOrientation" name="orientation">
+                            <option value="portrait" selected>Portrait</option>
+                            <option value="paysage">Paysage</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <span class="parc-chip w-100 justify-content-center" id="etqCompteur">0 sélectionnée</span>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mb-2">
+                    <input class="form-control" id="etqRecherche" type="search" placeholder="Filtrer la liste des machines…">
+                    <button class="parc-btn mini" type="button" id="etqTout">Tout cocher</button>
+                    <button class="parc-btn mini" type="button" id="etqAucun">Décocher</button>
+                </div>
+                <div class="parc-etq-liste">
+                    {% for machine in machines %}
+                        <label class="parc-etq-ligne" data-recherche="{{ (machine.code ~ ' ' ~ machine.nom ~ ' ' ~ (machine.site ? machine.site.nom : '') ~ ' ' ~ (machine.atelier ? machine.atelier.nom : ''))|lower }}">
+                            <input type="checkbox" name="ids[]" value="{{ machine.id }}">
+                            <span><strong>{{ machine.code }}</strong> · {{ machine.nom }}<small>{{ machine.site ? machine.site.nom : 'Sans site' }}{% if machine.atelier %} / {{ machine.atelier.nom }}{% endif %}</small></span>
+                        </label>
+                    {% else %}
+                        <p class="text-muted mb-0">Aucune machine disponible.</p>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="parc-btn" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="parc-btn sombre"><i data-lucide="printer" style="width:15px;height:15px;"></i> Générer les étiquettes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<div class="modal fade" id="photoModal" tabindex="-1" aria-labelledby="photoModalTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered parc-photo-modale">
+        <div class="modal-content" style="border:0;border-radius:16px;overflow:hidden;background:#0d1a13;">
+            <div class="modal-header" style="border:0;background:#10251a;color:#f2f8f4;">
+                <h2 class="modal-title h6 mb-0" id="photoModalTitre">Photo de la machine</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body p-2"><img id="photoModalImage" src="" alt="Photo agrandie"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/maintenance/parc.js') }}"></script>
+    <script>
+        (function () {
+            var modale = document.getElementById('photoModal');
+            if (modale) {
+                modale.addEventListener('show.bs.modal', function (event) {
+                    var declencheur = event.relatedTarget;
+                    if (!declencheur) { return; }
+                    document.getElementById('photoModalImage').src = declencheur.dataset.photoUrl;
+                    document.getElementById('photoModalTitre').textContent = declencheur.dataset.photoName || 'Photo de la machine';
+                });
+            }
+
+            var liste = document.querySelector('.parc-etq-liste');
+            var compteur = document.getElementById('etqCompteur');
+            if (!liste || !compteur) { return; }
+            function cochees() { return liste.querySelectorAll('input[type=checkbox]:checked').length; }
+            function majCompteur() { compteur.textContent = cochees() + ' sélectionnée' + (cochees() > 1 ? 's' : ''); }
+            liste.addEventListener('change', majCompteur);
+            document.getElementById('etqTout').addEventListener('click', function () {
+                liste.querySelectorAll('.parc-etq-ligne:not([hidden]) input').forEach(function (c) { c.checked = true; });
+                majCompteur();
+            });
+            document.getElementById('etqAucun').addEventListener('click', function () {
+                liste.querySelectorAll('input').forEach(function (c) { c.checked = false; });
+                majCompteur();
+            });
+            var recherche = document.getElementById('etqRecherche');
+            recherche.addEventListener('input', function () {
+                var terme = recherche.value.trim().toLowerCase();
+                liste.querySelectorAll('.parc-etq-ligne').forEach(function (ligne) {
+                    ligne.hidden = terme !== '' && (ligne.dataset.recherche || '').indexOf(terme) === -1;
+                });
+            });
+        })();
+    </script>
 {% endblock %}

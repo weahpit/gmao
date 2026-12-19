@@ -1,0 +1,22 @@
+<div class="modal fade" id="parcQuickModal" tabindex="-1" aria-labelledby="parcQuickTitre" aria-hidden="true"
+     data-url-template="{{ path('parc_machines_referentiel_ajout', {type: 'TYPE'}) }}"
+     data-token="{{ csrf_token('parc_referentiel') }}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content parc-quick-modal">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="parcQuickTitre">Ajouter une valeur</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="parcQuickLibelle">Libellé</label>
+                <input class="form-control" id="parcQuickLibelle" maxlength="120" autocomplete="off" placeholder="Saisissez le libellé">
+                <div class="parc-quick-erreur" id="parcQuickErreur" role="alert"></div>
+                <p class="parc-quick-aide mb-0">La valeur est ajoutée immédiatement au référentiel puis sélectionnée dans le formulaire.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="parc-btn" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="parc-btn sombre" id="parcQuickEnregistrer"><i data-lucide="plus" style="width:15px;height:15px;"></i> Ajouter</button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="{{ asset('vendor/choices/choices.min.css') }}"/>
     <script src="{{ asset('vendor/choices/choices.min.js') }}"></script>
 
-    <script src="{{ asset('js/lucide-sprite.js') }}"></script>
+    <script src="{{ asset('vendor/lucide/lucide.min.js') }}"></script>
     <script src="{{ asset('js/app.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/citrac/recherche-v109.css') }}">
     <script defer src="{{ asset('js/citrac/recherche-v109.js') }}"></script>
@@ -801,6 +801,12 @@
                 </div>
             </div>
         {% endif %}
+        <div class="nav-section">
+            <a href="{{ app.request.baseUrl }}/procedures" class="nav-item {{ app.request.attributes.get('_route') starts with 'procedures_citrac' ? 'active' }}">
+                <i data-lucide="book-open-text"></i>
+                <span class="nav-label">Procédures CITRAC</span>
+            </a>
+        </div>
         {% if is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_ADMIN') or is_granted('ROLE_PDR') or is_granted('ROLE_DG') or is_granted('ROLE_RESPONSABLE_MAINTENANCE') %}
             <div class="nav-section">
                 {#<span class="nav-section-title">GMAO</span>#}

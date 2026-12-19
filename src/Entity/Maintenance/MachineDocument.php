@@ -33,6 +33,10 @@ class MachineDocument
     #[ORM\Column(length: 30, options: ['default' => 'AUTRE'])]
     private string $type = 'AUTRE';
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'type_document_id', nullable: true, onDelete: 'SET NULL')]
+    private ?TypeDocumentTechnique $typeDocument = null;
+
     #[ORM\Column(length: 255)]
     private string $fichier = '';
 
@@ -60,6 +64,8 @@ class MachineDocument
     public function getNom(): string { return $this->nom; }
     public function setNom(string $nom): static { $this->nom = trim($nom); return $this; }
     public function getType(): string { return $this->type; }
+    public function getTypeDocument(): ?TypeDocumentTechnique { return $this->typeDocument; }
+    public function setTypeDocument(?TypeDocumentTechnique $typeDocument): static { $this->typeDocument = $typeDocument; return $this; }
     public function setType(string $type): static { $this->type = array_key_exists($type, self::TYPES) ? $type : 'AUTRE'; return $this; }
     public function getFichier(): string { return $this->fichier; }
     public function setFichier(string $fichier): static { $this->fichier = $fichier; return $this; }

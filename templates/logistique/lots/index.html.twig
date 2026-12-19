@@ -239,7 +239,7 @@
                                 <tbody>
                                 {% for lot in lots %}
                                     {% set cleLot = lot.id ~ '' %}
-                                    <tr>
+                                    <tr class="lot-ligne-selection{{ peutModifier ? ' selectionnable' : '' }}" data-lot-row="{{ cleLot }}">
                                         <td class="lot-check">
                                             {% if peutModifier %}
                                                 <input type="checkbox" name="ids[]" value="{{ cleLot }}" form="lot-selection-form" class="lot-check-one" aria-label="Sélectionner le lot {{ lot.numeroLot }}">
@@ -737,6 +737,16 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             document.addEventListener('change', function (e) {
                 if (e.target && e.target.classList.contains('lot-check-one')) { maj(); }
+            });
+            // Sélection du lot par clic sur la ligne, sans interférer avec les liens et boutons.
+            document.querySelectorAll('tr[data-lot-row]').forEach(function (ligne) {
+                ligne.addEventListener('click', function (e) {
+                    if (e.target.closest('a, button, input, select, textarea, label, summary, details, .lot-actions')) { return; }
+                    var caseLot = ligne.querySelector('.lot-check-one');
+                    if (!caseLot) { return; }
+                    caseLot.checked = !caseLot.checked;
+                    caseLot.dispatchEvent(new Event('change', { bubbles: true }));
+                });
             });
             var bouton = document.getElementById('lot-bulk-supprimer');
             if (bouton) {

@@ -7,22 +7,24 @@
 let URL_APP = window.location.origin + '/'
 
 function lucideReplace(el, size) {
-    size = size || 18;
-    var name = el.getAttribute('data-lucide');
+    if (!window.lucide || typeof window.lucide.createElement !== 'function' || !window.lucide.icons) {
+        return;
+    }
+    size = size || el.getAttribute('width') || 18;
+    var name = el.getAttribute('data-lucide') || '';
+    if (!name) { return; }
+    var pascal = name.split('-').map(function (part) {
+        return part.charAt(0).toUpperCase() + part.slice(1);
+    }).join('');
+    var node = window.lucide.icons[pascal] || window.lucide.icons[name];
+    if (!node) { return; }
     var extraClass = el.className || '';
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'lucide lucide-' + name + (extraClass ? ' ' + extraClass : ''));
-    svg.setAttribute('width', String(size));
-    svg.setAttribute('height', String(size));
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#lucide-' + name);
-    svg.appendChild(use);
+    var svg = window.lucide.createElement(node, {
+        width: String(size),
+        height: String(size),
+        'stroke-width': el.getAttribute('stroke-width') || '2',
+        class: 'lucide lucide-' + name + (extraClass ? ' ' + extraClass : '')
+    });
     el.replaceWith(svg);
 }
 

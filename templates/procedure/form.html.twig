@@ -1,0 +1,218 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ procedure.id ? 'Modifier' : 'Nouvelle' }} procédure — CITRAC{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/procedure/procedures.css') }}">
+    <style>
+        .proc-form-hero { background: #fff; border: 1px solid var(--proc-bord); border-radius: 16px; padding: 18px 22px; margin-bottom: 14px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+        .proc-form-hero h1 { margin: 2px 0 3px; font-size: 1.35rem; color: var(--proc-encre); font-weight: 800; }
+        .proc-form-hero p { margin: 0; color: var(--proc-gris); font-size: .85rem; }
+        .proc-form-card { background: #fff; border: 1px solid var(--proc-bord); border-radius: 14px; padding: 18px 20px; margin-bottom: 13px; }
+        .proc-form-card h2 { display:flex; align-items:center; gap:7px; margin: 0 0 14px; font-size: .95rem; font-weight: 800; color: var(--proc-encre); }
+        .proc-form-card .form-label { font-size: .78rem; font-weight: 700; color: #3f5848; margin-bottom: 4px; }
+        .proc-form-card .form-control, .proc-form-card .form-select { font-size: .85rem; border-color: var(--proc-bord); border-radius: 9px; padding: 8px 10px; }
+        .proc-form-card .form-text { font-size: .72rem; color: #7f9185; }
+        .proc-acces-panel { border: 1px dashed #cddfd3; background: #f8fcf9; border-radius: 11px; padding: 12px 14px; }
+        .proc-acces-panel h3 { font-size: .82rem; font-weight: 800; color: #315641; margin: 0 0 9px; }
+        .proc-choix { display:grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap:6px; max-height: 230px; overflow-y:auto; padding-right:4px; }
+        .proc-choix label { display:flex; align-items:flex-start; gap:7px; padding:6px 8px; border:1px solid #e4eee7; border-radius:8px; font-size:.78rem; background:#fff; cursor:pointer; color:#34503d; line-height:1.25; }
+        .proc-choix label:hover { background:#f1f8f3; }
+        .proc-choix input { margin-top:2px; accent-color:#2f6b4f; }
+        .proc-portee-choix { display:flex; gap:9px; flex-wrap:wrap; }
+        .proc-portee-choix label { flex:1 1 220px; border:1px solid var(--proc-bord); border-radius:11px; padding:11px 13px; cursor:pointer; background:#fbfdfc; }
+        .proc-portee-choix label:has(input:checked) { border-color:#2f7a52; background:#eef7f1; box-shadow:0 0 0 1px rgba(47,122,82,.25); }
+        .proc-portee-choix strong { display:block; font-size:.84rem; color:#21422e; }
+        .proc-portee-choix small { display:block; color:#75877a; font-size:.72rem; margin-top:2px; }
+        .proc-actions { position: sticky; bottom: 0; display:flex; justify-content:flex-end; gap:8px; padding:12px 0; background:linear-gradient(180deg, rgba(247,250,248,0), #f7faf8 35%); }
+    </style>
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item"><a href="{{ path('procedures_citrac_index') }}">Procédures CITRAC</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">{{ procedure.id ? procedure.reference : 'Nouvelle procédure' }}</span>
+{% endblock %}
+
+{% block body %}
+<div class="proc-page" style="max-width:1120px;margin:0 auto;">
+    <div class="proc-form-hero">
+        <div>
+            <span class="proc-kicker" style="color:#2f7a52;"><i data-lucide="book-open-text" style="width:14px;height:14px;"></i> Référentiel qualité</span>
+            <h1>{{ procedure.id ? 'Modifier la procédure' : 'Nouvelle procédure CITRAC' }}</h1>
+            <p>Renseignez la référence, la rubrique et le fichier. La portée détermine qui peut consulter le document.</p>
+        </div>
+        <a class="proc-btn clair" href="{{ path('procedures_citrac_index') }}"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Retour au référentiel</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" action="{{ procedure.id ? path('procedures_citrac_modifier', {id: procedure.id}) : path('procedures_citrac_nouvelle') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('procedure_citrac') }}">
+
+        <section class="proc-form-card">
+            <h2><i data-lucide="file-badge" style="width:17px;height:17px;"></i> Identification</h2>
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label" for="titre">Titre de la procédure <span class="text-danger">*</span></label>
+                    <input class="form-control" id="titre" name="titre" maxlength="255" required value="{{ procedure.titre }}" placeholder="Ex. Maîtrise des documents et enregistrements">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="reference">Référence</label>
+                    <input class="form-control" id="reference" name="reference" maxlength="40" value="{{ procedure.reference }}" placeholder="Auto si vide">
+                    <div class="form-text">Générée automatiquement si laissée vide.</div>
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label" for="rubrique">Rubrique <span class="text-danger">*</span></label>
+                    <div class="d-flex gap-2">
+                        <select class="form-select" id="rubrique" name="rubrique" required>
+                            <option value="">— Sélectionner une rubrique —</option>
+                            {% for rubrique in rubriques %}<option value="{{ rubrique.id }}" {{ procedure.rubrique and procedure.rubrique.id == rubrique.id ? 'selected' }}>{{ rubrique.nom }}</option>{% endfor %}
+                        </select>
+                        <button type="button" class="proc-btn clair" data-bs-toggle="modal" data-bs-target="#rubriqueFormModal" title="Ajouter une rubrique"><i data-lucide="plus" style="width:15px;height:15px;"></i></button>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="fichier">Fichier de la procédure {% if not procedure.fichier %}<span class="text-danger">*</span>{% endif %}</label>
+                    <input class="form-control" id="fichier" type="file" name="fichier" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp" {{ procedure.fichier ? '' : 'required' }}>
+                    <div class="form-text">PDF, Word, Excel ou image · 30 Mo maximum.{% if procedure.fichier %} Fichier actuel : {{ procedure.fichier|split('/')|last }}{% endif %}</div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="description">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="4" maxlength="5000" placeholder="Objet, domaine d’application, points clés…">{{ procedure.description }}</textarea>
+                </div>
+            </div>
+        </section>
+
+        <section class="proc-form-card">
+            <h2><i data-lucide="shield-check" style="width:17px;height:17px;"></i> Portée et droits d’accès</h2>
+            <div class="proc-portee-choix mb-3">
+                <label>
+                    <input type="radio" name="portee" value="PUBLIC" {{ procedure.portee == 'PUBLIC' ? 'checked' }}>
+                    <strong><i data-lucide="globe" style="width:14px;height:14px;"></i> Public</strong>
+                    <small>Visible par tous les utilisateurs connectés, sans restriction de groupe ni de rôle.</small>
+                </label>
+                <label>
+                    <input type="radio" name="portee" value="PRIVE" {{ procedure.portee == 'PRIVE' ? 'checked' }}>
+                    <strong><i data-lucide="lock" style="width:14px;height:14px;"></i> Privé</strong>
+                    <small>Visible uniquement par les groupes et rôles sélectionnés, l’Assurance Qualité et l’Administration.</small>
+                </label>
+            </div>
+
+            <div id="procAccesPanel" class="proc-acces-panel">
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <h3><i data-lucide="users" style="width:14px;height:14px;"></i> Groupes autorisés</h3>
+                        <div class="proc-choix">
+                            {% for groupe in groupes %}
+                                <label><input type="checkbox" name="groupes[]" value="{{ groupe.id }}" {{ procedure.groupes.contains(groupe) ? 'checked' }}> <span>{{ groupe.nomGroupe }}</span></label>
+                            {% else %}
+                                <span class="text-muted small">Aucun groupe disponible.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <h3><i data-lucide="user-cog" style="width:14px;height:14px;"></i> Rôles autorisés</h3>
+                        <div class="proc-choix">
+                            {% for code, libelle in roles %}
+                                <label><input type="checkbox" name="roles[]" value="{{ code }}" {{ code in procedure.roles ? 'checked' }}> <span>{{ libelle }}</span></label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="proc-form-card">
+            <h2><i data-lucide="settings-2" style="width:17px;height:17px;"></i> Publication</h2>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="actif" name="actif" value="1" {{ procedure.actif ? 'checked' }}>
+                <label class="form-check-label" for="actif">Procédure active et publiée dans le référentiel</label>
+            </div>
+            <div class="form-text mt-1">Une procédure inactive reste enregistrée mais n’est plus proposée aux utilisateurs.</div>
+        </section>
+
+        <div class="proc-actions">
+            <a class="proc-btn clair" href="{{ path('procedures_citrac_index') }}">Annuler</a>
+            <button class="proc-btn sombre" type="submit"><i data-lucide="save" style="width:15px;height:15px;"></i> {{ procedure.id ? 'Enregistrer les modifications' : 'Enregistrer et publier' }}</button>
+        </div>
+    </form>
+</div>
+
+<div class="modal fade proc-modal" id="rubriqueFormModal" tabindex="-1" aria-labelledby="rubriqueFormTitre" aria-hidden="true"
+     data-url="{{ path('procedures_citrac_rubrique_ajout') }}" data-token="{{ csrf_token('procedure_rubrique') }}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="rubriqueFormTitre">Ajouter une rubrique</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="nouvelleRubrique">Nom de la rubrique</label>
+                <input class="form-control" id="nouvelleRubrique" maxlength="150" placeholder="Ex. Hygiène et sécurité">
+                <div class="text-danger small mt-2" id="nouvelleRubriqueErreur" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="proc-btn clair" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="proc-btn sombre" id="nouvelleRubriqueBtn"><i data-lucide="plus" style="width:15px;height:15px;"></i> Ajouter</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        (function () {
+            var panneau = document.getElementById('procAccesPanel');
+            var portees = document.querySelectorAll('input[name=portee]');
+            function majPortee() {
+                var choix = document.querySelector('input[name=portee]:checked');
+                var prive = choix && choix.value === 'PRIVE';
+                if (panneau) {
+                    panneau.style.opacity = prive ? '1' : '.55';
+                    panneau.querySelectorAll('input').forEach(function (c) { c.disabled = !prive; });
+                }
+            }
+            portees.forEach(function (radio) { radio.addEventListener('change', majPortee); });
+            majPortee();
+
+            var modale = document.getElementById('rubriqueFormModal');
+            if (!modale) { return; }
+            var champ = document.getElementById('nouvelleRubrique');
+            var bouton = document.getElementById('nouvelleRubriqueBtn');
+            var erreur = document.getElementById('nouvelleRubriqueErreur');
+            var select = document.getElementById('rubrique');
+            bouton.addEventListener('click', function () {
+                var nom = champ.value.trim();
+                if (!nom) { erreur.textContent = 'Saisissez le nom de la rubrique.'; champ.focus(); return; }
+                bouton.disabled = true;
+                erreur.textContent = '';
+                var donnees = new FormData();
+                donnees.append('nom', nom);
+                donnees.append('_token', modale.dataset.token || '');
+                fetch(modale.dataset.url, {
+                    method: 'POST', body: donnees,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                    credentials: 'same-origin'
+                }).then(function (reponse) {
+                    return reponse.json().catch(function () { return {}; }).then(function (data) {
+                        if (!reponse.ok) { throw new Error(data.message || 'Ajout impossible.'); }
+                        return data;
+                    });
+                }).then(function (data) {
+                    var option = new Option(data.nom, data.id, true, true);
+                    select.add(option);
+                    select.value = String(data.id);
+                    champ.value = '';
+                    window.bootstrap.Modal.getOrCreateInstance(modale).hide();
+                }).catch(function (e) {
+                    erreur.textContent = e.message || 'Ajout impossible.';
+                }).finally(function () { bouton.disabled = false; });
+            });
+            champ.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') { event.preventDefault(); bouton.click(); }
+            });
+        })();
+    </script>
+{% endblock %}

@@ -71,6 +71,8 @@ final class MiseAJourLotsV119
             if (!$nouveauProprietaire instanceof Proprietaire) {
                 throw new \DomainException('Propriétaire sélectionné introuvable.');
             }
+            // GestionLotService attend l'entité Proprietaire, jamais l'UUID du formulaire.
+            $champs['proprietaire'] = $nouveauProprietaire;
         }
 
         $db = $this->em->getConnection();

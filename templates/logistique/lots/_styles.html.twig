@@ -34,6 +34,13 @@
 .lot-aide-scission { font-size: .76rem; color: var(--dc-muet); margin: 4px 0 0; }
 .lot-vide-scission { font-size: .8rem; color: var(--dc-muet); }
 .lot-obligatoire { color: var(--dc-rouge); font-weight: 800; }
+.lot-ligne-selection.selectionnable { cursor: pointer; }
+.lot-ligne-selection.selectionnable:hover > td { background: #fbf6ee; }
+.lot-ligne-selection.selectionnable:has(.lot-check-one:checked) > td { background: #f4f9f5; }
+.lot-ligne-selection.selectionnable .lot-actions,
+.lot-ligne-selection.selectionnable a,
+.lot-ligne-selection.selectionnable button,
+.lot-ligne-selection.selectionnable summary { cursor: pointer; }
 @media (max-width: 1199.98px) {
     .lot-panneau { position: static; }
 }

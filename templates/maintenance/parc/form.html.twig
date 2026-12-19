@@ -54,17 +54,23 @@
                         <div class="col-md-6">
                             <div class="parc-field">
                                 <label for="categorie">Catégorie</label>
-                                <select id="categorie" name="categorie"><option value="">— Sélectionner —</option>
-                                    {% for categorie in categories %}<option value="{{ categorie.id }}" {{ machine.codeEquipementType and machine.codeEquipementType.id == categorie.id ? 'selected' }}>{{ categorie.nomEquipement }}</option>{% endfor %}
-                                </select>
+                                <div class="parc-input-action">
+                                    <select id="categorie" name="categorie"><option value="">— Sélectionner —</option>
+                                        {% for categorie in categories %}<option value="{{ categorie.id }}" {{ machine.categorieMachine and machine.categorieMachine.id == categorie.id ? 'selected' }}>{{ categorie.libelle }}</option>{% endfor %}
+                                    </select>
+                                    <button type="button" class="parc-mini-btn" data-quick-add="categories" data-target="categorie" title="Ajouter une catégorie"><i data-lucide="plus" style="width:15px;height:15px;"></i></button>
+                                </div>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="parc-field">
                                 <label for="nature">Nature</label>
-                                <select id="nature" name="nature"><option value="">— Sélectionner —</option>
-                                    {% for nature in natures %}<option value="{{ nature.id }}" {{ machine.nature and machine.nature.id == nature.id ? 'selected' }}>{{ nature.libelle }}</option>{% endfor %}
-                                </select>
+                                <div class="parc-input-action">
+                                    <select id="nature" name="nature"><option value="">— Sélectionner —</option>
+                                        {% for nature in naturesMachines %}<option value="{{ nature.id }}" {{ machine.natureMachine and machine.natureMachine.id == nature.id ? 'selected' }}>{{ nature.libelle }}</option>{% endfor %}
+                                    </select>
+                                    <button type="button" class="parc-mini-btn" data-quick-add="natures" data-target="nature" title="Ajouter une nature"><i data-lucide="plus" style="width:15px;height:15px;"></i></button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -105,7 +111,7 @@
                         <div class="col-md-4"><div class="parc-field"><label for="marque">Marque</label><select id="marque" name="marque"><option value="">—</option>{% for marque in marques %}<option value="{{ marque.id }}" {{ machine.marque and machine.marque.id == marque.id ? 'selected' }}>{{ marque.nom }}</option>{% endfor %}</select></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="modele">Modèle</label><input id="modele" name="modele" maxlength="100" value="{{ machine.modele }}"></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="numero_serie">Numéro de série</label><input id="numero_serie" name="numero_serie" maxlength="100" value="{{ machine.numeroSerie }}"></div></div>
-                        <div class="col-md-4"><div class="parc-field"><label for="constructeur">Constructeur</label><input id="constructeur" name="constructeur" maxlength="120" value="{{ machine.constructeur }}"></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="constructeur_machine">Constructeur</label><div class="parc-input-action"><select id="constructeur_machine" name="constructeur_machine"><option value="">—</option>{% for constructeur in constructeurs %}<option value="{{ constructeur.id }}" {{ machine.constructeurMachine and machine.constructeurMachine.id == constructeur.id ? 'selected' }}>{{ constructeur.nom }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="constructeurs" data-target="constructeur_machine" title="Ajouter un constructeur"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="annee_mise_service">Année de mise en service</label><input id="annee_mise_service" type="number" min="1900" max="{{ 'now'|date('Y') + 1 }}" name="annee_mise_service" value="{{ machine.anneeMiseService }}"></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="date_entree">Date d’entrée</label><input id="date_entree" type="date" name="date_entree" value="{{ machine.dateEntree ? machine.dateEntree|date('Y-m-d') : '' }}"></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="puissance">Puissance</label><input id="puissance" name="puissance" maxlength="50" value="{{ machine.puissance }}" placeholder="Ex. 75 kW"></div></div>
@@ -120,11 +126,8 @@
             <aside>
                 <section class="parc-card parc-section">
                     <h2><i data-lucide="image" style="width:17px;height:17px;"></i> Photo de la machine</h2>
-                    {% if machine.photo %}
-                        <img class="parc-photo-apercu mb-3" src="{{ asset(machine.photo) }}" alt="Photo actuelle de {{ machine.nom }}">
-                    {% else %}
-                        <div class="parc-photo-apercu mb-3 d-grid" style="place-items:center;color:#91a097;"><i data-lucide="camera" style="width:36px;height:36px;"></i></div>
-                    {% endif %}
+                    <img id="parc-photo-apercu" class="parc-photo-apercu mb-3 {{ machine.photo ? '' : 'd-none' }}" src="{{ machine.photo ? asset(machine.photo) : '' }}" alt="Photo de {{ machine.nom }}">
+                    <div id="parc-photo-vide" class="parc-photo-apercu mb-3 d-grid {{ machine.photo ? 'd-none' : '' }}" style="place-items:center;color:#91a097;"><i data-lucide="camera" style="width:36px;height:36px;"></i></div>
                     <div class="parc-field">
                         <label for="photo">Remplacer la photo</label>
                         <input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp">
@@ -150,5 +153,27 @@
             <button class="parc-btn sombre" type="submit"><i data-lucide="save" style="width:15px;height:15px;"></i> Enregistrer la machine</button>
         </div>
     </form>
+
+    {% include 'maintenance/parc/_quick_add.html.twig' %}
 </div>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/maintenance/parc.js') }}"></script>
+    <script src="{{ asset('js/maintenance/parc-quick-add.js') }}"></script>
+    <script>
+        (function () {
+            var champ = document.getElementById('photo');
+            var apercu = document.getElementById('parc-photo-apercu');
+            var vide = document.getElementById('parc-photo-vide');
+            if (!champ || !apercu) { return; }
+            champ.addEventListener('change', function () {
+                var fichier = champ.files && champ.files[0];
+                if (!fichier) { return; }
+                apercu.src = URL.createObjectURL(fichier);
+                apercu.classList.remove('d-none');
+                if (vide) { vide.classList.add('d-none'); }
+            });
+        })();
+    </script>
 {% endblock %}

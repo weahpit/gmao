@@ -18,6 +18,29 @@
             bouton.addEventListener('click', function () { window.print(); });
         });
 
+
+        // Organes repliables : masque récursivement les sous-organes.
+        const organes = Array.from(document.querySelectorAll('[data-organe-id]'));
+        function descendants(id, vus) {
+            vus = vus || [];
+            organes.forEach(function (organe) {
+                if (organe.dataset.organeParent === id && vus.indexOf(organe) === -1) {
+                    vus.push(organe);
+                    descendants(organe.dataset.organeId, vus);
+                }
+            });
+            return vus;
+        }
+        document.querySelectorAll('[data-organe-toggle]').forEach(function (bouton) {
+            bouton.addEventListener('click', function () {
+                const ouvert = bouton.getAttribute('aria-expanded') !== 'false';
+                bouton.setAttribute('aria-expanded', ouvert ? 'false' : 'true');
+                descendants(bouton.dataset.organeToggle).forEach(function (organe) {
+                    organe.classList.toggle('organe-masque', ouvert);
+                });
+            });
+        });
+
         const site = document.getElementById('site');
         const atelier = document.getElementById('atelier');
         if (site && atelier) {

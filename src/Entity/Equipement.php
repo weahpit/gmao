@@ -2,7 +2,10 @@
 
 namespace App\Entity;
 
+use App\Entity\Maintenance\CategorieMachine;
+use App\Entity\Maintenance\ConstructeurMachine;
 use App\Entity\Maintenance\FicheIntervention;
+use App\Entity\Maintenance\NatureMachine;
 use App\Entity\Maintenance\MachineDocument;
 use App\Entity\Maintenance\MachineTypologie;
 use App\Entity\Maintenance\Organe;
@@ -32,6 +35,18 @@ class Equipement
     #[ORM\ManyToOne(inversedBy: 'machines')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Atelier $atelier = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'categorie_machine_id', nullable: true, onDelete: 'SET NULL')]
+    private ?CategorieMachine $categorieMachine = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'nature_machine_id', nullable: true, onDelete: 'SET NULL')]
+    private ?NatureMachine $natureMachine = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'constructeur_machine_id', nullable: true, onDelete: 'SET NULL')]
+    private ?ConstructeurMachine $constructeurMachine = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $photo = null;
@@ -304,6 +319,42 @@ class Equipement
     public function setNom(string $nom): static
     {
         $this->nom = $nom;
+
+        return $this;
+    }
+
+    public function getCategorieMachine(): ?CategorieMachine
+    {
+        return $this->categorieMachine;
+    }
+
+    public function setCategorieMachine(?CategorieMachine $categorieMachine): static
+    {
+        $this->categorieMachine = $categorieMachine;
+
+        return $this;
+    }
+
+    public function getNatureMachine(): ?NatureMachine
+    {
+        return $this->natureMachine;
+    }
+
+    public function setNatureMachine(?NatureMachine $natureMachine): static
+    {
+        $this->natureMachine = $natureMachine;
+
+        return $this;
+    }
+
+    public function getConstructeurMachine(): ?ConstructeurMachine
+    {
+        return $this->constructeurMachine;
+    }
+
+    public function setConstructeurMachine(?ConstructeurMachine $constructeurMachine): static
+    {
+        $this->constructeurMachine = $constructeurMachine;
 
         return $this;
     }
