@@ -1,0 +1,35 @@
+CITRAC GMAO - Correctif V139
+Double authentification : envoi du code par le SMTP LWS
+
+CAUSE PROBABLE
+Le code 2FA utilisait le mailer Symfony par defaut. Sur la production LWS, ce
+transport peut etre reste sur « null://null » : Symfony accepte alors le message
+sans l'envoyer, donc aucun code n'arrive dans la boite mail.
+
+CORRECTIF
+- Si la variable serveur CITRAC_LWS_SMTP_PASSWORD est renseignee, le code 2FA est
+  maintenant envoye par le meme transport SMTP LWS que les notifications de
+  reclamations (mail.ndiasoft.com, port 465, TLS).
+- L'expediteur utilise RECLAMATIONS_MAIL_FROM, avec support.citrac@ndiasoft.com
+  par defaut.
+- En cas d'echec, l'erreur technique est enregistree dans var/log/prod.log.
+
+A FAIRE SUR LE SERVEUR
+1. Verifier que ces variables existent dans .env.local (ne pas les mettre dans un
+   fichier accessible publiquement) :
+   CITRAC_LWS_SMTP_PASSWORD=le_mot_de_passe_de_la_boite
+   RECLAMATIONS_MAIL_FROM=support.citrac@ndiasoft.com
+2. Tester le transport LWS avec un vrai destinataire :
+   php bin/console app:reclamations:test-mail-lws --to=adresse@exemple.com
+3. Vider le cache :
+   php bin/console cache:clear --env=prod
+4. Se reconnecter et demander un nouveau code.
+
+SI LE TEST ECHOUE
+Consulter var/log/prod.log et chercher « Echec de l'envoi du code ».
+Verifier aussi les indesirables, l'adresse e-mail du profil, et que le mot de
+passe SMTP correspond bien a la boite support.citrac@ndiasoft.com.
+
+RAPPEL
+Aucune migration de base n'est necessaire pour ce correctif.
+Le chargement CDN des icones Lucide et les fonctions V137/V138 sont conserves.

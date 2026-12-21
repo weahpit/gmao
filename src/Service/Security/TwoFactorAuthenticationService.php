@@ -5,6 +5,8 @@ namespace App\Service\Security;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Service\Notifications\IdentiteExpediteurV96;
+use App\Service\Reclamation\NotificationsMessages;
+use App\Service\Reclamation\TransportLwsV87;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,6 +30,7 @@ final class TwoFactorAuthenticationService
 
     public function __construct(
         private readonly MailerInterface $mailer,
+        private readonly TransportLwsV87 $lwsTransport,
         private readonly UserRepository $users,
         private readonly LoggerInterface $logger,
         #[Autowire('%kernel.secret%')]
@@ -214,20 +217,40 @@ final class TwoFactorAuthenticationService
             . "Si vous n'êtes pas à l'origine de cette connexion, ignorez ce message et changez votre mot de passe.\n\n"
             . "CITRAC — GMAO";
 
-        $message = (new Email())
-            ->from(IdentiteExpediteurV96::adresse($this->mailFrom))
-            ->to($email)
-            ->subject('CITRAC — Votre code de connexion')
-            ->text($corps);
+        // La production LWS dispose d'un transport SMTP dédié (mail.ndiasoft.com:465).
+        // On l'utilise lorsqu'il est configuré : le transport Symfony par défaut
+        // peut être resté sur « null://null », ce qui n'envoie aucun message.
+        $transportLwsConfigure = NotificationsMessages::environnement('CITRAC_LWS_SMTP_PASSWORD') !== '';
+        $expediteur = $transportLwsConfigure ? $this->lwsTransport->expediteur() : $this->mailFrom;
 
         try {
-            $this->mailer->send($message);
+            $message = (new Email())
+                ->from(IdentiteExpediteurV96::adresse($expediteur))
+                ->to($email)
+                ->subject('CITRAC — Votre code de connexion')
+                ->text($corps);
+
+            if ($transportLwsConfigure) {
+                $this->lwsTransport->creer()->send($message);
+                $this->logger->info('Code de double authentification remis au SMTP LWS.', [
+                    'user_id' => (string) $user->getId(),
+                    'destinataire' => $email,
+                ]);
+            } else {
+                $this->mailer->send($message);
+                $this->logger->info('Code de double authentification remis au mailer Symfony.', [
+                    'user_id' => (string) $user->getId(),
+                    'destinataire' => $email,
+                ]);
+            }
         } catch (\Throwable $e) {
             $this->logger->error('Échec de l’envoi du code de double authentification.', [
                 'user_id' => (string) $user->getId(),
+                'destinataire' => $email,
+                'transport' => $transportLwsConfigure ? 'lws' : 'symfony',
                 'erreur' => $e->getMessage(),
             ]);
-            throw new \RuntimeException('Le code de vérification n’a pas pu être envoyé. Réessayez dans quelques instants.', 0, $e);
+            throw new \RuntimeException('Le code de vérification n’a pas pu être envoyé. Vérifiez la configuration e-mail du serveur ou contactez un administrateur.', 0, $e);
         }
     }
 
