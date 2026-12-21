@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Service\Security\CaptchaService;
 use App\Service\Security\TwoFactorAuthenticationService;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,6 +22,7 @@ class SecurityController extends AbstractController
         private readonly CaptchaService $captcha,
         private readonly TwoFactorAuthenticationService $twoFactor,
         private readonly TokenStorageInterface $tokenStorage,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -107,9 +109,34 @@ class SecurityController extends AbstractController
         $request->getSession()->set('citrac_2fa_session', (string) $user->getId());
 
         try {
-            // Security::login() réutilise l'authentificateur form_login.
-            $security->login($user);
+            // Le pare-feu possède plusieurs authentificateurs (formulaire + API JSON).
+            // Security::login() exige donc que l'on désigne explicitement celui du
+            // formulaire, sinon Symfony lève « No authenticator was found ».
+            $firewall = $security->getFirewallConfig($request);
+            $authenticator = null;
+            foreach ($firewall?->getAuthenticators() ?? [] as $candidat) {
+                if (str_contains($candidat, 'form_login') || str_contains($candidat, 'AppCustomAuthenticator')) {
+                    $authenticator = $candidat;
+                    break;
+                }
+            }
+            if ($authenticator === null) {
+                foreach ($firewall?->getAuthenticators() ?? [] as $candidat) {
+                    if (!str_contains($candidat, 'json_login') && !str_contains($candidat, 'remember_me')) {
+                        $authenticator = $candidat;
+                        break;
+                    }
+                }
+            }
+
+            $security->login($user, $authenticator, $firewall?->getName());
         } catch (\Throwable $e) {
+            $this->logger->error('Finalisation de la connexion 2FA impossible.', [
+                'user_id' => (string) $user->getId(),
+                'authenticator' => $authenticator ?? null,
+                'firewall' => $firewall?->getName(),
+                'erreur' => $e->getMessage(),
+            ]);
             $this->tokenStorage->setToken(null);
             $this->addFlash('danger', 'La connexion n’a pas pu être finalisée. Reconnectez-vous.');
 
