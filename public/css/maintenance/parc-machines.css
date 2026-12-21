@@ -280,3 +280,9 @@
 .parc-field .choices__list--dropdown, .parc-field .choices__list[aria-expanded] { z-index: 1080; border-radius: 8px; }
 .parc-field .choices__input { margin-bottom: 0; background: #fff; font-size: .84rem; }
 .parc-field .choices__placeholder { opacity: .75; }
+
+
+/* Choices : ne jamais couper la liste ouverte par un conteneur arrondi. */
+.parc-choices-visible { overflow: visible !important; }
+.parc-field .choices { position: relative; }
+.parc-field .choices__list--dropdown { width: 100%; min-width: 100%; }

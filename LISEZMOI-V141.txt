@@ -1,0 +1,27 @@
+CITRAC GMAO - Correctif V141
+Parc machines : listes PDR / organes filtrables et listes deroulantes visibles
+
+CORRECTIONS
+- Ajout de la recherche instantanee sur toutes les listes articles PDR et organes :
+  article constituant l'organe, organe parent, article et parent en modification,
+  article PDR lors du rattachement d'une piece.
+- Ajout de la recherche sur Type de document et Typologie.
+- Les listes Choices ne sont plus coupees par les cartes, les organes ni les
+  panneaux repliables : les conteneurs concernes passent en overflow visible.
+- La liste ouverte reste au-dessus du contenu (z-index conserve).
+
+DEPLOIEMENT
+- Fusionner l'archive a la racine du projet.
+- Aucune migration necessaire.
+- Vider le cache :
+  php bin/console cache:clear --env=prod
+- Recharger la fiche machine avec Ctrl+F5.
+
+VERIFICATION
+Ouvrir successivement :
+1. Ajouter un organe > Article PDR constituant l'organe et Organe parent.
+2. Modifier un organe > Article PDR et Parent.
+3. Rattacher une piece de rechange > Organe et Article PDR.
+4. Documentation technique > Type de document.
+5. Typologies de maintenance > Typologie.
+Taper quelques lettres : la liste doit se reduire et rester entierement visible.

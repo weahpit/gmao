@@ -1,9 +1,23 @@
 (function () {
     'use strict';
 
+    function ouvrirConteneurs(select) {
+        // Choices affiche sa liste en position absolue : tout ancetre avec
+        // overflow:hidden (carte, organe, panneau repliable) la decouperait.
+        var parent = select.parentElement;
+        while (parent && parent !== document.body) {
+            if (parent.matches('.parc-card, .organe, .collapse, .parc-panel, .parc-section, .tab-pane')) {
+                parent.classList.add('parc-choices-visible');
+            }
+            parent = parent.parentElement;
+        }
+    }
+
     function initialiser(select) {
         if (!select || select.dataset.parcChoicesReady === '1') { return; }
         if (!window.Choices) { return; }
+
+        ouvrirConteneurs(select);
 
         var choices = new window.Choices(select, {
             searchEnabled: true,
