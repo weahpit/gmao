@@ -1,0 +1,112 @@
+/* Connexion : vérification anti-robot et double authentification par e-mail. */
+
+.login-captcha__question {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    margin-bottom: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px dashed #c9a98c;
+    background: #fbf4ec;
+    color: #5c3a24;
+    font-weight: 700;
+    letter-spacing: .2px;
+}
+
+.login-hp {
+    position: absolute !important;
+    left: -10000px !important;
+    top: auto !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+}
+
+.login-hp label { display: block; }
+
+.login-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 16px;
+    font-size: .84rem;
+    line-height: 1.35;
+}
+
+.login-alert .lucide { flex: 0 0 auto; margin-top: 1px; }
+
+.alert-info {
+    background: #eff6ff;
+    color: #1d4f7a;
+    border: 1px solid #cfe3f5;
+}
+
+.login-card--2fa { max-width: 430px; }
+
+.login-2fa-icone {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 12px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #edf7f1;
+    color: #2f6b4f;
+    border: 1px solid #cfe7d9;
+}
+
+.login-2fa-icone .lucide { width: 30px; height: 30px; }
+
+.login-logo--2fa { font-size: 1.65rem !important; }
+
+.login-2fa-texte {
+    margin: 0 0 18px;
+    color: #5f544c;
+    font-size: .88rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.login-2fa-code {
+    text-align: center;
+    font-size: 1.55rem !important;
+    font-weight: 700;
+    letter-spacing: .45em;
+    padding-left: .45em;
+    font-variant-numeric: tabular-nums;
+}
+
+.login-2fa-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eadfd3;
+}
+
+.login-2fa-lien {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: #693c28;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.login-2fa-lien:hover { text-decoration: underline; }
+.login-2fa-lien .lucide { width: 15px; height: 15px; }
+.login-2fa-lien--discret { color: #8a7b70; }
+
+@media (max-width: 420px) {
+    .login-card--2fa { padding-left: 22px !important; padding-right: 22px !important; }
+    .login-2fa-actions { justify-content: center; }
+}

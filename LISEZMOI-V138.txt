@@ -1,0 +1,21 @@
+CITRAC GMAO - Correctif V138
+Parc machines : recherche dans les organes / PDR et etiquettes
+
+CORRECTIONS
+1. Fiche machine > Organes et pieces de rechange :
+   - la liste « Article PDR constituant l'organe » dispose desormais de la recherche instantanee ;
+   - la liste « Organe » (rattachement d'un PDR) dispose egalement de la recherche instantanee.
+2. Etiquetage : suppression du filtre Twig inexistant `string` qui provoquait
+   l'erreur « Unknown "string" filter » a la ligne 80 de etiquettes.html.twig.
+   La cle du QR code est maintenant obtenue par conversion Twig standard en chaine.
+
+DEPLOIEMENT
+- Fusionner l'archive a la racine du projet, sans supprimer les dossiers existants.
+- Aucune migration de base de donnees n'est necessaire pour ce correctif.
+- Vider le cache :
+  php bin/console cache:clear --env=prod
+- Recharger la page avec Ctrl+F5.
+
+RAPPEL
+- Ne pas utiliser doctrine:schema:update --force en production.
+- Le chargement CDN des icones Lucide et les fonctions de la version V137 sont conserves.

@@ -1,0 +1,31 @@
+CITRAC GMAO - Version V137
+Double authentification, anti-robot et parc machines
+
+CONTENU
+- Connexion : vérification anti-robot (question mathématique à usage unique + champ piège).
+- Profil : activation/désactivation de la double authentification par code e-mail à 6 chiffres.
+- Connexion en deux étapes : code valable 10 minutes, 5 tentatives, renvoi possible après 60 secondes.
+- Parc machines : listes déroulantes avec saisie filtrante (catégorie, nature, marque, constructeur, état, criticité, types de documents, typologies).
+- Parc machines : ajout rapide d'une marque, d'un état, d'une catégorie, d'une nature, d'un constructeur, d'une criticité, d'un type de document et d'une typologie.
+
+DEPLOIEMENT (OBLIGATOIRE)
+1. Sauvegarder la base et le dossier public/.
+2. Fusionner cette archive à la racine du projet, sans supprimer les dossiers existants.
+3. Appliquer la migration AVANT tout test :
+   php bin/console doctrine:migrations:migrate --env=prod --no-interaction
+4. Vider le cache :
+   php bin/console cache:clear --env=prod
+5. Se déconnecter puis se reconnecter, et faire Ctrl+F5 dans le navigateur.
+
+POINTS IMPORTANTS
+- Ne jamais utiliser doctrine:schema:update --force sur la base de production.
+- La colonne public."user".two_factor_enabled est ajoutée par la migration Version20261221120000.
+- L'envoi des codes utilise le mailer Symfony déjà configuré pour les alertes de connexion.
+- Le chargement CDN des icônes Lucide est conservé.
+- Les cookies « se souvenir de moi » antérieurs à l'activation de la 2FA sont révoqués à la première requête.
+
+VERIFICATION APRES DEPLOIEMENT
+- La page de connexion affiche une question anti-robot et refuse une réponse vide ou fausse.
+- Depuis Mon profil, activer la double authentification : la session se ferme.
+- Se reconnecter : un code à 6 chiffres doit être reçu par e-mail avant l'accès au tableau de bord.
+- Dans Parc machines > Nouvelle machine, taper dans Marque ou État pour filtrer, puis utiliser le bouton + pour ajouter une valeur.

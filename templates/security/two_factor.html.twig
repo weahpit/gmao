@@ -1,0 +1,58 @@
+{% extends 'loginBase.html.twig' %}
+
+{% block title %}Vérification en deux étapes — CITRAC GMAO{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/citrac-login-2fa.css') }}">
+{% endblock %}
+
+{% block login_body %}
+    <div class="login-card login-card--2fa">
+        <div class="login-brand">
+            <div class="login-2fa-icone"><i data-lucide="shield-check"></i></div>
+            <h1 class="login-logo login-logo--2fa">Vérification</h1>
+            <p class="login-tagline" style="color:#693c28">Une seconde étape protège votre compte</p>
+        </div>
+
+        {% for message in app.flashes('danger') %}
+            <div class="alert alert-danger login-alert" role="alert"><i data-lucide="alert-circle"></i> {{ message }}</div>
+        {% endfor %}
+        {% for message in app.flashes('success') %}
+            <div class="alert alert-success login-alert" role="alert"><i data-lucide="check-circle-2"></i> {{ message }}</div>
+        {% endfor %}
+        {% for message in app.flashes('info') %}
+            <div class="alert alert-info login-alert" role="alert"><i data-lucide="info"></i> {{ message }}</div>
+        {% endfor %}
+
+        <p class="login-2fa-texte">
+            Saisissez le code à 6 chiffres envoyé à <strong>{{ email_masked }}</strong>.
+            Il est valable <strong>{{ expires_minutes }} minute{{ expires_minutes > 1 ? 's' : '' }}</strong>.
+        </p>
+
+        <form method="post" action="{{ path('app_two_factor_verify') }}" class="login-form" autocomplete="off">
+            <input type="hidden" name="_token" value="{{ csrf_token('two_factor_verify') }}">
+            <div class="form-group">
+                <label for="code_2fa">Code de vérification</label>
+                <input type="text" id="code_2fa" name="code" class="input login-2fa-code"
+                       inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                       autocomplete="one-time-code" placeholder="000000" required autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Valider et se connecter</button>
+        </form>
+
+        <div class="login-2fa-actions">
+            <form method="post" action="{{ path('app_two_factor_resend') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('two_factor_resend') }}">
+                <button type="submit" class="login-2fa-lien"><i data-lucide="mail"></i> Renvoyer un code</button>
+            </form>
+            <form method="post" action="{{ path('app_two_factor_cancel') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('two_factor_cancel') }}">
+                <button type="submit" class="login-2fa-lien login-2fa-lien--discret"><i data-lucide="x"></i> Annuler</button>
+            </form>
+        </div>
+
+        <div class="login-footer">
+            <p>Si vous n’avez pas demandé cette connexion, annulez et changez votre mot de passe.</p>
+        </div>
+    </div>
+{% endblock %}

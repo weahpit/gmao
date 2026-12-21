@@ -55,7 +55,7 @@
                             <div class="parc-field">
                                 <label for="categorie">Catégorie</label>
                                 <div class="parc-input-action">
-                                    <select id="categorie" name="categorie"><option value="">— Sélectionner —</option>
+                                    <select id="categorie" name="categorie" data-parc-search><option value="">— Sélectionner —</option>
                                         {% for categorie in categories %}<option value="{{ categorie.id }}" {{ machine.categorieMachine and machine.categorieMachine.id == categorie.id ? 'selected' }}>{{ categorie.libelle }}</option>{% endfor %}
                                     </select>
                                     <button type="button" class="parc-mini-btn" data-quick-add="categories" data-target="categorie" title="Ajouter une catégorie"><i data-lucide="plus" style="width:15px;height:15px;"></i></button>
@@ -66,7 +66,7 @@
                             <div class="parc-field">
                                 <label for="nature">Nature</label>
                                 <div class="parc-input-action">
-                                    <select id="nature" name="nature"><option value="">— Sélectionner —</option>
+                                    <select id="nature" name="nature" data-parc-search><option value="">— Sélectionner —</option>
                                         {% for nature in naturesMachines %}<option value="{{ nature.id }}" {{ machine.natureMachine and machine.natureMachine.id == nature.id ? 'selected' }}>{{ nature.libelle }}</option>{% endfor %}
                                     </select>
                                     <button type="button" class="parc-mini-btn" data-quick-add="natures" data-target="nature" title="Ajouter une nature"><i data-lucide="plus" style="width:15px;height:15px;"></i></button>
@@ -108,16 +108,16 @@
                 <section class="parc-card parc-section" style="margin-top:14px;">
                     <h2><i data-lucide="wrench" style="width:17px;height:17px;"></i> Données techniques</h2>
                     <div class="row g-3">
-                        <div class="col-md-4"><div class="parc-field"><label for="marque">Marque</label><select id="marque" name="marque"><option value="">—</option>{% for marque in marques %}<option value="{{ marque.id }}" {{ machine.marque and machine.marque.id == marque.id ? 'selected' }}>{{ marque.nom }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="marque">Marque</label><div class="parc-input-action"><select id="marque" name="marque" data-parc-search><option value="">—</option>{% for marque in marques %}<option value="{{ marque.id }}" {{ machine.marque and machine.marque.id == marque.id ? 'selected' }}>{{ marque.nom }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="marques" data-target="marque" title="Ajouter une marque"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="modele">Modèle</label><input id="modele" name="modele" maxlength="100" value="{{ machine.modele }}"></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="numero_serie">Numéro de série</label><input id="numero_serie" name="numero_serie" maxlength="100" value="{{ machine.numeroSerie }}"></div></div>
-                        <div class="col-md-4"><div class="parc-field"><label for="constructeur_machine">Constructeur</label><div class="parc-input-action"><select id="constructeur_machine" name="constructeur_machine"><option value="">—</option>{% for constructeur in constructeurs %}<option value="{{ constructeur.id }}" {{ machine.constructeurMachine and machine.constructeurMachine.id == constructeur.id ? 'selected' }}>{{ constructeur.nom }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="constructeurs" data-target="constructeur_machine" title="Ajouter un constructeur"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="constructeur_machine">Constructeur</label><div class="parc-input-action"><select id="constructeur_machine" name="constructeur_machine" data-parc-search><option value="">—</option>{% for constructeur in constructeurs %}<option value="{{ constructeur.id }}" {{ machine.constructeurMachine and machine.constructeurMachine.id == constructeur.id ? 'selected' }}>{{ constructeur.nom }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="constructeurs" data-target="constructeur_machine" title="Ajouter un constructeur"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="annee_mise_service">Année de mise en service</label><input id="annee_mise_service" type="number" min="1900" max="{{ 'now'|date('Y') + 1 }}" name="annee_mise_service" value="{{ machine.anneeMiseService }}"></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="date_entree">Date d’entrée</label><input id="date_entree" type="date" name="date_entree" value="{{ machine.dateEntree ? machine.dateEntree|date('Y-m-d') : '' }}"></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="puissance">Puissance</label><input id="puissance" name="puissance" maxlength="50" value="{{ machine.puissance }}" placeholder="Ex. 75 kW"></div></div>
                         <div class="col-md-4"><div class="parc-field"><label for="capacite">Capacité</label><input id="capacite" name="capacite" maxlength="80" value="{{ machine.capacite }}" placeholder="Ex. 12 t/h"></div></div>
-                        <div class="col-md-4"><div class="parc-field"><label for="etat">État</label><select id="etat" name="etat"><option value="">—</option>{% for etat in etats %}<option value="{{ etat.id }}" {{ machine.etat and machine.etat.id == etat.id ? 'selected' }}>{{ etat.libelle }}</option>{% endfor %}</select></div></div>
-                        <div class="col-md-4"><div class="parc-field"><label for="criticite">Criticité</label><select id="criticite" name="criticite"><option value="">—</option>{% for criticite in criticites %}<option value="{{ criticite.id }}" {{ machine.criticite and machine.criticite.id == criticite.id ? 'selected' }}>{{ criticite.libelle }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="etat">État</label><div class="parc-input-action"><select id="etat" name="etat" data-parc-search><option value="">—</option>{% for etat in etats %}<option value="{{ etat.id }}" {{ machine.etat and machine.etat.id == etat.id ? 'selected' }}>{{ etat.libelle }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="etats" data-target="etat" title="Ajouter un état"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div></div></div>
+                        <div class="col-md-4"><div class="parc-field"><label for="criticite">Criticité</label><select id="criticite" name="criticite" data-parc-search><option value="">—</option>{% for criticite in criticites %}<option value="{{ criticite.id }}" {{ machine.criticite and machine.criticite.id == criticite.id ? 'selected' }}>{{ criticite.libelle }}</option>{% endfor %}</select></div></div>
                         <div class="col-12"><div class="parc-field"><label for="fiche_technique">Fiche technique</label><textarea id="fiche_technique" name="fiche_technique" rows="6" maxlength="20000" placeholder="Caractéristiques, consignes d’exploitation, particularités…">{{ machine.ficheTechnique }}</textarea><div class="aide">Ce texte est affiché dans l’onglet « Fiche technique » et reste modifiable par les profils autorisés.</div></div></div>
                     </div>
                 </section>
@@ -160,6 +160,7 @@
 
 {% block javascripts %}
     <script src="{{ asset('js/maintenance/parc.js') }}"></script>
+    <script src="{{ asset('js/maintenance/parc-choices.js') }}"></script>
     <script src="{{ asset('js/maintenance/parc-quick-add.js') }}"></script>
     <script>
         (function () {

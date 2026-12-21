@@ -77,7 +77,7 @@
             {% for machine in machines %}
                 <article class="etq">
                     <div class="qr">
-                        {% if qrs[machine.id|string] is defined %}<img src="{{ qrs[machine.id|string] }}" alt="QR {{ machine.code }}">{% endif %}
+                        {% if qrs[(machine.id ~ '')] is defined %}<img src="{{ qrs[(machine.id ~ '')] }}" alt="QR {{ machine.code }}">{% endif %}
                     </div>
                     <div class="txt">
                         <div class="code">{{ machine.code }}</div>

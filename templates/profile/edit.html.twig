@@ -148,6 +148,39 @@
         </div>
     </div>
 
+    {# ------- Double authentification ------- #}
+    <div class="profile-card">
+        <div class="profile-body">
+            <h3 class="profile-section-title"><i data-lucide="shield-check"></i> Double authentification</h3>
+            <p style="margin:0 0 14px;color:#4d6480;font-size:.9rem;line-height:1.5;">
+                Lorsque cette option est active, un code à 6 chiffres est envoyé à votre adresse e-mail
+                après la saisie du mot de passe. Le code est valable 10 minutes et ne peut servir qu’une fois.
+            </p>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+                <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:.78rem;font-weight:700;
+                    {% if user.isTwoFactorEnabled %}background:#e8f6ee;color:#1f6a45;border:1px solid #bfe3cf;{% else %}background:#f1f4f8;color:#5a6d84;border:1px solid #d9e3ef;{% endif %}">
+                    <i data-lucide="{{ user.isTwoFactorEnabled ? 'shield-check' : 'shield-off' }}" style="width:15px;height:15px;"></i>
+                    {{ user.isTwoFactorEnabled ? 'Activée' : 'Désactivée' }}
+                </span>
+                {% if user.email is empty %}
+                    <span style="color:#a33b3b;font-size:.8rem;">Renseignez une adresse e-mail avant d’activer l’option.</span>
+                {% endif %}
+            </div>
+            <form method="post" action="{{ path('app_profile_two_factor') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('profile_two_factor') }}">
+                <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:.9rem;color:#33506e;">
+                    <input type="checkbox" name="two_factor_enabled" value="1" style="margin-top:3px;width:18px;height:18px;" {{ user.isTwoFactorEnabled ? 'checked' : '' }}>
+                    <span>Exiger un code par e-mail à chaque connexion<br>
+                        <small style="color:#6b82a0;">La session en cours sera fermée pour appliquer le réglage.</small>
+                    </span>
+                </label>
+                <div class="profile-actions">
+                    <button type="submit" class="btn-blue"><i data-lucide="save"></i> Appliquer le réglage</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 
 <script>

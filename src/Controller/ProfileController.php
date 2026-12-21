@@ -9,6 +9,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -32,6 +33,7 @@ final class ProfileController extends AbstractController
     public function __construct(
         private EntityManagerInterface $em,
         private UserPasswordHasherInterface $hasher,
+        private TokenStorageInterface $tokenStorage,
     ) {}
 
     #[Route('/profil', name: 'app_profile', methods: ['GET'])]
@@ -166,6 +168,43 @@ final class ProfileController extends AbstractController
         $this->addFlash('success', 'Votre mot de passe a ete change.');
 
         return $this->redirectToRoute('app_profile');
+    }
+
+    /**
+     * Active ou desactive la double authentification par code e-mail.
+     * Le changement est volontairement immediat : la session courante est
+     * fermee afin que la prochaine connexion applique la nouvelle regle.
+     */
+    #[Route('/profil/double-authentification', name: 'app_profile_two_factor', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function toggleTwoFactor(Request $request): Response
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        if (!$this->isCsrfTokenValid('profile_two_factor', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Session expiree, veuillez reessayer.');
+            return $this->redirectToRoute('app_profile');
+        }
+
+        $enable = $request->request->getBoolean('two_factor_enabled');
+        if ($enable && !filter_var((string) $user->getEmail(), FILTER_VALIDATE_EMAIL)) {
+            $this->addFlash('error', 'Renseignez une adresse e-mail valide avant d’activer la double authentification.');
+            return $this->redirectToRoute('app_profile');
+        }
+        $user->setTwoFactorEnabled($enable);
+        $this->em->flush();
+
+        // La session actuelle a ete ouverte sans la nouvelle exigence : on la
+        // ferme pour forcer une reconnexion conforme.
+        $this->tokenStorage->setToken(null);
+        $request->getSession()->invalidate();
+
+        $this->addFlash('success', $enable
+            ? 'Double authentification activee. A votre prochaine connexion, un code vous sera envoye par e-mail.'
+            : 'Double authentification desactivee.');
+
+        return $this->redirectToRoute('app_login');
     }
 
     /**

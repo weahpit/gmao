@@ -101,6 +101,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 20, nullable: true, options: ['default' => 'base'])]
     private ?string $theme = 'base';
 
+    /**
+     * Authentification à double facteur : un code à 6 chiffres est envoyé
+     * par e-mail à chaque connexion lorsque cette option est activée.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $twoFactorEnabled = false;
+
     public function __construct()
     {
         $this->notifications = new ArrayCollection();
@@ -445,6 +452,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $allowed = ['base', 'cacao', 'vert', 'orange', 'bleu', 'gris', 'blanc', 'gris-degrade', 'motif'];
         $this->theme = in_array($theme, $allowed, true) ? $theme : 'base';
+
+        return $this;
+    }
+
+    public function isTwoFactorEnabled(): bool
+    {
+        return $this->twoFactorEnabled;
+    }
+
+    public function setTwoFactorEnabled(bool $twoFactorEnabled): static
+    {
+        $this->twoFactorEnabled = $twoFactorEnabled;
 
         return $this;
     }

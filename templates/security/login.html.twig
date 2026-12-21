@@ -2,6 +2,10 @@
 
 {% block title %}Connexion — CITRAC GMAO{% endblock %}
 
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/citrac-login-2fa.css') }}">
+{% endblock %}
+
 {% block login_body %}
         <div class="login-card">
             <div class="login-brand">
@@ -12,13 +16,22 @@
                 <p class="login-tagline" style="color: #693c28">Stock- GMAO - Logistique - Production</p>
 
             </div>
+            {% for message in app.flashes('danger') %}
+                <div class="alert alert-danger login-alert" role="alert"><i data-lucide="alert-circle"></i> {{ message }}</div>
+            {% endfor %}
+            {% for message in app.flashes('success') %}
+                <div class="alert alert-success login-alert" role="alert"><i data-lucide="check-circle-2"></i> {{ message }}</div>
+            {% endfor %}
+            {% for message in app.flashes('info') %}
+                <div class="alert alert-info login-alert" role="alert"><i data-lucide="info"></i> {{ message }}</div>
+            {% endfor %}
             {% if error %}
-                <div class="alert alert-danger">
+                <div class="alert alert-danger login-alert" role="alert">
                     <i data-lucide="alert-circle"></i>
                     {{ error.messageKey|trans(error.messageData, 'security') }}
                 </div>
             {% endif %}
-            <form method="post" class="login-form">
+            <form method="post" class="login-form" autocomplete="on">
                 <div class="form-group">
                     <label for="inputEmail">Identifiant</label>
                     <input type="text" id="inputEmail" name="email" value="{{ last_username }}" class="input" placeholder="Nom d'utilisateur" autocomplete="username" required autofocus>
@@ -26,6 +39,15 @@
                 <div class="form-group">
                     <label for="inputPassword">Mot de passe</label>
                     <input type="password" id="inputPassword" name="password" class="input" placeholder="Mot de passe" autocomplete="current-password" required>
+                </div>
+                <div class="form-group login-captcha">
+                    <label for="captcha_answer">Vérification anti-robot</label>
+                    <div class="login-captcha__question">{{ captcha_question }}</div>
+                    <input type="text" id="captcha_answer" name="captcha_answer" class="input" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Votre réponse" required>
+                </div>
+                <div class="login-hp" aria-hidden="true">
+                    <label for="site_web">Ne pas remplir ce champ</label>
+                    <input type="text" id="site_web" name="site_web" tabindex="-1" autocomplete="off">
                 </div>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
                 <div class="checkbox mb-3">

@@ -94,8 +94,8 @@ final class ProcedureCitracController extends AbstractController
             'filtres' => ['q' => $q, 'rubrique' => $rubriqueId, 'portee' => $portee],
             'gestion' => $gestion,
             'total' => count($liste),
-            'publiques' => count(array_filter($liste, static fn (ProcedureCitrac $p): bool => $p->estPublique())),
-            'privees' => count(array_filter($liste, static fn (ProcedureCitrac $p): bool => !$p->estPublique())),
+            'publiques' => count(array_filter($liste, static fn (ProcedureCitrac $p): bool => $p->isPublique())),
+            'privees' => count(array_filter($liste, static fn (ProcedureCitrac $p): bool => !$p->isPublique())),
             'rolesLibelles' => self::ROLES,
         ]);
     }

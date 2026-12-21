@@ -2,6 +2,7 @@
     'use strict';
 
     var TYPES = {
+        marques: 'marque',
         categories: 'categorie',
         natures: 'nature',
         constructeurs: 'constructeur',
@@ -74,6 +75,7 @@
                     cible.add(existante);
                 }
                 cible.value = String(data.id);
+                if (window.ParcChoices) { window.ParcChoices.rafraichir(cible); }
                 cible.dispatchEvent(new Event('change', { bubbles: true }));
                 if (modal) { modal.hide(); }
             }).catch(function (e) {

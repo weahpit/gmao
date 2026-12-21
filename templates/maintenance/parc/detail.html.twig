@@ -84,7 +84,7 @@
                     <form method="post" data-ajax action="{{ path('parc_machines_organe_enregistrer', {id: machine.id}) }}" class="parc-card" style="padding:14px;background:#fafcfb;">
                         <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
                         <div class="row g-2">
-                            <div class="col-md-7"><div class="parc-field mb-0"><label>Article PDR constituant l’organe</label><select name="article" required><option value="">— Sélectionner un article du magasin —</option>{% for article in articles %}<option value="{{ article.id }}">{{ article.code }} · {{ article.nom }}{% if article.numeroSerie %} ({{ article.numeroSerie }}){% endif %}</option>{% endfor %}</select><div class="aide">Un organe est obligatoirement un article PDR : son code et sa désignation sont repris automatiquement.</div></div></div>
+                            <div class="col-md-7"><div class="parc-field mb-0"><label>Article PDR constituant l’organe</label><select name="article" required data-parc-search><option value="">— Sélectionner un article du magasin —</option>{% for article in articles %}<option value="{{ article.id }}">{{ article.code }} · {{ article.nom }}{% if article.numeroSerie %} ({{ article.numeroSerie }}){% endif %}</option>{% endfor %}</select><div class="aide">Un organe est obligatoirement un article PDR : son code et sa désignation sont repris automatiquement.</div></div></div>
                             <div class="col-md-5"><div class="parc-field mb-0"><label>Organe parent</label><select name="parent"><option value="">— Aucun —</option>{% for ligne in arbreOrganes %}<option value="{{ ligne.organe.id }}">{% if ligne.niveau > 0 %}{% for i in 1..ligne.niveau %}· {% endfor %}{% endif %}{{ ligne.organe.code }} · {{ ligne.organe.nom }}</option>{% endfor %}</select></div></div>
                             <div class="col-md-3"><div class="parc-field mb-0"><label>Criticité</label><select name="criticite">{% for niveau in ['BASSE','NORMALE','HAUTE','CRITIQUE'] %}<option value="{{ niveau }}" {{ niveau == 'NORMALE' ? 'selected' }}>{{ niveau|capitalize }}</option>{% endfor %}</select></div></div>
                             <div class="col-md-3"><div class="parc-field mb-0"><label>Quantité</label><input type="number" name="quantite" min="1" value="1"></div></div>
@@ -163,7 +163,7 @@
                     <h3><i data-lucide="link" style="width:14px;height:14px;"></i> Rattacher une pièce de rechange à un organe</h3>
                     <form method="post" data-ajax action="{{ path('parc_machines_piece_ajouter', {id: machine.id}) }}" class="row g-2 align-items-end">
                         <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
-                        <div class="col-md-3"><div class="parc-field mb-0"><label>Organe</label><select name="organe" required><option value="">—</option>{% for ligne in arbreOrganes %}<option value="{{ ligne.organe.id }}">{{ ligne.organe.code }} · {{ ligne.organe.nom }}</option>{% endfor %}</select></div></div>
+                        <div class="col-md-3"><div class="parc-field mb-0"><label>Organe</label><select name="organe" required data-parc-search><option value="">—</option>{% for ligne in arbreOrganes %}<option value="{{ ligne.organe.id }}">{{ ligne.organe.code }} · {{ ligne.organe.nom }}</option>{% endfor %}</select></div></div>
                         <div class="col-md-4"><div class="parc-field mb-0"><label>Article PDR</label><select name="article" required><option value="">—</option>{% for article in articles %}<option value="{{ article.id }}">{{ article.code }} · {{ article.nom }}</option>{% endfor %}</select></div></div>
                         <div class="col-md-2"><div class="parc-field mb-0"><label>Quantité</label><input type="number" name="quantite" min="1" value="1"></div></div>
                         <div class="col-md-2"><div class="parc-field mb-0"><label>Repère</label><input name="repere" maxlength="120"></div></div>
@@ -181,7 +181,7 @@
                     <div class="row g-2 align-items-end">
                         <div class="col-md-4"><div class="parc-field mb-0"><label>Fichier</label><input type="file" name="document" required accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"><div class="aide">20 Mo maximum.</div></div></div>
                         <div class="col-md-3"><div class="parc-field mb-0"><label>Libellé</label><input name="nom" maxlength="180" placeholder="Facultatif"></div></div>
-                        <div class="col-md-3"><div class="parc-field mb-0"><label>Type de document</label><div class="parc-input-action"><select name="type_document" required><option value="">— Sélectionner —</option>{% for type in typesDocuments %}<option value="{{ type.id }}">{{ type.libelle }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="types_documents" data-target="typeDocumentAjout" title="Ajouter un type"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div><select id="typeDocumentAjout" class="d-none"></select></div></div>
+                        <div class="col-md-3"><div class="parc-field mb-0"><label>Type de document</label><div class="parc-input-action"><select id="typeDocumentSelect" name="type_document" required data-parc-search><option value="">— Sélectionner —</option>{% for type in typesDocuments %}<option value="{{ type.id }}">{{ type.libelle }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="types_documents" data-target="typeDocumentSelect" title="Ajouter un type"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div></div></div>
                         <div class="col-md-2"><button class="parc-btn sombre w-100" type="submit">Ajouter</button></div>
                     </div>
                 </form>
@@ -209,7 +209,7 @@
                 <form method="post" data-ajax action="{{ path('parc_machines_typologie_enregistrer', {id: machine.id}) }}" class="parc-card mb-3" style="padding:13px;background:#fafcfb;">
                     <input type="hidden" name="_token" value="{{ csrf_token('parc_machine_' ~ machine.id) }}">
                     <div class="row g-2 align-items-end">
-                        <div class="col-md-4"><div class="parc-field mb-0"><label>Typologie</label><div class="parc-input-action"><select name="typologie" required><option value="">—</option>{% for typologie in typologies %}<option value="{{ typologie.id }}">{{ typologie.libelle }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="typologies" data-target="typologieAjout" title="Ajouter une typologie"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div><select id="typologieAjout" class="d-none"></select></div></div>
+                        <div class="col-md-4"><div class="parc-field mb-0"><label>Typologie</label><div class="parc-input-action"><select id="typologieSelect" name="typologie" required data-parc-search><option value="">—</option>{% for typologie in typologies %}<option value="{{ typologie.id }}">{{ typologie.libelle }}</option>{% endfor %}</select><button type="button" class="parc-mini-btn" data-quick-add="typologies" data-target="typologieSelect" title="Ajouter une typologie"><i data-lucide="plus" style="width:15px;height:15px;"></i></button></div></div></div>
                         <div class="col-md-2"><div class="parc-field mb-0"><label>Périodicité (jours)</label><input type="number" name="periodicite_jours" min="1"></div></div>
                         <div class="col-md-2"><div class="parc-field mb-0"><label>Durée (heures)</label><input type="number" step="0.25" name="duree_heures" min="0"></div></div>
                         <div class="col-md-2"><div class="parc-field mb-0"><label>Commentaire</label><input name="commentaire" maxlength="2000"></div></div>
@@ -354,6 +354,7 @@
 {% block javascripts %}
     <script src="{{ asset('js/maintenance/parc.js') }}"></script>
     <script src="{{ asset('js/maintenance/parc-ajax.js') }}"></script>
+    <script src="{{ asset('js/maintenance/parc-choices.js') }}"></script>
     <script src="{{ asset('js/maintenance/parc-quick-add.js') }}"></script>
     <script>
         (function () {

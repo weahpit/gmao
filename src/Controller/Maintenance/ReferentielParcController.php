@@ -9,6 +9,7 @@ use App\Entity\Maintenance\ConstructeurMachine;
 use App\Entity\Maintenance\NatureMachine;
 use App\Entity\Maintenance\TypeDocumentTechnique;
 use App\Entity\Maintenance\TypologieMaintenance;
+use App\Entity\Marque;
 use App\Service\Administration\AccesMenu;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,7 +30,11 @@ final class ReferentielParcController extends AbstractController
     #[Route('/{type}/ajout', name: 'ajout', methods: ['POST'], requirements: ['type' => '[a-z_]+'])]
     public function ajout(string $type, Request $request): JsonResponse
     {
-        $this->acces->exiger('ecrire');
+        try {
+            $this->acces->exiger('ecrire');
+        } catch (\Throwable) {
+            return $this->json(['message' => 'Vous n’avez pas le droit d’ajouter une valeur à ce référentiel.'], 403);
+        }
         if (!$this->isCsrfTokenValid('parc_referentiel', (string) $request->request->get('_token'))) {
             return $this->json(['message' => 'Session expirée : rechargez la page.'], 403);
         }
@@ -40,6 +45,7 @@ final class ReferentielParcController extends AbstractController
         }
 
         $config = [
+            'marque' => [Marque::class, 'nom', 'setNom'],
             'type_document' => [TypeDocumentTechnique::class, 'libelle', 'setLibelle'],
             'typologie' => [TypologieMaintenance::class, 'libelle', 'setLibelle'],
             'constructeur' => [ConstructeurMachine::class, 'nom', 'setNom'],
