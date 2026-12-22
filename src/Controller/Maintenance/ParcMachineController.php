@@ -15,9 +15,11 @@ use App\Entity\Maintenance\OrganePiece;
 use App\Entity\Maintenance\TypologieMaintenance;
 use App\Entity\Site;
 use App\Service\Administration\AccesMenu;
+use App\Service\Maintenance\SuppressionMachine;
 use App\Service\Image\ReducteurImage;
 use App\Service\Reunion\QrCodeReunion;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -39,6 +41,8 @@ final class ParcMachineController extends AbstractController
         private readonly AccesMenu $acces,
         private readonly ReducteurImage $images,
         private readonly QrCodeReunion $qr,
+        private readonly SuppressionMachine $suppressionMachine,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -889,70 +893,51 @@ final class ParcMachineController extends AbstractController
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_supprimer_' . $id);
 
-        $nbInterventions = $machine->getFicheInterventions()->count();
-        $nbMouvements = $machine->getMouvementEquipements()->count();
-        if ($nbInterventions > 0 || $nbMouvements > 0) {
-            return $this->repondre(
-                $request,
-                false,
-                sprintf(
-                    'Suppression impossible : cette machine possède %d intervention(s) et %d mouvement(s) de stock. Désactivez-la pour conserver l’historique.',
-                    $nbInterventions,
-                    $nbMouvements
-                ),
-                [],
-                'parc_machines_detail',
-                ['id' => $id]
-            );
-        }
-
-        $machineId = $machine->getId()->toRfc4122();
-        $fichiers = [];
-        foreach ($machine->getDocuments() as $document) {
-            $fichiers[] = $this->getParameter('kernel.project_dir') . '/public/' . $document->getFichier();
-        }
-        if ($machine->getPhoto()) {
-            $fichiers[] = $this->getParameter('kernel.project_dir') . '/public/' . $machine->getPhoto();
-        }
-
-        $connexion = $this->em->getConnection();
-        $connexion->beginTransaction();
+        $libelle = trim(($machine->getCode() ?? '') . ' ' . ($machine->getNom() ?? ''));
 
         try {
-            $connexion->executeStatement(
-                'DELETE FROM maintenance.machine_organe_piece WHERE organe_id IN (SELECT id FROM maintenance.machine_organe WHERE machine_id = ?)',
-                [$machineId]
-            );
-            $connexion->executeStatement('DELETE FROM maintenance.machine_document WHERE machine_id = ?', [$machineId]);
-            $connexion->executeStatement('DELETE FROM maintenance.machine_typologie WHERE machine_id = ?', [$machineId]);
-            $connexion->executeStatement('DELETE FROM maintenance.machine_organe WHERE machine_id = ?', [$machineId]);
-
-            $this->em->remove($machine);
-            $this->em->flush();
-            $connexion->commit();
+            $resultat = $this->suppressionMachine->supprimer($machine);
+        } catch (\DomainException $e) {
+            $this->em->clear();
+            return $this->repondre($request, false, $e->getMessage(), [], 'parc_machines_detail', ['id' => $id]);
         } catch (\Throwable $e) {
-            if ($connexion->isTransactionActive()) {
-                $connexion->rollBack();
-            }
+            $this->em->clear();
+            $reference = bin2hex(random_bytes(4));
+            $this->logger->error('PARC MACHINE ' . $reference . ': ' . $e->getMessage(), ['exception' => $e, 'machine' => $id]);
 
             return $this->repondre(
                 $request,
                 false,
-                'Suppression impossible : cette machine est encore référencée par d’autres données (GMAO, informatique, stock). Désactivez-la plutôt.',
+                'Suppression impossible : aucune opération partielle conservée. Référence technique : ' . $reference . ' ; consultez les journaux du serveur.',
                 [],
                 'parc_machines_detail',
                 ['id' => $id]
             );
         }
 
-        foreach (array_unique($fichiers) as $fichier) {
-            if (is_file($fichier)) { @unlink($fichier); }
+        $details = [];
+        foreach ([
+            'dossiers' => 'dossier(s) GMAO',
+            'fiches' => 'fiche(s) d’intervention',
+            'plans' => 'planification(s)',
+            'profils' => 'profil(s) GMAO',
+            'mouvements' => 'mouvement(s) de stock',
+            'materiels' => 'matériel(s) informatique(s)',
+            'organes' => 'organe(s)/pièce(s)',
+            'documents' => 'document(s)',
+        ] as $cle => $libelleDetail) {
+            $nombre = (int) ($resultat[$cle] ?? 0);
+            if ($nombre > 0) {
+                $details[] = $nombre . ' ' . $libelleDetail;
+            }
         }
+        $message = 'Machine ' . ($libelle !== '' ? $libelle . ' ' : '') . 'supprimée définitivement'
+            . ($details !== [] ? ' avec ses activités rattachées (' . implode(', ', $details) . ').' : '.');
 
         return $this->repondre(
             $request,
             true,
-            'Machine supprimée définitivement.',
+            $message,
             ['redirect' => $this->generateUrl('parc_machines_index')],
             'parc_machines_index'
         );

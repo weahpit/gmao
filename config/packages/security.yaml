@@ -155,6 +155,7 @@ security:
         # Téléchargement public de la dernière version de l'application Android publiée par l'admin.
         - { path: ^/telechargement/apk, roles: PUBLIC_ACCESS }
         - { path: ^/api/login,        roles: PUBLIC_ACCESS }   # login JSON (app mobile)
+        - { path: ^/api/mobile/auth/, roles: PUBLIC_ACCESS }   # captcha, connexion et 2FA mobile
         # Enregistrement de presence a une reunion : page PUBLIQUE, hors session.
         # Protegee par le jeton present dans l'URL (voir PresenceReunionController).
         - { path: ^/presence/reunion, roles: PUBLIC_ACCESS }
