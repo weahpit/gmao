@@ -17,6 +17,8 @@ use App\Entity\Maintenance\TypeIntervention;
 use App\Entity\Site;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,6 +42,8 @@ final class ApiMobileMaintenanceController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly LoggerInterface $logger,
+        #[Autowire('%kernel.project_dir%')]
+        private readonly string $projectDir,
     ) {
     }
 
@@ -75,10 +79,20 @@ final class ApiMobileMaintenanceController extends AbstractController
         }
 
         $q = mb_substr(trim((string) $request->query->get('q', '')), 0, 80);
+        $siteId = (string) $request->query->get('site', '');
+        $atelierId = (string) $request->query->get('atelier', '');
         $page = max(1, (int) $request->query->get('page', 1));
         $parPage = 30;
 
         $qb = $this->machinesQuery();
+        if (Uuid::isValid($siteId)) {
+            $qb->andWhere('si.id = :site')
+                ->setParameter('site', Uuid::fromString($siteId));
+        }
+        if (Uuid::isValid($atelierId)) {
+            $qb->andWhere('at.id = :atelier')
+                ->setParameter('atelier', Uuid::fromString($atelierId));
+        }
         if ($q !== '') {
             $qb->andWhere('LOWER(e.code) LIKE :q OR LOWER(e.nom) LIKE :q OR LOWER(COALESCE(e.numero_serie, \'\')) LIKE :q OR LOWER(COALESCE(e.modele, \'\')) LIKE :q')
                 ->setParameter('q', '%' . mb_strtolower($q) . '%');
@@ -215,7 +229,12 @@ final class ApiMobileMaintenanceController extends AbstractController
             ->setAnneeMiseService($annee > 0 ? $annee : null)
             ->setActif(true);
 
+        $photoChemin = null;
         try {
+            $photoChemin = $this->enregistrerPhotoMachine($request);
+            if ($photoChemin !== null) {
+                $equipement->setPhoto($photoChemin);
+            }
             $this->em->persist($equipement);
             $this->em->flush();
 
@@ -224,7 +243,22 @@ final class ApiMobileMaintenanceController extends AbstractController
                 'message' => 'Machine enregistrée.',
                 'data' => ['machine' => $this->machineResume($equipement, true)],
             ], 201);
+        } catch (\DomainException $e) {
+            if ($photoChemin !== null) {
+                $fichier = $this->projectDir . '/public/' . $photoChemin;
+                if (is_file($fichier)) {
+                    @unlink($fichier);
+                }
+            }
+
+            return $this->json(['ok' => false, 'code' => 'validation', 'message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
+            if ($photoChemin !== null) {
+                $fichier = $this->projectDir . '/public/' . $photoChemin;
+                if (is_file($fichier)) {
+                    @unlink($fichier);
+                }
+            }
             $reference = bin2hex(random_bytes(5));
             $this->logger->error('Mobile maintenance : création machine impossible ' . $reference, ['exception' => $e]);
 
@@ -499,6 +533,52 @@ final class ApiMobileMaintenanceController extends AbstractController
                 'message' => 'Enregistrement impossible. Référence : ' . $reference . '.',
             ], 500);
         }
+    }
+
+    /**
+     * Enregistre la photo optionnelle envoyée en multipart/form-data (champ « photo »).
+     * Les limites et formats sont identiques à l'écran web de la fiche machine.
+     */
+    private function enregistrerPhotoMachine(Request $request): ?string
+    {
+        $photo = $request->files->get('photo');
+        if (!$photo instanceof UploadedFile || $photo->getError() === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+        if (!$photo->isValid()) {
+            throw new \DomainException('Photo non reçue ou transfert interrompu. Choisissez à nouveau le fichier.');
+        }
+        if ($photo->getSize() <= 0 || $photo->getSize() > 6 * 1024 * 1024) {
+            throw new \DomainException('La photo est limitée à 6 Mo.');
+        }
+
+        $mime = (string) $photo->getMimeType();
+        try {
+            $mimeFiable = (new \finfo(FILEINFO_MIME_TYPE))->file($photo->getPathname());
+            if (is_string($mimeFiable) && $mimeFiable !== '') {
+                $mime = $mimeFiable;
+            }
+        } catch (\Throwable) {
+            // On garde le type MIME déclaré par Symfony si finfo n'est pas disponible.
+        }
+        $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        if (!isset($extensions[$mime])) {
+            throw new \DomainException('La photo doit être au format JPEG, PNG ou WebP.');
+        }
+        $dimensions = @getimagesize($photo->getPathname());
+        if (!is_array($dimensions) || ($dimensions[0] ?? 0) < 1 || ($dimensions[1] ?? 0) < 1
+            || ((int) $dimensions[0] * (int) $dimensions[1]) > 30_000_000) {
+            throw new \DomainException('Image illisible ou supérieure à 30 millions de pixels.');
+        }
+
+        $dossier = $this->projectDir . '/public/uploads/machines/photos';
+        if (!is_dir($dossier) && !mkdir($dossier, 0775, true) && !is_dir($dossier)) {
+            throw new \RuntimeException('Le dossier de stockage des photos est inaccessible.');
+        }
+        $nomFichier = 'machine_' . Uuid::v7()->toRfc4122() . '.' . $extensions[$mime];
+        $photo->move($dossier, $nomFichier);
+
+        return 'uploads/machines/photos/' . $nomFichier;
     }
 
     private function machinesQuery(): \Doctrine\ORM\QueryBuilder

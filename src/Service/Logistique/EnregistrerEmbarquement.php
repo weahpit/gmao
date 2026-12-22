@@ -83,6 +83,9 @@ final class EnregistrerEmbarquement
                 if (mb_strlen($v)>$limite) throw new \InvalidArgumentException($cle.' : '.$limite.' caractères maximum.');
                 $dossier->$setter($v ?: null);
             }
+            $adresse = trim((string) ($donnees['adresse'] ?? ''));
+            if (mb_strlen($adresse) > 255) throw new \InvalidArgumentException('adresse : 255 caractères maximum.');
+            $dossier->setAdresse($adresse ?: null);
             if ($creation) $dossier->setCreatedAt(new \DateTimeImmutable())->setCreatedBy($auteur)->setCloture(false);
             $dossier->setUpdatedAt(new \DateTimeImmutable())->setUpdatedBy($auteur);
             $suivi = $creation ? null : $this->em->getRepository(SuiviEmbarquement::class)->findOneBy(['dossier' => $dossier]);
@@ -177,7 +180,18 @@ final class EnregistrerEmbarquement
             }
             $formules = ReglesCvs::repartirPoids($formules, $total);
             $this->cvs->affecter($dossier, $formules, $total);
-            $dossier->setTonnage($total / 1000)->setNbTc(count($snapshot));
+            $tonnage = $total / 1000;
+            $nbTc = count($snapshot);
+            // Création mobile simplifiée : aucun conteneur/lot détaillé n'est
+            // saisi, mais l'agent déclare un tonnage (kg) et un nombre de TC.
+            // Le calcul par conteneurs reste prioritaire dès qu'il y en a.
+            if ($conteneurs === [] && isset($donnees['tonnage_kg']) && is_numeric($donnees['tonnage_kg'])) {
+                $tonnage = max(0, (float) $donnees['tonnage_kg']) / 1000;
+                $nbTc = isset($donnees['nb_tc']) && is_numeric($donnees['nb_tc'])
+                    ? max(0, (int) $donnees['nb_tc'])
+                    : 0;
+            }
+            $dossier->setTonnage($tonnage)->setNbTc($nbTc);
             foreach (['date_ot'=>'setDateOt', 'date_bl'=>'setDateBl', 'date_empotage' => 'setDateEmpotage', 'date_relevage' => 'setDateRelevage', 'date_embarquement' => 'setDateEmbarquement', 'eta' => 'setEta', 'date_remise' => 'setRemiseDoc'] as $cle => $methode) {
                 $v = (string) ($donnees[$cle] ?? '');
                 $d = $v !== '' ? \DateTime::createFromFormat('!Y-m-d', $v) : null;

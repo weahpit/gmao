@@ -290,6 +290,15 @@ final class ApiMobileAuthController extends AbstractController
     private function ouvrirSession(Request $request, User $utilisateur): void
     {
         $request->getSession()->migrate(true);
+
+        // Security::login() appelle onAuthenticationSuccess() de
+        // AppCustomAuthenticator. Sans ce marqueur, l'authentificateur croit
+        // qu'une connexion 2FA vient de commencer : il vide le jeton, renvoie
+        // un nouveau code et la session ouverte ici n'est jamais conservée.
+        // La page web de validation 2FA pose exactement ces deux marqueurs.
+        $request->getSession()->set('citrac_2fa_verified', (string) $utilisateur->getId());
+        $request->getSession()->set('citrac_2fa_session', (string) $utilisateur->getId());
+
         $pareFeu = $this->security->getFirewallConfig($request);
         $authentificateur = null;
 
@@ -323,6 +332,9 @@ final class ApiMobileAuthController extends AbstractController
                 'erreur' => $e->getMessage(),
             ]);
             throw $e;
+        } finally {
+            $request->getSession()->remove('citrac_2fa_verified');
+            $request->getSession()->remove('citrac_2fa_session');
         }
     }
 

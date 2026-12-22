@@ -13,11 +13,14 @@ use App\Entity\Logistique\SuiviEmbarquement;
 use App\Entity\Organisation\Campagne;
 use App\Entity\Production\Produit;
 use App\Service\Logistique\EnregistrerEmbarquement;
+use App\Service\Logistique\PhotosEmpotage;
 use App\Service\Logistique\ReglesCvs;
+use App\Service\Logistique\StockageDocumentsExport;
 use App\Service\Organisation\ChoixCampagne;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -36,6 +39,8 @@ final class ApiMobileEmbarquementController extends AbstractController
         private readonly EnregistrerEmbarquement $enregistrement,
         private readonly ReglesCvs $cvs,
         private readonly ChoixCampagne $campagnes,
+        private readonly PhotosEmpotage $photos,
+        private readonly StockageDocumentsExport $stockage,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -127,16 +132,34 @@ final class ApiMobileEmbarquementController extends AbstractController
         }
 
         if ($q !== '') {
-            $qb->andWhere('LOWER(d.numero_ot) LIKE :q OR LOWER(COALESCE(d.booking, \'\')) LIKE :q OR LOWER(COALESCE(d.numero_bl, \'\')) LIKE :q OR LOWER(COALESCE(cl.nom_client, \'\')) LIKE :q OR LOWER(COALESCE(p.denomination, \'\')) LIKE :q OR LOWER(COALESCE(pr.libelle, \'\')) LIKE :q')
-                ->setParameter('q', '%' . mb_strtolower($q) . '%');
+            // Les champs joints peuvent être NULL : LOWER(NULL) ne remonte pas
+            // d'erreur et ne correspond simplement pas. Les parenthèses sont
+            // importantes pour ne pas mélanger ce OR avec le filtre de statut.
+            $qb->andWhere('(LOWER(d.numero_ot) LIKE :q OR LOWER(d.booking) LIKE :q OR LOWER(d.numero_bl) LIKE :q OR LOWER(cl.nom_client) LIKE :q OR LOWER(p.denomination) LIKE :q OR LOWER(pr.libelle) LIKE :q)')
+                ->setParameter('q', '%' . mb_strtolower($q, 'UTF-8') . '%');
         }
 
-        $total = (int) (clone $qb)->select('COUNT(d.id)')->getQuery()->getSingleScalarResult();
-        $dossiers = $qb->orderBy('d.created_at', 'DESC')
-            ->setFirstResult(($page - 1) * $parPage)
-            ->setMaxResults($parPage)
-            ->getQuery()
-            ->getResult();
+        try {
+            $total = (int) (clone $qb)->select('COUNT(d.id)')->getQuery()->getSingleScalarResult();
+            $dossiers = $qb->orderBy('d.created_at', 'DESC')
+                ->setFirstResult(($page - 1) * $parPage)
+                ->setMaxResults($parPage)
+                ->getQuery()
+                ->getResult();
+        } catch (\Throwable $e) {
+            $reference = bin2hex(random_bytes(5));
+            $this->logger->error('Mobile embarquement : recherche des dossiers impossible ' . $reference, [
+                'exception' => $e,
+                'recherche' => $q,
+            ]);
+
+            return $this->json([
+                'ok' => false,
+                'code' => 'erreur_technique',
+                'reference' => $reference,
+                'message' => 'Recherche momentanément impossible. Référence : ' . $reference . '.',
+            ], 500);
+        }
 
         $items = [];
         foreach ($dossiers as $dossier) {
@@ -190,6 +213,33 @@ final class ApiMobileEmbarquementController extends AbstractController
             ];
         }
 
+        $photos = [];
+        foreach ($suivi?->getPhotosEmpotage() ?? [] as $photo) {
+            if (!is_array($photo) || !isset($photo['fichier'])) {
+                continue;
+            }
+            $nomPhoto = (string) ($photo['nom'] ?? $photo['fichier']);
+            $photos[] = [
+                'nom' => $nomPhoto,
+                'fichier' => (string) $photo['fichier'],
+                'octets' => (int) ($photo['octets'] ?? 0),
+                'url' => 'api/mobile/embarquement/dossiers/' . $dossier->getId() . '/photos/' . $photo['fichier'],
+            ];
+        }
+
+        $rapportsFichiers = [];
+        foreach (array_values($suivi?->getRapportsFichiers() ?? []) as $index => $rapport) {
+            if (!is_array($rapport) || !isset($rapport['fichier'])) {
+                continue;
+            }
+            $rapportsFichiers[] = [
+                'index' => $index,
+                'nom' => (string) ($rapport['nom'] ?? $rapport['fichier']),
+                'fichier' => (string) $rapport['fichier'],
+                'url' => 'api/mobile/embarquement/dossiers/' . $dossier->getId() . '/rapports/' . $index,
+            ];
+        }
+
         $resume['detail'] = [
             'booking' => $dossier->getBooking(),
             'port_embarquement' => $dossier->getPortEmbarquement(),
@@ -208,12 +258,72 @@ final class ApiMobileEmbarquementController extends AbstractController
             'conteneurs' => $conteneurs,
             'poids_charge_kg' => round($totalCharge, 3),
             'suivi_initialise' => $suivi !== null,
-            'photos_empotage' => count($suivi?->getPhotosEmpotage() ?? []),
-            'rapports' => count($suivi?->getRapportsFichiers() ?? []),
+            'photos_empotage' => count($photos),
+            'photos' => $photos,
+            'rapports' => count($rapportsFichiers),
+            'rapports_fichiers' => $rapportsFichiers,
             'documents' => method_exists($dossier, 'getDocsDossiers') ? $dossier->getDocsDossiers()->count() : 0,
         ];
 
         return $this->json(['ok' => true, 'data' => $resume]);
+    }
+
+    #[Route('/dossiers/{id}/photos/{nom}', name: 'dossier_photo', methods: ['GET'], requirements: ['id' => '[0-9a-fA-F-]{36}', 'nom' => '[a-f0-9]{32}\.jpg'])]
+    public function photo(string $id, string $nom): BinaryFileResponse
+    {
+        if (!$this->autorise()) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $dossier = $this->trouver(Dossier::class, $id);
+        if (!$dossier instanceof Dossier) {
+            throw $this->createNotFoundException('Dossier introuvable.');
+        }
+        $suivi = $this->em->getRepository(SuiviEmbarquement::class)->findOneBy(['dossier' => $dossier]);
+        $autorisees = array_column($suivi?->getPhotosEmpotage() ?? [], 'fichier');
+        if (!in_array($nom, $autorisees, true)) {
+            throw $this->createNotFoundException('Photo introuvable.');
+        }
+        $chemin = $this->photos->chemin($nom);
+        if ($chemin === null) {
+            throw $this->createNotFoundException('Photo indisponible.');
+        }
+
+        $response = $this->file($chemin, $nom, 'inline');
+        $response->headers->set('Content-Type', 'image/jpeg');
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $response;
+    }
+
+    #[Route('/dossiers/{id}/rapports/{index}', name: 'dossier_rapport', methods: ['GET'], requirements: ['id' => '[0-9a-fA-F-]{36}', 'index' => '\d+'])]
+    public function rapport(string $id, int $index): BinaryFileResponse
+    {
+        if (!$this->autorise()) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $dossier = $this->trouver(Dossier::class, $id);
+        if (!$dossier instanceof Dossier) {
+            throw $this->createNotFoundException('Dossier introuvable.');
+        }
+        $suivi = $this->em->getRepository(SuiviEmbarquement::class)->findOneBy(['dossier' => $dossier]);
+        $rapports = array_values($suivi?->getRapportsFichiers() ?? []);
+        $rapport = $rapports[$index] ?? null;
+        if (!is_array($rapport) || !isset($rapport['fichier'])) {
+            throw $this->createNotFoundException('Rapport introuvable.');
+        }
+        $chemin = $this->stockage->chemin((string) $rapport['fichier']);
+        if ($chemin === null) {
+            throw $this->createNotFoundException('Rapport indisponible.');
+        }
+
+        $response = $this->file($chemin, (string) ($rapport['nom'] ?? basename($chemin)), 'attachment');
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $response;
     }
 
     #[Route('/dossiers', name: 'dossier_creer', methods: ['POST'])]
@@ -249,6 +359,16 @@ final class ApiMobileEmbarquementController extends AbstractController
             if ($valeur !== '' && !$this->dateValide($valeur)) {
                 return $this->json(['ok' => false, 'message' => 'Date invalide pour « ' . $champ . ' ».'], 422);
             }
+        }
+
+        // Compatibilité ascendante avec les premières versions mobiles qui
+        // envoyaient « campagne » et « code_navire » au lieu des clés attendues
+        // par le service d'enregistrement web.
+        if (empty($data['campagne_id']) && !empty($data['campagne'])) {
+            $data['campagne_id'] = $data['campagne'];
+        }
+        if (empty($data['navire']) && !empty($data['code_navire'])) {
+            $data['navire'] = $data['code_navire'];
         }
 
         try {
