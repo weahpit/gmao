@@ -23,6 +23,7 @@ final class CatalogueNotifications
         'EMB_RAPPORT_HEBDO' => ['module'=>'Embarquements','libelle'=>'Envoi du rapport PDF hebdomadaire des OT et CV','declenchement'=>'Chaque semaine — consolidé et détaillé','moment'=>null],
         'REU_INVITATION' => ['module'=>'Réunions','libelle'=>'Envoi Invitation Réunion','declenchement'=>'Après création','moment'=>null],
         'REU_COMPTE_RENDU' => ['module'=>'Réunions','libelle'=>'Partage du compte rendu','declenchement'=>'Après clôture de la réunion','moment'=>null],
+        'GM_DEMANDE_MAINTENANCE' => ['module'=>'Maintenance GMAO','libelle'=>'Demandes d’intervention','declenchement'=>'À chaque création, ouverture et étape de suivi','moment'=>null],
     ];
     public static function dechets(?string $rubrique): bool
     {

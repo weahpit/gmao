@@ -98,6 +98,17 @@ final class ProgrammationNotifications
         if($this->em->getConnection()->fetchOne('SELECT id FROM public.notification_mail WHERE cle_evenement=? AND destinataire=?',[$cle,$email]))return [];
         $mail=new MailNotification('REU_INVITATION',$evenement,$email,$sujet,$contenu);$this->em->persist($mail);return [$mail];
     }
+    /** Envoi explicite à des personnes déterminées par le métier, sans dépendre d'une règle configurable. */
+    public function programmerAux(string $code,string $evenement,array $emails,string $sujet,string $contenu): array
+    {
+        $out=[];$cle=$code.'|'.hash('sha256',$evenement);
+        foreach(array_unique(array_map(static fn($e)=>strtolower(trim((string)$e)),$emails)) as $email) {
+            if(!filter_var($email,FILTER_VALIDATE_EMAIL))continue;
+            if($this->em->getConnection()->fetchOne('SELECT id FROM public.notification_mail WHERE cle_evenement=? AND destinataire=?',[$cle,$email]))continue;
+            $mail=new MailNotification($code,$evenement,$email,$sujet,$contenu);$this->em->persist($mail);$out[]=$mail;
+        }
+        return $out;
+    }
     public function tester(string $code): int
     {
         if(!isset(CatalogueNotifications::RUBRIQUES[$code]))throw new \InvalidArgumentException('Rubrique inconnue.');
@@ -123,7 +134,8 @@ final class ProgrammationNotifications
                 $r=$db->fetchAssociative('SELECT * FROM public.notification_mail WHERE envoye_le IS NULL AND prochain_essai<=NOW() ORDER BY cree_le,id FOR UPDATE SKIP LOCKED LIMIT 1');
                 if(!$r){$db->commit();break;}
                 // Compte désactivé, e-mail changé, destinataire retiré ou rubrique désactivée : pas d’envoi.
-                if(!in_array($r['destinataire'],$this->destinataires($r['rubrique']),true)) {
+                $envoiMetier = str_starts_with((string)$r['rubrique'],'GM_');
+                if(!$envoiMetier && !in_array($r['destinataire'],$this->destinataires($r['rubrique']),true)) {
                     $db->executeStatement("UPDATE public.notification_mail SET envoye_le=NOW(),erreur='Ignoré : destinataire ou rubrique désactivé.' WHERE id=?",[$r['id']]);++$ignores;
                 } else {
                     try {

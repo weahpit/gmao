@@ -4,7 +4,7 @@ namespace App\Controller\Maintenance;
 use App\Entity\Gmao\{Dossier,Ligne,Reservation,ProfilEquipement,AchatLie,PlanEquipement};
 use App\Entity\{Equipement,User,DemandeAchat,AlerteAnomalie};
 use App\Entity\Maintenance\{FicheIntervention,Organe,PlanMaintenance,PlanMaintenanceOccurrence};
-use App\Service\Gmao\{AccesGmao,GestionDossiers,GestionPdr,ReglesWorkflow};
+use App\Service\Gmao\{AccesGmao,GestionDossiers,GestionPdr,NotificationsDemandesMaintenance,ReglesWorkflow};
 use App\Services\PlanMaintenanceScheduler;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 #[Route('/maintenance', name: 'gmao_')]
 final class GmaoController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em, private AccesGmao $acces, private GestionDossiers $gestion, private GestionPdr $pdr, private LoggerInterface $logger, #[Autowire('%kernel.project_dir%')] private string $projectDir, private \Symfony\Component\HttpFoundation\RequestStack $requests) {}
+    public function __construct(private EntityManagerInterface $em, private AccesGmao $acces, private GestionDossiers $gestion, private GestionPdr $pdr, private NotificationsDemandesMaintenance $notifications, private LoggerInterface $logger, #[Autowire('%kernel.project_dir%')] private string $projectDir, private \Symfony\Component\HttpFoundation\RequestStack $requests) {}
     private function login(): void {
         // Une session remember-me suffit pour consulter ; toute écriture exige une reconnexion complète.
         $request=$this->requests->getCurrentRequest();
@@ -108,6 +108,39 @@ final class GmaoController extends AbstractController
         return $this->render('gmao/dossiers.html.twig',compact('page','q','statut','total','dossiers')+['statuts'=>Dossier::STATUTS,'equipe'=>$this->acces->equipe()]);
     }
 
+    #[Route('/mes-demandes', name: 'mes_demandes', methods: ['GET'])]
+    public function mesDemandes(Request $r): Response
+    {
+        $this->login();
+        $auteur = $this->acces->auteur();
+        $page = max(1, (int) $r->query->get('page', 1));
+        $q = mb_substr(trim((string) $r->query->get('q', '')), 0, 100);
+        $qb = $this->em->getRepository(Dossier::class)->createQueryBuilder('d')
+            ->leftJoin('d.equipement', 'e')->addSelect('e')
+            ->where('d.demandeur = :auteur')->setParameter('auteur', $auteur);
+        if ($q !== '') {
+            $qb->andWhere('LOWER(d.sujet) LIKE :q OR LOWER(d.reference) LIKE :q OR LOWER(d.service) LIKE :q')
+                ->setParameter('q', '%'.mb_strtolower($q).'%');
+        }
+        $total = (int) (clone $qb)->select('COUNT(d.id)')->getQuery()->getSingleScalarResult();
+        $dossiers = $qb->orderBy('d.createdAt', 'DESC')->setFirstResult(($page - 1) * 20)->setMaxResults(20)->getQuery()->getResult();
+        $histories = array_fill(0, count($dossiers), []);
+        $index = [];
+        foreach ($dossiers as $i => $d) { $index[(string) $d->getId()] = $i; }
+        if ($dossiers) {
+            foreach ($this->em->getRepository(Ligne::class)->findBy(['dossier' => $dossiers], ['createdAt' => 'DESC']) as $ligne) {
+                if ($ligne->getType() !== 'HISTORIQUE') { continue; }
+                $i = $index[(string) $ligne->getDossier()->getId()] ?? null;
+                if ($i !== null && count($histories[$i]) < 5) { $histories[$i][] = $ligne; }
+            }
+        }
+        $stats = [];
+        foreach ($this->em->createQuery('SELECT d.statut AS statut, COUNT(d.id) AS nombre FROM App\Entity\Gmao\Dossier d WHERE d.demandeur=:auteur GROUP BY d.statut')->setParameter('auteur', $auteur)->getArrayResult() as $row) {
+            $stats[$row['statut']] = (int) $row['nombre'];
+        }
+        return $this->render('gmao/mes_demandes.html.twig', compact('page', 'q', 'total', 'dossiers', 'histories', 'stats') + ['statuts' => Dossier::STATUTS]);
+    }
+
     #[Route('/demande/nouvelle', name: 'nouvelle', methods: ['GET','POST'])]
     public function nouvelle(Request $r): Response
     {
@@ -124,7 +157,7 @@ final class GmaoController extends AbstractController
                 $priorite=(string)$r->request->get('priorite','NORMALE'); if (!in_array($priorite,['BASSE','NORMALE','HAUTE','CRITIQUE'],true)) throw new \DomainException('Priorité invalide.');
                 $d=(new Dossier())->setReference('DI-'.date('Ymd').'-'.strtoupper(bin2hex(random_bytes(6))))->setSujet($this->texte($r,'sujet',255,true))->setDescription($this->texte($r,'description',10000,true))->setService($this->texte($r,'service'))->setPriorite($priorite)->setDemandeur($this->acces->auteur());
                 $this->cibleDepuisRequete($d, $r);
-                $this->em->persist($d); $this->gestion->trace($d,'Demande créée',$this->acces->auteur(),['cible'=>$this->resumeCible($d)]); $this->em->flush(); return $this->redirectToRoute('gmao_detail',['id'=>$d->getId()]);
+                $this->em->persist($d); $this->gestion->trace($d,'Demande créée',$this->acces->auteur(),['cible'=>$this->resumeCible($d)]); $this->em->flush(); $this->notifications->notifier($d,'creation','Nouvelle demande enregistrée','Votre demande a bien été enregistrée et sera suivie par l’équipe maintenance.'); return $this->redirectToRoute('gmao_detail',['id'=>$d->getId()]);
             } catch (\Throwable $e) { $this->erreur($e); }
         }
         return $this->render('gmao/nouvelle.html.twig',['equipement'=>$equipement,'machine'=>$machine,'organe'=>$organe,'machines'=>$this->machinesParc(),'organes'=>$this->organesParc(),'articles'=>$this->articlesPdr(),'equipements'=>$this->em->getRepository(Equipement::class)->findBy([],['nom'=>'ASC'],300)]);
@@ -194,7 +227,21 @@ final class GmaoController extends AbstractController
                     $l=(new Ligne())->setDossier($d)->setType(strtoupper($action))->setLibelle($libelle)->setAuteur($auteur)->setDonnees($v); $this->em->persist($l); $this->gestion->trace($d,'Saisie '.$action,$auteur,['libelle'=>$libelle]+$v); return;
                 }
                 throw new \DomainException('Action inconnue.');
-            }); $this->addFlash('success','Dossier mis à jour.');
+            });
+            $titre = match ($action) {
+                'transition' => $d->getStatut() === 'ACCEPTEE' ? 'Demande ouverte : '.$d->getStatutLabel() : 'Statut : '.$d->getStatutLabel(),
+                'parametres' => 'Qualification mise à jour',
+                'planifier' => 'Intervention planifiée',
+                'rapport' => 'Compte rendu enregistré',
+                'tache' => 'Tâche ajoutée',
+                'tache_faite' => 'Tâche mise à jour',
+                'temps' => 'Temps enregistré',
+                'cout' => 'Frais enregistré',
+                default => 'Mise à jour de la demande',
+            };
+            $detail = $action === 'transition' ? 'Nouvelle étape : '.$d->getStatutLabel().(trim((string) $r->request->get('motif')) !== '' ? ' — '.trim((string) $r->request->get('motif')) : '') : '';
+            $this->notifications->notifier($d, $action.($action === 'transition' ? '-'.strtolower($d->getStatut()) : '-maj'), $titre, $detail);
+            $this->addFlash('success','Dossier mis à jour.');
         } catch (\Throwable $e) { $this->erreur($e); }
         return $this->redirectToRoute('gmao_detail',['id'=>$id]);
     }
@@ -207,7 +254,7 @@ final class GmaoController extends AbstractController
             $q=ReglesWorkflow::entier($r->request->get('quantite'),1,1000000); $action=(string)$r->request->get('action');
             if ($action==='reserver') $this->pdr->reserver($d,$this->selection(Equipement::class,(string)$r->request->get('article')),$q,ReglesWorkflow::entier($r->request->get('prix','0'),0,1000000000),$this->acces->auteur());
             else { $res=$this->selection(Reservation::class,(string)$r->request->get('reservation')); if ((string)$res->getDossier()->getId()!==(string)$d->getId()) throw new \DomainException('Réservation étrangère au dossier.'); $this->pdr->mouvement($res,$action,$q,$this->acces->auteur()); }
-        }); $this->addFlash('success','Opération PDR enregistrée.'); } catch (\Throwable $e) { $this->erreur($e); }
+        }); $this->notifications->notifier($d,'pdr','Mouvement PDR enregistré','Une réservation ou un mouvement de pièce PDR a été enregistré sur votre demande.'); $this->addFlash('success','Opération PDR enregistrée.'); } catch (\Throwable $e) { $this->erreur($e); }
         return $this->redirectToRoute('gmao_detail',['id'=>$id]);
     }
 
@@ -221,7 +268,7 @@ final class GmaoController extends AbstractController
             $libelle=$this->texte($r,'designation',255,true); $q=ReglesWorkflow::entier($r->request->get('quantite'),1,1000000);
             $da=(new DemandeAchat())->setNumero('DA-MAINT-'.date('Ymd').'-'.strtoupper(bin2hex(random_bytes(5))))->setToken(bin2hex(random_bytes(32)))->setCreatedBy($this->acces->auteur())->setDemandeur($this->acces->auteur())->setService($d->getService())->setMotif($d->getReference().' — '.$this->texte($r,'motif',2000,true))->setLignes([['code'=>'','designation'=>$libelle,'quantite'=>$q,'observation'=>'Dossier '.$d->getReference()]]);
             $this->em->persist($da); $this->em->persist((new AchatLie())->setDossier($d)->setAchat($da)); $this->gestion->trace($d,'Demande d’achat transmise au module existant',$this->acces->auteur(),['numero'=>$da->getNumero(),'designation'=>$libelle,'quantite'=>$q]);
-        }); $this->addFlash('success','Demande d’achat créée. Le magasinier et la direction utilisent leur circuit habituel.'); } catch (\Throwable $e) { $this->erreur($e); }
+        }); $this->notifications->notifier($d,'achat','Demande d’achat liée','Une demande d’achat a été créée pour cette intervention.'); $this->addFlash('success','Demande d’achat créée. Le magasinier et la direction utilisent leur circuit habituel.'); } catch (\Throwable $e) { $this->erreur($e); }
         return $this->redirectToRoute('gmao_detail',['id'=>$id]);
     }
 
@@ -242,7 +289,7 @@ final class GmaoController extends AbstractController
             $this->gestion->transaction($d,function() use($d,$file,$dir,$name,$original,$mime) {
                 if (!$d->getEditable()) throw new \DomainException('Dossier verrouillé.'); $this->acces->exiger($this->acces->peutModifier($d));
                 $file->move($dir,$name); $l=(new Ligne())->setDossier($d)->setType('DOCUMENT')->setLibelle($original)->setAuteur($this->acces->auteur())->setDonnees(['fichier'=>$name,'mime'=>$mime]); $this->em->persist($l); $this->gestion->trace($d,'Document déposé',$this->acces->auteur(),['nom'=>$original]);
-            }); $this->addFlash('success','Document déposé dans le stockage privé.');
+            }); $this->notifications->notifier($d,'document','Document ajouté','Un document a été déposé sur cette intervention.'); $this->addFlash('success','Document déposé dans le stockage privé.');
         } catch (\Throwable $e) { if ($target && is_file($target)) unlink($target); $this->erreur($e); }
         return $this->redirectToRoute('gmao_detail',['id'=>$id]);
     }
@@ -253,6 +300,30 @@ final class GmaoController extends AbstractController
         if ($l->getType()!=='DOCUMENT' || !preg_match('/^[a-f0-9]{48}\.(pdf|png|jpg|jpeg|docx)$/',$v['fichier']??'')) throw $this->createNotFoundException();
         $file=$this->projectDir.'/var/gmao/documents/'.$v['fichier']; if (!is_file($file)) throw $this->createNotFoundException('Document manquant.');
         $response=new BinaryFileResponse($file); $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT,$l->getLibelle(),'document.'.pathinfo($file,PATHINFO_EXTENSION)); $response->headers->set('X-Content-Type-Options','nosniff'); $response->headers->set('Cache-Control','private, no-store'); return $response;
+    }
+
+    #[Route('/dossier/{id}/supprimer', name: 'supprimer', methods: ['POST'])]
+    public function supprimer(string $id, Request $r): Response
+    {
+        $this->login();
+        if (!$this->isGranted('ROLE_ADMIN')) { throw $this->createAccessDeniedException('Suppression réservée à l’administrateur.'); }
+        $d = $this->dossier($id);
+        $this->csrf($r, 'gmao_supprimer_'.$d->getId());
+        $conn = $this->em->getConnection();
+        $conn->beginTransaction();
+        try {
+            foreach (['maintenance.gmao_ligne', 'maintenance.gmao_reservation', 'maintenance.gmao_achat_lie'] as $table) {
+                $conn->executeStatement('DELETE FROM '.$table.' WHERE dossier_id = ?', [$id]);
+            }
+            $conn->executeStatement("DELETE FROM public.citrac_alerte_interne WHERE reference_id = ? AND code LIKE 'GM_%'", [$id]);
+            $conn->executeStatement('DELETE FROM maintenance.gmao_dossier WHERE id = ?', [$id]);
+            $conn->commit();
+            $this->addFlash('success', 'Demande supprimée définitivement.');
+        } catch (\Throwable $e) {
+            if ($conn->isTransactionActive()) { $conn->rollBack(); }
+            $this->erreur($e);
+        }
+        return $this->redirectToRoute('gmao_dossiers');
     }
 
     #[Route('/equipements', name: 'equipements', methods: ['GET'])]
@@ -329,7 +400,7 @@ final class GmaoController extends AbstractController
                     $a=$this->selection(AlerteAnomalie::class,(string)$r->request->get('source')); $this->em->refresh($a,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE); $d=$this->em->getRepository(Dossier::class)->findOneBy(['alerte'=>$a]);
                     if (!$d) { $d=(new Dossier())->setAlerte($a)->setReference('DI-'.date('Ymd').'-'.strtoupper(bin2hex(random_bytes(6))))->setSujet($a->getSujet()?:'Anomalie')->setDescription($a->getDescription()??'')->setDemandeur($a->getCreatedBy()?:$this->acces->auteur()); $this->em->persist($d); $this->gestion->trace($d,'Alerte existante rattachée',$this->acces->auteur()); }
                 } else { $f=$this->selection(FicheIntervention::class,(string)$r->request->get('source')); $this->em->refresh($f,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE); $d=$this->gestion->importer($f,$this->acces->auteur()); }
-                $this->em->flush(); $conn->commit(); return $this->redirectToRoute('gmao_detail',['id'=>$d->getId()]);
+                $this->em->flush(); $conn->commit(); $this->notifications->notifier($d,'reprise','Demande enregistrée depuis une source','La demande a été créée ou rattachée depuis une alerte ou une fiche existante.'); return $this->redirectToRoute('gmao_detail',['id'=>$d->getId()]);
             } catch (\Throwable $e) { if ($conn->isTransactionActive()) $conn->rollBack(); $this->erreur($e); }
         }
         $fiches=$this->em->getRepository(FicheIntervention::class)->findBy([],['created_at'=>'DESC'],100); $alertes=$this->em->getRepository(AlerteAnomalie::class)->findBy([],['created_at'=>'DESC'],100);

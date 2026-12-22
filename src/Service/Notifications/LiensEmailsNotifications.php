@@ -15,6 +15,7 @@ final class LiensEmailsNotifications
         'DEC_INITIALISATION'=>'app_stock_initialisation', 'DEC_RAPPORT_STOCK'=>'app_saisies_stock',
         'EMB_100'=>'embarquements_index', 'EMB_RAPPORT_HEBDO'=>'logistique_apurement_cv',
         'REU_INVITATION'=>'app_admin_reunions', 'REU_COMPTE_RENDU'=>'app_admin_reunions',
+        'GM_DEMANDE_MAINTENANCE'=>'gmao_mes_demandes',
     ];
     public static function url(string $code): string
     {

@@ -82,7 +82,6 @@ security:
         ROLE_MAGASIN:              ROLE_USER
         ROLE_SAISIE_STOCK:        ROLE_USER
         ROLE_PDR:                        ROLE_USER
-        ROLE_METHODE:              ROLE_USER
         ROLE_TECHNICIAN:          ROLE_USER
         ROLE_VIGIL:                      ROLE_USER
         ROLE_LOGISTIQUE:           [ROLE_SAISIE_STOCK_FEVES, ROLE_USER]

@@ -1,0 +1,71 @@
+{% extends 'gmao/layout.html.twig' %}
+{% block title %}Suivi de mes demandes · CITRAC{% endblock %}
+{% block gmao_title %}Suivi de mes demandes{% endblock %}
+{% block gmao_content %}
+<section class="gm-card gm-mes-intro">
+    <div class="gm-section-heading">
+        <div><span class="gm-badge">Espace personnel</span><h2>Mes demandes d’intervention</h2><p class="gm-muted">Retrouvez ici l’avancement et l’historique de toutes les demandes que vous avez émises. Les notifications sont envoyées à chaque étape.</p></div>
+        <a class="gm-btn" href="{{ path('gmao_nouvelle') }}">+ Signaler une demande</a>
+    </div>
+    <div class="gm-kpis gm-mes-kpis">
+        <article><span>Total de mes demandes</span><strong>{{ total }}</strong></article>
+        <article><span>En attente de prise en charge</span><strong>{{ (stats.DEMANDE|default(0)) + (stats.ACCEPTEE|default(0)) }}</strong></article>
+        <article><span>En cours / planifiées</span><strong>{{ (stats.PLANIFIEE|default(0)) + (stats.EN_COURS|default(0)) + (stats.SUSPENDUE|default(0)) + (stats.A_VALIDER|default(0)) }}</strong></article>
+        <article><span>Clôturées / rejetées</span><strong>{{ (stats.CLOTUREE|default(0)) + (stats.REJETEE|default(0)) }}</strong></article>
+    </div>
+    <form method="get" class="gm-filters">
+        <label>Rechercher dans mes demandes<input name="q" value="{{ q }}" placeholder="Référence, sujet ou service"></label>
+        <button class="gm-btn">Rechercher</button>
+        {% if q %}<a class="gm-btn gm-btn-outline" href="{{ path('gmao_mes_demandes') }}">Réinitialiser</a>{% endif %}
+    </form>
+</section>
+
+{% for d in dossiers %}
+{% set hist = histories[loop.index0] %}
+<article class="gm-card gm-demande-card">
+    <div class="gm-demande-head">
+        <div>
+            <div class="gm-demande-top">
+                <a href="{{ path('gmao_detail',{id:d.id}) }}" class="gm-demande-ref">{{ d.reference }}</a>
+                <span class="gm-badge">{{ d.statutLabel }}</span>
+                <span class="gm-badge {{ d.priorite == 'CRITIQUE' ? 'gm-danger' : '' }}">{{ d.priorite }}</span>
+            </div>
+            <h2>{{ d.sujet }}</h2>
+            <p class="gm-muted gm-demande-cible"><i data-lucide="map-pin"></i>
+                {% if d.machine %}{{ d.machine.code }} · {{ d.machine.nom }}{% elseif d.equipement %}{{ d.equipement.code }} · {{ d.equipement.nom }}{% else %}Cible à affecter{% endif %}
+                {% if d.organe %} · {{ d.organe.code }} · {{ d.organe.nom }}{% endif %}
+            </p>
+        </div>
+        <div class="gm-demande-actions">
+            <a class="gm-btn gm-btn-outline" href="{{ path('gmao_detail',{id:d.id}) }}">Ouvrir le dossier</a>
+            {% if is_granted('ROLE_ADMIN') %}
+                <form method="post" action="{{ path('gmao_supprimer',{id:d.id}) }}" data-confirm="Supprimer définitivement la demande {{ d.reference }} ?">
+                    <input type="hidden" name="_token" value="{{ csrf_token('gmao_supprimer_' ~ d.id) }}">
+                    <button class="gm-btn gm-btn-danger" type="submit">Supprimer</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+    <div class="gm-demande-meta">
+        <span><strong>Créée le</strong> {{ d.createdAt|date('d/m/Y à H:i') }}</span>
+        <span><strong>Service</strong> {{ d.service ?: 'Non renseigné' }}</span>
+        <span><strong>Techniciens</strong> {{ d.techniciens|join(', ') ?: 'Non affectés' }}</span>
+        <span><strong>Échéance</strong> {{ d.finPrevue ? d.finPrevue|date('d/m/Y H:i') : 'Non planifiée' }}</span>
+    </div>
+    <div class="gm-demande-history">
+        <h3>Dernières étapes</h3>
+        {% if hist %}
+            <ol class="gm-timeline">
+                {% for l in hist %}
+                    <li><strong>{{ l.libelle }}</strong><small>{{ l.createdAt|date('d/m/Y H:i') }} · {{ l.auteur }}</small>{% if l.donnees.motif is defined and l.donnees.motif %}<p>{{ l.donnees.motif }}</p>{% endif %}</li>
+                {% endfor %}
+            </ol>
+        {% else %}<p class="gm-muted">Aucune étape enregistrée pour le moment.</p>{% endif %}
+    </div>
+</article>
+{% else %}
+<section class="gm-card gm-empty"><strong>Aucune demande d’intervention pour ce compte.</strong><p class="gm-muted">{{ q ? 'Aucun résultat pour cette recherche.' : 'Signalez votre première demande : l’équipe maintenance sera notifiée automatiquement.' }}</p><a class="gm-btn" href="{{ path('gmao_nouvelle') }}">+ Signaler une demande</a></section>
+{% endfor %}
+
+{% if total > 20 %}{% include 'components/_pagination.html.twig' with {pagination_route:'gmao_mes_demandes',pagination_params:{q:q},pagination_pages:(total / 20)|round(0, 'ceil')} %}{% endif %}
+{% endblock %}

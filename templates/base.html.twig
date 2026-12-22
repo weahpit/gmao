@@ -869,7 +869,10 @@
                 <span class="nav-label">Réunions CITRAC</span>
             </a>
         {% endif %}
-        <div class="nav-section"><a href="{{ path('gmao_dossiers') }}" class="nav-item"><i data-lucide="wrench"></i><span class="nav-label">Mes demandes maintenance</span></a></div>
+        <div class="nav-section">
+            <a href="{{ path('gmao_nouvelle') }}" class="nav-item {{ app.request.attributes.get('_route') == 'gmao_nouvelle' ? 'active' }}"><i data-lucide="wrench"></i><span class="nav-label">Mes demandes maintenance</span></a>
+            <a href="{{ path('gmao_mes_demandes') }}" class="nav-subitem {{ app.request.attributes.get('_route') == 'gmao_mes_demandes' ? 'active' }}"><i data-lucide="history"></i><span class="nav-label">Suivi de mes demandes</span></a>
+        </div>
         {# ----------------------------- MESSAGERIE ----------------------------- #}
         <div class="nav-section">
             <a href="{{ path('app_chat') }}"

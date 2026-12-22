@@ -44,6 +44,7 @@ final class AlertesInternesV95Controller extends AbstractController
   if(!$this->isCsrfTokenValid('alerte_'.$id,$request->request->getString('_token')))throw $this->createAccessDeniedException('Formulaire expiré.');
   $db=$this->em->getConnection();$r=$db->fetchAssociative('SELECT * FROM public.citrac_alerte_interne WHERE id=? AND user_id=?',[$id,(string)$u->getId()]);if(!$r)throw $this->createNotFoundException();
   $db->executeStatement('UPDATE public.citrac_alerte_interne SET lu_le=COALESCE(lu_le,?) WHERE id=? AND user_id=?',[(new \DateTimeImmutable('now',new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),$id,(string)$u->getId()]);
+  if(str_starts_with($r['code'],'GM_')&&Uuid::isValid((string)$r['reference_id']))return $this->redirectToRoute('gmao_detail',['id'=>(string)$r['reference_id']],303);
   if(str_starts_with($r['code'],'REU_'))return $this->meeting($id);
   return $this->redirectToRoute('app_notification_consulter',['code'=>$r['code']],303);
  }
