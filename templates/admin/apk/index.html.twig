@@ -1,0 +1,167 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Application Android — CITRAC GMAO{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/admin/apk-manager.css') }}?v=144">
+{% endblock %}
+
+{% block breadcrumb %}
+    <span class="breadcrumb-item"><a href="{{ path('tdb_role') }}">Accueil</a></span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Administration</span>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-item">Application Android</span>
+{% endblock %}
+
+{% block body %}
+<div class="apk-admin">
+    <section class="apk-hero">
+        <div class="apk-hero__text">
+            <span class="apk-kicker"><i data-lucide="smartphone"></i> Diffusion mobile</span>
+            <h1>Application Android <span>(APK)</span></h1>
+            <p>Publiez une nouvelle version de l’application mobile. La dernière version active est proposée automatiquement au téléchargement sur la page de connexion.</p>
+        </div>
+        <div class="apk-hero__badge">
+            <i data-lucide="package-check"></i>
+            <div>
+                <small>Version publiée</small>
+                <strong>{{ derniere ? 'v' ~ derniere.version : 'Aucune' }}</strong>
+            </div>
+        </div>
+    </section>
+
+    {% if erreur %}
+        <div class="apk-alert apk-alert--danger"><i data-lucide="alert-triangle"></i><span>{{ erreur }}</span></div>
+    {% endif %}
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="apk-alert apk-alert--{{ type == 'danger' ? 'danger' : 'success' }}"><i data-lucide="{{ type == 'danger' ? 'alert-triangle' : 'check-circle-2' }}"></i><span>{{ message }}</span></div>
+        {% endfor %}
+    {% endfor %}
+
+    <div class="apk-grid">
+        <section class="apk-card apk-upload">
+            <div class="apk-card__head">
+                <div>
+                    <span class="apk-eyebrow">Mise en ligne</span>
+                    <h2><i data-lucide="upload-cloud"></i> Publier une version APK</h2>
+                </div>
+                <span class="apk-limit">{{ maxMo }} Mo max.</span>
+            </div>
+            <form method="post" action="{{ path('admin_apk_publier') }}" enctype="multipart/form-data" class="apk-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('apk_publier') }}">
+                <div class="apk-field">
+                    <label for="apk_version">Numéro de version <span class="req">*</span></label>
+                    <input id="apk_version" name="version" maxlength="30" required pattern="[A-Za-z0-9][A-Za-z0-9._+\-]*" placeholder="Ex. 1.4.0">
+                    <small>Affiché sur la page de connexion et dans le nom du fichier téléchargé.</small>
+                </div>
+                <div class="apk-drop" id="apkDrop">
+                    <i data-lucide="file-up"></i>
+                    <div>
+                        <strong>Fichier Android <code>.apk</code></strong>
+                        <span id="apkFileName">Aucun fichier sélectionné</span>
+                    </div>
+                    <label class="apk-file-btn" for="apk_file">Choisir un APK</label>
+                    <input id="apk_file" type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required>
+                </div>
+                <div class="apk-field">
+                    <label for="apk_notes">Notes de version</label>
+                    <textarea id="apk_notes" name="notes" rows="4" maxlength="4000" placeholder="Nouveautés, corrections, prérequis d’installation…"></textarea>
+                </div>
+                <button type="submit" class="apk-btn apk-btn--primary">
+                    <i data-lucide="rocket"></i> Publier et rendre téléchargeable
+                </button>
+            </form>
+            <p class="apk-hint"><i data-lucide="shield-check"></i> Les fichiers sont renommés et stockés dans <code>public/uploads/apk</code> ; seule l’application publiée est exposée au téléchargement.</p>
+        </section>
+
+        <section class="apk-card apk-preview">
+            <div class="apk-card__head">
+                <div>
+                    <span class="apk-eyebrow">Aperçu page de connexion</span>
+                    <h2><i data-lucide="eye"></i> Ce que verront les utilisateurs</h2>
+                </div>
+            </div>
+            {% if derniere %}
+                <div class="apk-phone">
+                    <div class="apk-phone__logo">CITRAC Process</div>
+                    <div class="apk-phone__btn"><i data-lucide="smartphone-nfc"></i> Télécharger l'application Android (v{{ derniere.version }})</div>
+                    <small>Dernière version publiée · {{ derniere.tailleLisible }}</small>
+                     {% if derniere.notes %}<p>{{ derniere.notes }}</p>{% endif %}
+                </div>
+                <div class="apk-current">
+                    <div><span>Date de publication</span><strong>{{ derniere.createdAt|date('d/m/Y à H:i') }}</strong></div>
+                    <div><span>Publiée par</span><strong>{{ derniere.createdBy ?: 'Administrateur' }}</strong></div>
+                </div>
+            {% else %}
+                <div class="apk-empty"><i data-lucide="smartphone"></i><strong>Aucune version publiée.</strong><span>Publiez un premier APK : le bouton de téléchargement apparaîtra automatiquement sur la page de connexion.</span></div>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="apk-card">
+        <div class="apk-card__head">
+            <div>
+                <span class="apk-eyebrow">Historique</span>
+                <h2><i data-lucide="history"></i> Versions enregistrées</h2>
+            </div>
+            <span class="apk-count">{{ versions|length }} version{{ versions|length > 1 ? 's' : '' }}</span>
+        </div>
+        <div class="apk-table-wrap">
+            <table class="apk-table">
+                <thead>
+                    <tr><th>Version</th><th>Fichier</th><th>Taille</th><th>Publiée le</th><th>Statut</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                {% for v in versions %}
+                    <tr>
+                        <td><strong class="apk-version">v{{ v.version }}</strong>{% if v.notes %}<small title="{{ v.notes }}">{{ v.notes|length > 80 ? v.notes|slice(0, 80) ~ '…' : v.notes }}</small>{% endif %}</td>
+                        <td><code>{{ v.nomOriginal }}</code></td>
+                        <td>{{ v.tailleLisible }}</td>
+                        <td>{{ v.createdAt|date('d/m/Y H:i') }}<small>{{ v.createdBy ?: 'admin' }}</small></td>
+                        <td>
+                            {% if v.actif %}<span class="apk-status apk-status--live"><i data-lucide="radio"></i> En ligne</span>
+                            {% else %}<span class="apk-status">Archivée</span>{% endif %}
+                        </td>
+                        <td class="apk-actions">
+                            <a class="apk-icon-btn" href="{{ path('admin_apk_telecharger', {id: v.id}) }}" title="Télécharger"><i data-lucide="download"></i></a>
+                            {% if not v.actif %}
+                                <form method="post" action="{{ path('admin_apk_activer', {id: v.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('apk_action_' ~ v.id) }}">
+                                    <button class="apk-icon-btn apk-icon-btn--go" type="submit" title="Publier cette version"><i data-lucide="rocket"></i></button>
+                                </form>
+                            {% endif %}
+                            <form method="post" action="{{ path('admin_apk_supprimer', {id: v.id}) }}" data-confirm="Supprimer définitivement la version {{ v.version }} et son fichier APK ?">
+                                <input type="hidden" name="_token" value="{{ csrf_token('apk_action_' ~ v.id) }}">
+                                <button class="apk-icon-btn apk-icon-btn--danger" type="submit" title="Supprimer"><i data-lucide="trash-2"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="apk-none">Aucune version APK enregistrée pour le moment.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var input = document.getElementById('apk_file');
+    var label = document.getElementById('apkFileName');
+    if (input && label) {
+        input.addEventListener('change', function () {
+            label.textContent = (input.files && input.files[0]) ? input.files[0].name + ' · ' + Math.round(input.files[0].size / 1048576 * 10) / 10 + ' Mo' : 'Aucun fichier sélectionné';
+        });
+    }
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (!window.confirm(form.getAttribute('data-confirm'))) { e.preventDefault(); }
+        });
+    });
+});
+</script>
+{% endblock %}

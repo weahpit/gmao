@@ -22,14 +22,14 @@ final class GestionDossiers
     public function assurerFiche(Dossier $d): void
     {
         if ($d->getFiche()) return;
-        $f=(new FicheIntervention())->setReference($d->getReference())->setSujet($d->getSujet())->setDescription($d->getDescription())->setDemandeur($d->getDemandeur())->setEquipement($d->getEquipement())->setCreatedAt(new \DateTimeImmutable())->setCreatedBy($d->getDemandeur());
+        $f=(new FicheIntervention())->setReference($d->getReference())->setSujet($d->getSujet())->setDescription($d->getDescription())->setDemandeur($d->getDemandeur())->setEquipement($d->getEquipement())->setMachine($d->getMachine())->setOrgane($d->getOrgane())->setCreatedAt(new \DateTimeImmutable())->setCreatedBy($d->getDemandeur());
         if ($d->getEquipement()) $f->setEquipementType($d->getEquipement()->getCodeEquipementType());
         $this->em->persist($f); $d->setFiche($f);
     }
     public function synchroniser(Dossier $d): void
     {
         $f=$d->getFiche(); if (!$f) return;
-        $f->setSujet($d->getSujet())->setDescription($d->getDescription())->setEquipement($d->getEquipement())->setCause($d->getCause())->setDateDebutPlanifie($d->getDebutPrevu()?\DateTime::createFromImmutable($d->getDebutPrevu()):null)->setDateFinPlanifie($d->getFinPrevue()?\DateTime::createFromImmutable($d->getFinPrevue()):null)->setDateDebutReel($d->getDebutReel()?\DateTime::createFromImmutable($d->getDebutReel()):null)->setDateFinReel($d->getFinReelle()?\DateTime::createFromImmutable($d->getFinReelle()):null);
+        $f->setSujet($d->getSujet())->setDescription($d->getDescription())->setEquipement($d->getEquipement())->setMachine($d->getMachine())->setOrgane($d->getOrgane())->setCause($d->getCause())->setDateDebutPlanifie($d->getDebutPrevu()?\DateTime::createFromImmutable($d->getDebutPrevu()):null)->setDateFinPlanifie($d->getFinPrevue()?\DateTime::createFromImmutable($d->getFinPrevue()):null)->setDateDebutReel($d->getDebutReel()?\DateTime::createFromImmutable($d->getDebutReel()):null)->setDateFinReel($d->getFinReelle()?\DateTime::createFromImmutable($d->getFinReelle()):null);
         if ($d->getEquipement()) $f->setEquipementType($d->getEquipement()->getCodeEquipementType());
         foreach ($f->getCodeTechnicien()->toArray() as $u) $f->removeCodeTechnicien($u);
         foreach ($d->getTechniciens() as $identifier) { $u=$this->em->getRepository(\App\Entity\User::class)->findOneBy(['email'=>$identifier]); if ($u) $f->addCodeTechnicien($u); }
@@ -58,7 +58,7 @@ final class GestionDossiers
         $d=$f->getId() ? $this->em->getRepository(Dossier::class)->findOneBy(['fiche'=>$f]) : null; if ($d) return $d;
         $reference=mb_substr($f->getReference()??'',0,50)?:'OT-'.strtoupper(substr(bin2hex(random_bytes(8)),0,12));
         if ($this->em->getRepository(Dossier::class)->findOneBy(['reference'=>$reference])) $reference=mb_substr($reference,0,35).'-'.strtoupper(bin2hex(random_bytes(6)));
-        $d=(new Dossier())->setFiche($f)->setReference($reference)->setSujet($f->getSujet()?:'Intervention')->setDescription($f->getDescription()??'')->setEquipement($f->getEquipement())->setDemandeur($f->getDemandeur()?:$auteur)->setStatut('ACCEPTEE');
+        $d=(new Dossier())->setFiche($f)->setReference($reference)->setSujet($f->getSujet()?:'Intervention')->setDescription($f->getDescription()??'')->setEquipement($f->getEquipement())->setMachine($f->getMachine())->setOrgane($f->getOrgane())->setDemandeur($f->getDemandeur()?:$auteur)->setStatut('ACCEPTEE');
         if ($f->getDateDebutPlanifie()) $d->setDebutPrevu(\DateTimeImmutable::createFromMutable($f->getDateDebutPlanifie()));
         if ($f->getDateFinPlanifie()) $d->setFinPrevue(\DateTimeImmutable::createFromMutable($f->getDateFinPlanifie()));
         if ($f->getDateDebutReel()) $d->setDebutReel(\DateTimeImmutable::createFromMutable($f->getDateDebutReel()));

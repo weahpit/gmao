@@ -82,7 +82,16 @@ class Groupe
 
     public function setCraetedAt(?\DateTimeInterface $craeted_at): static
     {
-        $this->craeted_at = $craeted_at;
+        // La colonne est mappée en DATETIME_MUTABLE : DBAL attend un DateTime.
+        // On accepte aussi un DateTimeImmutable (nouveaux formulaires, API)
+        // pour éviter l'erreur de conversion Doctrine au moment du flush.
+        if ($craeted_at instanceof \DateTime) {
+            $this->craeted_at = $craeted_at;
+        } elseif ($craeted_at !== null) {
+            $this->craeted_at = \DateTime::createFromInterface($craeted_at);
+        } else {
+            $this->craeted_at = null;
+        }
 
         return $this;
     }

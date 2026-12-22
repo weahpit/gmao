@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Service\Mobile\ApkManager;
 use App\Service\Security\CaptchaService;
 use App\Service\Security\TwoFactorAuthenticationService;
 use Psr\Log\LoggerInterface;
@@ -23,6 +24,7 @@ class SecurityController extends AbstractController
         private readonly TwoFactorAuthenticationService $twoFactor,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly LoggerInterface $logger,
+        private readonly ApkManager $apk,
     ) {
     }
 
@@ -44,6 +46,7 @@ class SecurityController extends AbstractController
             'last_username' => $lastUsername,
             'error' => $error,
             'captcha_question' => $challenge['question'],
+            'derniere_apk' => $this->apk->dernierePubliee(),
         ]);
     }
 

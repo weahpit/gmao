@@ -45,6 +45,16 @@ class FicheIntervention
     #[ORM\ManyToOne(inversedBy: 'ficheInterventions')]
     private ?Equipement $equipement = null;
 
+    /** Machine du parc machines ciblée (facultative, sans casser l'historique). */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'machine_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Equipement $machine = null;
+
+    /** Composant / organe ciblé (facultatif). */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'organe_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Organe $organe = null;
+
     #[ORM\ManyToOne(inversedBy: 'ficheInterventions')]
     private ?ZoneExploitation $zone = null;
 
@@ -183,6 +193,30 @@ class FicheIntervention
     public function setEquipement(?Equipement $equipement): static
     {
         $this->equipement = $equipement;
+
+        return $this;
+    }
+
+    public function getMachine(): ?Equipement
+    {
+        return $this->machine;
+    }
+
+    public function setMachine(?Equipement $machine): static
+    {
+        $this->machine = $machine;
+
+        return $this;
+    }
+
+    public function getOrgane(): ?Organe
+    {
+        return $this->organe;
+    }
+
+    public function setOrgane(?Organe $organe): static
+    {
+        $this->organe = $organe;
 
         return $this;
     }

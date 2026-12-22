@@ -1,0 +1,79 @@
+.apk-admin{--apk-forest:#163f2f;--apk-forest-2:#215a43;--apk-mint:#e8f4ee;--apk-gold:#c8953a;--apk-ink:#1e2b25;--apk-muted:#6f7f76;display:flex;flex-direction:column;gap:16px;max-width:1240px;margin:0 auto;padding:4px 4px 40px;color:var(--apk-ink)}
+.apk-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px 30px;border-radius:20px;background:radial-gradient(circle at 88% 12%,rgba(200,149,58,.22),transparent 30%),linear-gradient(125deg,#0f2f23 0%,#1d5740 60%,#2a7255 100%);color:#fff;box-shadow:0 18px 45px rgba(16,53,39,.22)}
+.apk-hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);background-size:20px 20px;opacity:.28;pointer-events:none}
+.apk-hero__text{position:relative;z-index:1;max-width:720px}
+.apk-kicker{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(255,255,255,.08);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.apk-kicker svg,.apk-hero__badge svg{width:15px;height:15px}
+.apk-hero h1{margin:10px 0 6px;font-size:2rem;font-weight:800;letter-spacing:-.03em;color:#fff}
+.apk-hero h1 span{color:#f2c777;font-weight:500}
+.apk-hero p{margin:0;color:#d7ebe0;font-size:.93rem;line-height:1.55}
+.apk-hero__badge{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-width:190px;padding:14px 18px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.1);backdrop-filter:blur(6px)}
+.apk-hero__badge>svg{width:28px;height:28px;color:#f2c777}
+.apk-hero__badge small{display:block;color:#c8e1d5;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em}
+.apk-hero__badge strong{font-size:1.35rem}
+.apk-alert{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;font-size:.9rem;font-weight:600;border:1px solid transparent}
+.apk-alert svg{width:18px;height:18px;flex:0 0 auto}
+.apk-alert--danger{background:#fbecea;border-color:#f0c9c4;color:#9b3e35}
+.apk-alert--success{background:#e8f6ee;border-color:#bfe3ce;color:#1f6547}
+.apk-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:16px}
+.apk-card{background:#fff;border:1px solid #e3ece6;border-radius:18px;padding:22px 24px;box-shadow:0 8px 26px rgba(25,65,47,.06)}
+.apk-card__head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
+.apk-eyebrow{display:block;margin-bottom:4px;color:var(--apk-gold);font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.apk-card h2{display:flex;align-items:center;gap:8px;margin:0;font-size:1.12rem;font-weight:800;color:var(--apk-forest)}
+.apk-card h2 svg{width:19px;height:19px;color:var(--apk-forest-2)}
+.apk-limit,.apk-count{padding:5px 10px;border-radius:999px;background:var(--apk-mint);color:var(--apk-forest-2);font-size:.72rem;font-weight:700;white-space:nowrap}
+.apk-form{display:flex;flex-direction:column;gap:14px}
+.apk-field{display:flex;flex-direction:column;gap:6px}
+.apk-field label{font-size:.8rem;font-weight:700;color:#32453b}
+.apk-field label .req{color:#c4493d}
+.apk-field input,.apk-field textarea{width:100%;border:1px solid #d8e4dc;border-radius:10px;padding:10px 12px;font-size:.9rem;color:var(--apk-ink);background:#fbfdfc;outline:none;transition:.15s border-color,.15s box-shadow}
+.apk-field input:focus,.apk-field textarea:focus{border-color:#3a8062;box-shadow:0 0 0 3px rgba(42,114,85,.12);background:#fff}
+.apk-field small{color:var(--apk-muted);font-size:.73rem}
+.apk-drop{position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;border:1.5px dashed #a9c9b8;border-radius:14px;background:linear-gradient(180deg,#f7fbf9,#eff8f3)}
+.apk-drop>svg{width:28px;height:28px;color:var(--apk-forest-2);flex:0 0 auto}
+.apk-drop>div{flex:1;min-width:180px}
+.apk-drop strong{display:block;font-size:.86rem;color:var(--apk-forest)}
+.apk-drop span{display:block;margin-top:2px;color:var(--apk-muted);font-size:.76rem;word-break:break-all}
+.apk-drop input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.apk-file-btn{cursor:pointer;padding:8px 13px;border-radius:9px;background:#fff;border:1px solid #c7dacf;color:var(--apk-forest);font-size:.78rem;font-weight:700}
+.apk-file-btn:hover{border-color:var(--apk-forest-2);color:var(--apk-forest-2)}
+.apk-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:11px;padding:11px 18px;font-size:.86rem;font-weight:800;cursor:pointer}
+.apk-btn svg{width:16px;height:16px}
+.apk-btn--primary{align-self:flex-start;background:linear-gradient(135deg,#1d5740,#2b7354);color:#fff;box-shadow:0 8px 18px rgba(31,90,66,.25)}
+.apk-btn--primary:hover{filter:brightness(1.06)}
+.apk-hint{display:flex;align-items:flex-start;gap:8px;margin:14px 0 0;color:var(--apk-muted);font-size:.74rem;line-height:1.5}
+.apk-hint svg{width:15px;height:15px;flex:0 0 auto;color:#3a8062;margin-top:1px}
+.apk-hint code{background:#f1f6f3;border-radius:4px;padding:1px 4px;font-size:.72rem}
+.apk-phone{padding:18px;border-radius:16px;background:radial-gradient(circle at 80% 10%,rgba(200,149,58,.18),transparent 35%),linear-gradient(150deg,#f8f3e9,#fff);border:1px solid #eadfca;text-align:center}
+.apk-phone__logo{font-weight:800;color:#693c28;font-size:1.05rem;margin-bottom:14px}
+.apk-phone__btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:9px;background:#693c28;color:#fff;font-size:.78rem;font-weight:700}
+.apk-phone__btn svg{width:14px;height:14px}
+.apk-phone small{display:block;margin-top:7px;color:#8a6650;font-size:.7rem}
+.apk-phone p{margin:9px 0 0;font-size:.74rem;color:#6e5b4a;white-space:pre-line}
+.apk-current{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.apk-current>div{padding:10px 12px;border-radius:10px;background:#f5f9f7;border:1px solid #e3ece6}
+.apk-current span{display:block;font-size:.68rem;color:var(--apk-muted);text-transform:uppercase;letter-spacing:.05em}
+.apk-current strong{font-size:.8rem;color:var(--apk-forest)}
+.apk-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 18px;text-align:center;color:var(--apk-muted);font-size:.82rem;border:1px dashed #c9dcd1;border-radius:14px;background:#f9fcfa}
+.apk-empty svg{width:30px;height:30px;color:#7ca793}
+.apk-empty strong{color:var(--apk-forest)}
+.apk-table-wrap{overflow-x:auto;border:1px solid #e4ede7;border-radius:12px}
+.apk-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.apk-table th{padding:10px 12px;background:#f1f7f4;color:#456054;font-size:.69rem;text-transform:uppercase;letter-spacing:.06em;text-align:left;white-space:nowrap}
+.apk-table td{padding:11px 12px;border-top:1px solid #edf3ef;vertical-align:middle}
+.apk-table td small{display:block;margin-top:2px;color:var(--apk-muted);font-size:.71rem}
+.apk-table code{font-size:.72rem;color:#4c6357;word-break:break-all}
+.apk-version{color:var(--apk-forest);font-size:.9rem}
+.apk-status{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:#eef2f0;color:#5c6e64;font-size:.7rem;font-weight:700;white-space:nowrap}
+.apk-status--live{background:#e4f5eb;color:#1d6a49}
+.apk-status svg{width:12px;height:12px}
+.apk-actions{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.apk-actions form{margin:0}
+.apk-icon-btn{display:inline-grid;place-items:center;width:31px;height:31px;border-radius:8px;border:1px solid #dbe7df;background:#fff;color:#466054;cursor:pointer;text-decoration:none}
+.apk-icon-btn svg{width:14px;height:14px}
+.apk-icon-btn:hover{border-color:#9fc3ae;color:var(--apk-forest)}
+.apk-icon-btn--go{color:#1f6f4d;border-color:#bfe0ce;background:#f1fbf5}
+.apk-icon-btn--danger{color:#a44238;border-color:#eccac5;background:#fdf5f4}
+.apk-none{padding:26px!important;text-align:center;color:var(--apk-muted)}
+@media(max-width:980px){.apk-grid{grid-template-columns:1fr}.apk-hero{flex-direction:column;align-items:flex-start}.apk-hero__badge{width:100%}}
+@media(max-width:560px){.apk-hero{padding:20px}.apk-hero h1{font-size:1.55rem}.apk-card{padding:18px}.apk-btn--primary{width:100%}.apk-current{grid-template-columns:1fr}}

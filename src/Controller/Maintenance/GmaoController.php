@@ -3,7 +3,7 @@ namespace App\Controller\Maintenance;
 
 use App\Entity\Gmao\{Dossier,Ligne,Reservation,ProfilEquipement,AchatLie,PlanEquipement};
 use App\Entity\{Equipement,User,DemandeAchat,AlerteAnomalie};
-use App\Entity\Maintenance\{FicheIntervention,PlanMaintenance,PlanMaintenanceOccurrence};
+use App\Entity\Maintenance\{FicheIntervention,Organe,PlanMaintenance,PlanMaintenanceOccurrence};
 use App\Service\Gmao\{AccesGmao,GestionDossiers,GestionPdr,ReglesWorkflow};
 use App\Services\PlanMaintenanceScheduler;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,6 +28,56 @@ final class GmaoController extends AbstractController
     private function texte(Request $r, string $champ, int $max=255, bool $requis=false): string { $s=trim((string)$r->request->get($champ,'')); if (mb_strlen($s)>$max || ($requis && $s==='')) throw new \DomainException('Champ « '.$champ.' » obligatoire ou trop long (maximum '.$max.').'); return $s; }
     private function erreur(\Throwable $e): void { if ($e instanceof \DomainException) $this->addFlash('danger',$e->getMessage()); else { $code=bin2hex(random_bytes(4)); $this->logger->error('GMAO '.$code.': '.$e->getMessage(),['exception'=>$e]); $this->addFlash('danger','Enregistrement impossible. Aucune opération partielle conservée. Référence technique : '.$code.' ; consultez les journaux du serveur.'); } }
     private function selection(string $class, string $id): mixed { if (!Uuid::isValid($id)) throw new \DomainException('Identifiant invalide.'); $e=$this->em->find($class,Uuid::fromString($id)); if (!$e) throw new \DomainException('Élément introuvable.'); return $e; }
+
+    /** Machines du parc machines proposées comme cible d'intervention. */
+    private function machinesParc(): array
+    {
+        return $this->em->getRepository(Equipement::class)->createQueryBuilder('e')
+            ->leftJoin('e.site','s')->addSelect('s')->leftJoin('e.atelier','a')->addSelect('a')
+            ->where('e.site IS NOT NULL OR e.atelier IS NOT NULL')
+            ->orderBy('e.nom','ASC')->setMaxResults(500)->getQuery()->getResult();
+    }
+
+    /** Composants / organes du parc machines, rattachés à leur machine. */
+    private function organesParc(): array
+    {
+        return $this->em->getRepository(Organe::class)->createQueryBuilder('o')
+            ->leftJoin('o.machine','m')->addSelect('m')->leftJoin('o.article','p')->addSelect('p')
+            ->where('o.actif = true')->orderBy('m.nom','ASC')->addOrderBy('o.code','ASC')
+            ->setMaxResults(1000)->getQuery()->getResult();
+    }
+
+    /** Articles / pièces PDR proposés comme cible ou pour réservation. */
+    private function articlesPdr(): array
+    {
+        return $this->em->getRepository(Equipement::class)->createQueryBuilder('e')
+            ->where('e.site IS NULL AND e.atelier IS NULL')
+            ->orderBy('e.code','ASC')->setMaxResults(500)->getQuery()->getResult();
+    }
+
+    /** @return array<string, mixed> */
+    private function cibleDepuisRequete(Dossier $d, Request $r): array
+    {
+        $machine = null; $organe = null; $eq = null;
+        $mid = trim((string)$r->request->get('machine',''));
+        if ($mid !== '') $machine = $this->selection(Equipement::class,$mid);
+        $oid = trim((string)$r->request->get('organe',''));
+        if ($oid !== '') $organe = $this->selection(Organe::class,$oid);
+        $eid = trim((string)$r->request->get('equipement',''));
+        if ($eid !== '') $eq = $this->selection(Equipement::class,$eid);
+        if ($eq && !$machine && ($eq->getSite() || $eq->getAtelier())) { $machine = $eq; $eq = null; }
+        if ($organe) {
+            if ($machine && (string)$organe->getMachine()?->getId() !== (string)$machine->getId()) {
+                throw new \DomainException('Le composant sélectionné n’appartient pas à la machine choisie.');
+            }
+            $machine = $machine ?: $organe->getMachine();
+        }
+        if (!$machine && !$organe && !$eq) {
+            throw new \DomainException('Sélectionnez une machine du parc, un composant ou une pièce PDR.');
+        }
+        $d->setMachine($machine)->setOrgane($organe)->setEquipement($eq);
+        return ['machine'=>$machine,'organe'=>$organe,'equipement'=>$eq];
+    }
 
     #[Route('', name: 'dashboard', methods: ['GET'])]
     public function dashboard(Request $r): Response
@@ -61,17 +111,29 @@ final class GmaoController extends AbstractController
     #[Route('/demande/nouvelle', name: 'nouvelle', methods: ['GET','POST'])]
     public function nouvelle(Request $r): Response
     {
-        $this->login(); $equipement=null; $eid=(string)$r->query->get('equipement',''); if ($eid!=='' && Uuid::isValid($eid)) $equipement=$this->em->find(Equipement::class,Uuid::fromString($eid));
+        $this->login();
+        $equipement=null; $machine=null; $organe=null;
+        $eid=(string)$r->query->get('equipement',''); if ($eid!=='' && Uuid::isValid($eid)) $equipement=$this->em->find(Equipement::class,Uuid::fromString($eid));
+        $mid=(string)$r->query->get('machine',''); if ($mid!=='' && Uuid::isValid($mid)) $machine=$this->em->find(Equipement::class,Uuid::fromString($mid));
+        $oid=(string)$r->query->get('organe',''); if ($oid!=='' && Uuid::isValid($oid)) $organe=$this->em->find(Organe::class,Uuid::fromString($oid));
+        if ($organe) $machine = $machine ?: $organe->getMachine();
+        if ($machine && $equipement && (string)$machine->getId() === (string)$equipement->getId()) $equipement = null;
         if ($r->isMethod('POST')) {
             $this->csrf($r,'gmao_nouvelle');
             try {
-                $eq=$this->selection(Equipement::class,(string)$r->request->get('equipement'));
                 $priorite=(string)$r->request->get('priorite','NORMALE'); if (!in_array($priorite,['BASSE','NORMALE','HAUTE','CRITIQUE'],true)) throw new \DomainException('Priorité invalide.');
-                $d=(new Dossier())->setReference('DI-'.date('Ymd').'-'.strtoupper(bin2hex(random_bytes(6))))->setSujet($this->texte($r,'sujet',255,true))->setDescription($this->texte($r,'description',10000,true))->setService($this->texte($r,'service'))->setEquipement($eq)->setPriorite($priorite)->setDemandeur($this->acces->auteur());
-                $this->em->persist($d); $this->gestion->trace($d,'Demande créée',$this->acces->auteur()); $this->em->flush(); return $this->redirectToRoute('gmao_detail',['id'=>$d->getId()]);
+                $d=(new Dossier())->setReference('DI-'.date('Ymd').'-'.strtoupper(bin2hex(random_bytes(6))))->setSujet($this->texte($r,'sujet',255,true))->setDescription($this->texte($r,'description',10000,true))->setService($this->texte($r,'service'))->setPriorite($priorite)->setDemandeur($this->acces->auteur());
+                $this->cibleDepuisRequete($d, $r);
+                $this->em->persist($d); $this->gestion->trace($d,'Demande créée',$this->acces->auteur(),['cible'=>$this->resumeCible($d)]); $this->em->flush(); return $this->redirectToRoute('gmao_detail',['id'=>$d->getId()]);
             } catch (\Throwable $e) { $this->erreur($e); }
         }
-        return $this->render('gmao/nouvelle.html.twig',['equipement'=>$equipement,'equipements'=>$this->em->getRepository(Equipement::class)->findBy([],['nom'=>'ASC'],300)]);
+        return $this->render('gmao/nouvelle.html.twig',['equipement'=>$equipement,'machine'=>$machine,'organe'=>$organe,'machines'=>$this->machinesParc(),'organes'=>$this->organesParc(),'articles'=>$this->articlesPdr(),'equipements'=>$this->em->getRepository(Equipement::class)->findBy([],['nom'=>'ASC'],300)]);
+    }
+
+    /** @return array<string, string> */
+    private function resumeCible(Dossier $d): array
+    {
+        return ['machine'=>$d->getMachine()?->getCode() ?? '', 'organe'=>$d->getOrgane()?->getCode() ?? '', 'piece'=>$d->getEquipement()?->getCode() ?? ''];
     }
 
     #[Route('/dossier/{id}', name: 'detail', methods: ['GET'])]
@@ -82,7 +144,7 @@ final class GmaoController extends AbstractController
         $reservations=$this->em->getRepository(Reservation::class)->findBy(['dossier'=>$d]); foreach ($reservations as $res) $cout+=$res->getCout();
         $achats=$this->em->getRepository(AchatLie::class)->findBy(['dossier'=>$d]);
         $tech=[]; if ($this->acces->responsable()) foreach ($this->em->getRepository(User::class)->findBy([],[],1000) as $u) if (in_array('ROLE_TECHNICIAN',$u->getRoles(),true) || in_array('ROLE_ADMIN',$u->getRoles(),true)) $tech[]=$u;
-        return $this->render('gmao/detail.html.twig',['d'=>$d,'groupes'=>$groupes,'reservations'=>$reservations,'achats'=>$achats,'cout'=>$cout,'minutes'=>$minutes,'techniciens'=>$tech,'responsable'=>$this->acces->responsable(),'modifiable'=>$this->acces->peutModifier($d),'magasin'=>$this->acces->magasin(),'transitions'=>ReglesWorkflow::TRANSITIONS[$d->getStatut()]??[],'statuts'=>Dossier::STATUTS,'equipements'=>$this->em->getRepository(Equipement::class)->findBy([],['nom'=>'ASC'],300)]);
+        return $this->render('gmao/detail.html.twig',['d'=>$d,'groupes'=>$groupes,'reservations'=>$reservations,'achats'=>$achats,'cout'=>$cout,'minutes'=>$minutes,'techniciens'=>$tech,'responsable'=>$this->acces->responsable(),'modifiable'=>$this->acces->peutModifier($d),'magasin'=>$this->acces->magasin(),'transitions'=>ReglesWorkflow::TRANSITIONS[$d->getStatut()]??[],'statuts'=>Dossier::STATUTS,'equipements'=>$this->em->getRepository(Equipement::class)->findBy([],['nom'=>'ASC'],300),'machines'=>$this->machinesParc(),'organes'=>$this->organesParc(),'articles'=>$this->articlesPdr()]);
     }
 
     #[Route('/dossier/{id}/action', name: 'action', methods: ['POST'])]
@@ -100,10 +162,10 @@ final class GmaoController extends AbstractController
                 if (!in_array($action,['planifier','parametres'],true) && !($action==='transition' && $this->acces->responsable())) $this->acces->exiger($this->acces->peutModifier($d));
                 if ($action==='transition') { $this->gestion->transition($d,$cible,$auteur,$this->texte($r,'motif',2000)); return; }
                 if ($action==='parametres') {
-                    $eq=$this->selection(Equipement::class,(string)$r->request->get('equipement'));
                     $type=(string)$r->request->get('type'); $priorite=(string)$r->request->get('priorite');
                     if (!in_array($type,['CORRECTIF','PREVENTIF','AMELIORATIF'],true) || !in_array($priorite,['BASSE','NORMALE','HAUTE','CRITIQUE'],true)) throw new \DomainException('Type ou priorité invalide.');
-                    $d->setEquipement($eq)->setType($type)->setPriorite($priorite); $this->gestion->synchroniser($d); $this->gestion->trace($d,'Équipement, type et priorité affectés',$auteur,['equipement'=>$eq->getCode(),'type'=>$type,'priorite'=>$priorite]); return;
+                    $this->cibleDepuisRequete($d, $r);
+                    $d->setType($type)->setPriorite($priorite); $this->gestion->synchroniser($d); $this->gestion->trace($d,'Cible, type et priorité affectés',$auteur,$this->resumeCible($d)+['type'=>$type,'priorite'=>$priorite]); return;
                 }
                 if ($action==='planifier') {
                     $debut=ReglesWorkflow::date((string)$r->request->get('debut')); $fin=ReglesWorkflow::date((string)$r->request->get('fin'));

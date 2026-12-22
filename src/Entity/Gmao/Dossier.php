@@ -1,5 +1,6 @@
 <?php
 namespace App\Entity\Gmao;
+use App\Entity\Maintenance\Organe;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
@@ -18,6 +19,14 @@ final class Dossier
     #[ORM\ManyToOne(targetEntity: \App\Entity\Equipement::class)]
     #[ORM\JoinColumn(name: 'equipement_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
     private ?\App\Entity\Equipement $equipement = null;
+    /** Machine du parc machines ciblée par l'intervention (facultative). */
+    #[ORM\ManyToOne(targetEntity: \App\Entity\Equipement::class)]
+    #[ORM\JoinColumn(name: 'machine_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?\App\Entity\Equipement $machine = null;
+    /** Composant / organe de la machine ciblé par l'intervention (facultatif). */
+    #[ORM\ManyToOne(targetEntity: Organe::class)]
+    #[ORM\JoinColumn(name: 'organe_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Organe $organe = null;
     #[ORM\OneToOne(targetEntity: \App\Entity\AlerteAnomalie::class)]
     #[ORM\JoinColumn(name: 'alerte_id', referencedColumnName: 'id', nullable: true, onDelete: 'RESTRICT')]
     private ?\App\Entity\AlerteAnomalie $alerte = null;
@@ -65,6 +74,12 @@ final class Dossier
     public function setFiche(?\App\Entity\Maintenance\FicheIntervention $value): self { $this->fiche = $value; return $this; }
     public function getEquipement(): ?\App\Entity\Equipement { return $this->equipement; }
     public function setEquipement(?\App\Entity\Equipement $value): self { $this->equipement = $value; return $this; }
+    public function getMachine(): ?\App\Entity\Equipement { return $this->machine; }
+    public function setMachine(?\App\Entity\Equipement $value): self { $this->machine = $value; return $this; }
+    public function getOrgane(): ?Organe { return $this->organe; }
+    public function setOrgane(?Organe $value): self { $this->organe = $value; return $this; }
+    /** Cible lisible : machine prioritaire, sinon équipement historique, sinon pièce PDR. */
+    public function getCiblePrincipale(): ?\App\Entity\Equipement { return $this->machine ?: $this->equipement; }
     public function getAlerte(): ?\App\Entity\AlerteAnomalie { return $this->alerte; }
     public function setAlerte(?\App\Entity\AlerteAnomalie $value): self { $this->alerte = $value; return $this; }
     public function getReference(): string { return $this->reference; }

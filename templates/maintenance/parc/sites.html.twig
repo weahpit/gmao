@@ -3,7 +3,8 @@
 {% block title %}Sites & ateliers — CITRAC GMAO{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}?v=144">
 {% endblock %}
 
 {% block breadcrumb %}
@@ -25,8 +26,10 @@
         <div class="parc-hero-actions"><a class="parc-btn" href="{{ path('parc_machines_index') }}"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Retour au parc</a></div>
     </section>
 
+    {% if not droits.ecrire %}<div class="parc-alerte">Votre rôle permet de consulter les sites et ateliers. La modification est réservée aux rôles coordonnateur d’usine, méthode et administrateur.</div>{% endif %}
     <div class="parc-form-grid">
         <div>
+            {% if droits.ecrire %}
             <section class="parc-card parc-section">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h2 class="mb-0"><i data-lucide="building-2" style="width:17px;height:17px;"></i> {{ editionSite ? 'Modifier le site' : 'Nouveau site' }}</h2>
@@ -46,6 +49,8 @@
                 </form>
             </section>
 
+            {% endif %}
+            {% if droits.ecrire %}
             <section class="parc-card parc-section" style="margin-top:14px;">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h2 class="mb-0"><i data-lucide="warehouse" style="width:17px;height:17px;"></i> {{ editionAtelier ? 'Modifier l’atelier' : 'Nouvel atelier' }}</h2>
@@ -67,6 +72,7 @@
                     <div class="d-flex justify-content-end mt-3"><button class="parc-btn sombre" type="submit" {{ sites is empty ? 'disabled' }}><i data-lucide="save" style="width:14px;height:14px;"></i> Enregistrer l’atelier</button></div>
                 </form>
             </section>
+            {% endif %}
         </div>
 
         <aside>

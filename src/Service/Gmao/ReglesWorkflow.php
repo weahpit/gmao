@@ -12,7 +12,7 @@ final class ReglesWorkflow
     {
         if (!in_array($cible, self::TRANSITIONS[$d->getStatut()] ?? [], true)) throw new \DomainException('Transition non autorisée.');
         if (in_array($cible, ['SUSPENDUE','REJETEE','EN_COURS'], true) && in_array($d->getStatut(), ['EN_COURS','DEMANDE','A_VALIDER'], true) && trim($motif)==='') throw new \DomainException('Un motif est obligatoire.');
-        if ($cible==='PLANIFIEE' && !$d->getEquipement()) throw new \DomainException('Affectez un équipement précis avant de planifier.');
+        if ($cible==='PLANIFIEE' && !$d->getMachine() && !$d->getOrgane() && !$d->getEquipement()) throw new \DomainException('Affectez une machine, un composant ou une pièce PDR avant de planifier.');
         if ($cible==='PLANIFIEE' && (!$d->getDebutPrevu() || !$d->getFinPrevue() || !$d->getTechniciens())) throw new \DomainException('Affectez au moins un technicien et une plage de dates avant de planifier.');
         if ($cible==='PLANIFIEE' && $d->getFinPrevue()<=$d->getDebutPrevu()) throw new \DomainException('La fin planifiée doit être postérieure au début.');
         if (in_array($cible,['A_VALIDER','CLOTUREE'], true) && trim($d->getCompteRendu())==='') throw new \DomainException('Le compte rendu est obligatoire.');

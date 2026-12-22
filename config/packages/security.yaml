@@ -82,6 +82,7 @@ security:
         ROLE_MAGASIN:              ROLE_USER
         ROLE_SAISIE_STOCK:        ROLE_USER
         ROLE_PDR:                        ROLE_USER
+        ROLE_METHODE:              ROLE_USER
         ROLE_TECHNICIAN:          ROLE_USER
         ROLE_VIGIL:                      ROLE_USER
         ROLE_LOGISTIQUE:           [ROLE_SAISIE_STOCK_FEVES, ROLE_USER]
@@ -152,6 +153,8 @@ security:
         # Conserver ici toutes les autres règles de votre installation.
         # 1) Routes PUBLIQUES (accessibles sans etre connecte)
         - { path: ^/Authentification, roles: PUBLIC_ACCESS }   # page de connexion web
+        # Téléchargement public de la dernière version de l'application Android publiée par l'admin.
+        - { path: ^/telechargement/apk, roles: PUBLIC_ACCESS }
         - { path: ^/api/login,        roles: PUBLIC_ACCESS }   # login JSON (app mobile)
         # Enregistrement de presence a une reunion : page PUBLIQUE, hors session.
         # Protegee par le jeton present dans l'URL (voir PresenceReunionController).

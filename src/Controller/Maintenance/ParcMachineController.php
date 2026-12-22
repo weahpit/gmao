@@ -47,6 +47,21 @@ final class ParcMachineController extends AbstractController
         $this->denyAccessUnlessGranted($ecriture ? 'IS_AUTHENTICATED_FULLY' : 'IS_AUTHENTICATED_REMEMBERED');
     }
 
+    /**
+     * Droits utiles aux vues : « ecrire » correspond ici à la modification
+     * d'une machine existante, « ajouter » à la création d'une nouvelle fiche.
+     *
+     * @return array<string, bool>
+     */
+    private function droitsParc(): array
+    {
+        $droits = $this->acces->droitsCourants();
+        $droits['ajouter'] = $this->acces->peutAjouterParc();
+        $droits['modifier'] = $this->acces->peutModifierParc();
+        $droits['ecrire'] = $droits['modifier'];
+        return $droits;
+    }
+
     private function csrf(Request $request, string $id): void
     {
         if (!$this->isCsrfTokenValid($id, (string) $request->request->get('_token'))) {
@@ -233,7 +248,7 @@ final class ParcMachineController extends AbstractController
             'criticiteId' => $criticiteId,
             'criticites' => $criticites,
             'stats' => ['machines' => (int) $toutes, 'organes' => $nbOrganes, 'documents' => $nbDocuments, 'critiques' => $critiques],
-            'droits' => $this->acces->droitsCourants(),
+            'droits' => $this->droitsParc(),
             'estAdmin' => $this->isGranted('ROLE_ADMIN'),
             'supprimerUrls' => $this->urlsSuppression($machines),
         ]);
@@ -326,7 +341,11 @@ final class ParcMachineController extends AbstractController
     public function formulaire(Request $request, ?string $id = null): Response
     {
         $this->securiser($request->isMethod('POST'));
-        $this->acces->exiger('ecrire');
+        if ($id !== null) {
+            $this->acces->exigerModifierParc();
+        } else {
+            $this->acces->exigerAjouterParc();
+        }
 
         $machine = $id ? $this->machine($id) : new Equipement();
         $sites = $this->em->getRepository(Site::class)->findBy(['actif' => true], ['nom' => 'ASC']);
@@ -531,7 +550,7 @@ final class ParcMachineController extends AbstractController
             'articles' => $articles,
             'qrImage' => $this->qr->dataUri($qrUrl, 420),
             'qrUrl' => $qrUrl,
-            'droits' => $this->acces->droitsCourants(),
+            'droits' => $this->droitsParc(),
             'sites' => $this->em->getRepository(Site::class)->findBy(['actif' => true], ['nom' => 'ASC']),
             'ateliers' => $this->em->getRepository(Atelier::class)->findBy(['actif' => true], ['nom' => 'ASC']),
             'estAdmin' => $this->isGranted('ROLE_ADMIN'),
@@ -544,7 +563,7 @@ final class ParcMachineController extends AbstractController
     public function organeEnregistrer(string $id, Request $request): Response
     {
         $this->securiser(true);
-        $this->acces->exiger('ecrire');
+        $this->acces->exigerModifierParc();
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
         $retour = ['id' => $id, '_fragment' => 'organes'];
@@ -624,7 +643,7 @@ final class ParcMachineController extends AbstractController
     public function pieceAjouter(string $id, Request $request): Response
     {
         $this->securiser(true);
-        $this->acces->exiger('ecrire');
+        $this->acces->exigerModifierParc();
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
         $retour = ['id' => $id, '_fragment' => 'organes'];
@@ -674,7 +693,7 @@ final class ParcMachineController extends AbstractController
     public function documentAjouter(string $id, Request $request): Response
     {
         $this->securiser(true);
-        $this->acces->exiger('ecrire');
+        $this->acces->exigerModifierParc();
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
         $retour = ['id' => $id, '_fragment' => 'documents'];
@@ -778,7 +797,7 @@ final class ParcMachineController extends AbstractController
     public function typologieEnregistrer(string $id, Request $request): Response
     {
         $this->securiser(true);
-        $this->acces->exiger('ecrire');
+        $this->acces->exigerModifierParc();
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
         $retour = ['id' => $id, '_fragment' => 'typologies'];
@@ -830,7 +849,7 @@ final class ParcMachineController extends AbstractController
     public function deplacerSite(string $id, Request $request): Response
     {
         $this->securiser(true);
-        $this->acces->exiger('ecrire');
+        $this->acces->exigerModifierParc();
         $machine = $this->machine($id);
         $this->csrf($request, 'parc_machine_' . $id);
         $retour = ['id' => $id];
@@ -1000,7 +1019,11 @@ final class ParcMachineController extends AbstractController
     public function sites(Request $request): Response
     {
         $this->securiser($request->isMethod('POST'));
-        $this->acces->exiger($request->isMethod('POST') ? 'ecrire' : 'consulter');
+        if ($request->isMethod('POST')) {
+            $this->acces->exigerModifierParc();
+        } else {
+            $this->acces->exiger('consulter');
+        }
 
         if ($request->isMethod('POST')) {
             $this->csrf($request, 'parc_sites');
@@ -1053,7 +1076,7 @@ final class ParcMachineController extends AbstractController
             'ateliers' => $this->em->getRepository(Atelier::class)->findBy([], ['nom' => 'ASC']),
             'editionSite' => $editionSite,
             'editionAtelier' => $editionAtelier,
-            'droits' => $this->acces->droitsCourants(),
+            'droits' => $this->droitsParc(),
         ]);
     }
 

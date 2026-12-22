@@ -30,6 +30,32 @@ final class AccesMenu
         'exporter' => 'Exporter',
     ];
 
+    /**
+     * Droits Parc machines accordés par défaut aux rôles métier.
+     * Ces droits s'ajoutent aux permissions explicites saisies dans la matrice
+     * d'administration, sans jamais retirer un droit déjà accordé.
+     */
+    public const PARC_ROLES_CONSULTATION = [
+        'ROLE_DG',
+        'ROLE_COORD_USINE',
+        'ROLE_METHODE',
+        'ROLE_TECHNICIAN',
+        'ROLE_RESPONSABLE_MAINTENANCE',
+    ];
+
+    public const PARC_ROLES_AJOUT = [
+        'ROLE_COORD_USINE',
+        'ROLE_METHODE',
+        'ROLE_TECHNICIAN',
+        'ROLE_RESPONSABLE_MAINTENANCE',
+    ];
+
+    public const PARC_ROLES_MODIFICATION = [
+        'ROLE_COORD_USINE',
+        'ROLE_METHODE',
+        'ROLE_RESPONSABLE_MAINTENANCE',
+    ];
+
     /** @var array<string, Menu|null> */
     private array $menusParRoute = [];
 
@@ -143,10 +169,25 @@ final class AccesMenu
             return $this->cacheDroits[$cle] = false;
         }
 
+        if ($this->estRouteParc($route)) {
+            switch ($droit) {
+                case 'consulter':
+                    return $this->cacheDroits[$cle] = $this->peutConsulterParc($route);
+                case 'ecrire':
+                    return $this->cacheDroits[$cle] = $this->peutAjouterParc($route) || $this->peutModifierParc($route);
+                case 'supprimer':
+                    // La suppression du parc reste réservée à l'administrateur.
+                    return $this->cacheDroits[$cle] = false;
+            }
+        }
+
         $menu = $this->menuCourant($route);
         // Une page qui n'est pas encore rattachée à un menu reste accessible :
         // cela évite de bloquer les anciens modules lors du déploiement.
         if (!$menu) {
+            if ($this->estRouteParc($route)) {
+                return $this->cacheDroits[$cle] = false;
+            }
             return $this->cacheDroits[$cle] = true;
         }
 
@@ -156,6 +197,94 @@ final class AccesMenu
         }
 
         return $this->cacheDroits[$cle] = $permission->peut($droit);
+    }
+
+    public function estRouteParc(?string $route = null): bool
+    {
+        $route ??= $this->routeCourante();
+        return $route !== null && str_starts_with((string) $route, 'parc_machines');
+    }
+
+    /**
+     * Rôles réellement portés par l'utilisateur (sans héritage), afin que
+     * ROLE_DG — qui hérite techniquement de ROLE_TECHNICIAN — conserve un
+     * accès en consultation seulement.
+     *
+     * @param list<string> $roles
+     */
+    private function aUnRoleDirect(array $roles): bool
+    {
+        $utilisateur = $this->utilisateur();
+        if (!$utilisateur) {
+            return false;
+        }
+        $directs = array_map('strtoupper', $utilisateur->getRoles());
+        foreach ($roles as $role) {
+            if (in_array(strtoupper($role), $directs, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function permissionExplicite(string $droit, ?string $route = null): bool
+    {
+        $menu = $this->menuCourant($route ?? $this->routeCourante());
+        if (!$menu) {
+            return false;
+        }
+        $permission = $this->permission($menu);
+        return $permission !== null && $permission->peut($droit);
+    }
+
+    public function peutConsulterParc(?string $route = null): bool
+    {
+        if ($this->estAdministrateur()) {
+            return true;
+        }
+        if (!$this->utilisateur()) {
+            return false;
+        }
+        return $this->aUnRoleDirect(self::PARC_ROLES_CONSULTATION)
+            || $this->permissionExplicite('consulter', $route);
+    }
+
+    public function peutAjouterParc(?string $route = null): bool
+    {
+        if ($this->estAdministrateur()) {
+            return true;
+        }
+        if (!$this->utilisateur()) {
+            return false;
+        }
+        return $this->aUnRoleDirect(self::PARC_ROLES_AJOUT)
+            || $this->permissionExplicite('ecrire', $route);
+    }
+
+    public function peutModifierParc(?string $route = null): bool
+    {
+        if ($this->estAdministrateur()) {
+            return true;
+        }
+        if (!$this->utilisateur()) {
+            return false;
+        }
+        return $this->aUnRoleDirect(self::PARC_ROLES_MODIFICATION)
+            || $this->permissionExplicite('ecrire', $route);
+    }
+
+    public function exigerAjouterParc(?string $route = null): void
+    {
+        if (!$this->peutAjouterParc($route)) {
+            throw new AccessDeniedException('Droit d’ajout non accordé à votre rôle sur le parc machines. Contactez un administrateur.');
+        }
+    }
+
+    public function exigerModifierParc(?string $route = null): void
+    {
+        if (!$this->peutModifierParc($route)) {
+            throw new AccessDeniedException('Droit de modification non accordé à votre rôle sur le parc machines. Contactez un administrateur.');
+        }
     }
 
     public function exiger(string $droit, ?string $route = null): void
@@ -175,6 +304,9 @@ final class AccesMenu
     {
         if ($this->estAdministrateur()) {
             return true;
+        }
+        if ($this->estRouteParc($menu->getClassnameMenu())) {
+            return $this->peutConsulterParc($menu->getClassnameMenu());
         }
         $permission = $this->permission($menu);
         return $permission !== null && $permission->peutConsulter();

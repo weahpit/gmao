@@ -3,7 +3,8 @@
 {% block title %}{{ machine.id ? 'Modifier' : 'Nouvelle' }} machine — CITRAC GMAO{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}?v=144">
 {% endblock %}
 
 {% block breadcrumb %}

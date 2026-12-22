@@ -3,7 +3,8 @@
 {% block title %}Parc machines — CITRAC GMAO{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}?v=144">
 {% endblock %}
 
 {% block breadcrumb %}
@@ -26,7 +27,7 @@
             <a class="parc-btn" href="{{ path('parc_machines_sites') }}"><i data-lucide="network" style="width:15px;height:15px;"></i> Sites & ateliers</a>
             {% if droits.imprimer %}<button type="button" class="parc-btn" data-bs-toggle="modal" data-bs-target="#etiquettesModal"><i data-lucide="tags" style="width:15px;height:15px;"></i> Étiquettes</button>{% endif %}
             {% if droits.exporter %}<a class="parc-btn" href="{{ path('parc_machines_export') }}"><i data-lucide="download" style="width:15px;height:15px;"></i> Exporter</a>{% endif %}
-            {% if droits.ecrire %}<a class="parc-btn plein" href="{{ path('parc_machines_new') }}"><i data-lucide="plus" style="width:15px;height:15px;"></i> Nouvelle machine</a>{% endif %}
+            {% if droits.ajouter %}<a class="parc-btn plein" href="{{ path('parc_machines_new') }}"><i data-lucide="plus" style="width:15px;height:15px;"></i> Nouvelle machine</a>{% endif %}
         </div>
     </section>
 
@@ -153,7 +154,7 @@
                 {% else %}
                     <div class="parc-empty">
                         <strong>Aucune machine ne correspond à cette vue.</strong>
-                        {% if droits.ecrire %}Créez une machine ou ajustez les filtres.{% else %}Ajustez les filtres ou demandez l’accès à un administrateur.{% endif %}
+                        {% if droits.ajouter %}Créez une machine ou ajustez les filtres.{% else %}Ajustez les filtres ou demandez l’accès à un administrateur.{% endif %}
                     </div>
                 {% endfor %}
             </div>

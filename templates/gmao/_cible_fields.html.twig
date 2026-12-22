@@ -1,0 +1,29 @@
+{# Sélection de la cible d'une intervention : machine du parc, composant / organe et/ou pièce PDR. #}
+{% set prefix = prefix|default('cible') %}
+<div class="gm-wide gm-cible-fields">
+    <label>Machine du parc machines
+        <select name="machine" id="{{ prefix }}_machine">
+            <option value="">— Aucune machine —</option>
+            {% for m in machines|default([]) %}
+                <option value="{{ m.id }}" {{ machine is defined and machine and machine.id == m.id ? 'selected' : '' }}>{{ m.code }} · {{ m.nom }}{% if m.site %} — {{ m.site.nom }}{% endif %}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>Composant / organe <small>(optionnel)</small>
+        <select name="organe" id="{{ prefix }}_organe">
+            <option value="">— Aucun composant —</option>
+            {% for o in organes|default([]) %}
+                <option value="{{ o.id }}" {{ organe is defined and organe and organe.id == o.id ? 'selected' : '' }}>{{ o.machine ? o.machine.code ~ ' · ' : '' }}{{ o.code }} · {{ o.nom }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>Pièce PDR / équipement <small>(optionnel)</small>
+        <select name="equipement" id="{{ prefix }}_equipement">
+            <option value="">— Aucune pièce PDR —</option>
+            {% for eq in articles|default(equipements|default([])) %}
+                <option value="{{ eq.id }}" {{ equipement is defined and equipement and equipement.id == eq.id ? 'selected' : '' }}>{{ eq.code }} · {{ eq.nom }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <small class="gm-muted">Vous pouvez cibler une machine, un composant et/ou une pièce PDR. Un composant doit appartenir à la machine choisie.</small>
+</div>

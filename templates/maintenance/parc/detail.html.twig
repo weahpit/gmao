@@ -3,7 +3,8 @@
 {% block title %}{{ machine.code }} · {{ machine.nom }} — CITRAC GMAO{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}">
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/maintenance/parc-machines.css') }}?v=144">
 {% endblock %}
 
 {% block breadcrumb %}
@@ -55,6 +56,7 @@
             <a href="#typologies"><i data-lucide="repeat-2" style="width:14px;height:14px;"></i> Typologies</a>
         </div>
         <div class="d-flex gap-2 flex-wrap">
+            <a class="parc-btn" href="{{ path('gmao_nouvelle', {machine: machine.id}) }}"><i data-lucide="wrench" style="width:14px;height:14px;"></i> Signaler une intervention</a>
             {% if droits.imprimer %}<a class="parc-btn" href="{{ path('parc_machines_etiquette', {id: machine.id}) }}"><i data-lucide="qr-code" style="width:14px;height:14px;"></i> Étiquette</a>{% endif %}
             {% if droits.ecrire and deplacerUrl %}<button type="button" class="parc-btn" data-bs-toggle="modal" data-bs-target="#deplacerMachineModal"><i data-lucide="move-right" style="width:14px;height:14px;"></i> Déplacer</button>{% endif %}
             {% if droits.ecrire %}<a class="parc-btn sombre" href="{{ path('parc_machines_edit', {id: machine.id}) }}"><i data-lucide="pencil" style="width:14px;height:14px;"></i> Modifier</a>{% endif %}
@@ -113,6 +115,7 @@
                             {% if organe.referenceConstructeur %}<span class="parc-chip">Réf. {{ organe.referenceConstructeur }}</span>{% endif %}
                             <span class="parc-chip">× {{ organe.quantite }}</span>
                             <div class="actions">
+                                <a class="parc-btn mini" href="{{ path('gmao_nouvelle', {machine: machine.id, organe: organe.id}) }}" title="Signaler une intervention sur ce composant"><i data-lucide="wrench" style="width:13px;height:13px;"></i></a>
                                 {% if droits.ecrire %}<button type="button" class="parc-btn mini" data-bs-toggle="collapse" data-bs-target="#editOrgane{{ organe.id }}" title="Modifier"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>{% endif %}
                                 {% if droits.supprimer %}
                                     <form method="post" data-ajax action="{{ path('parc_machines_organe_supprimer', {id: machine.id, organe: organe.id}) }}" data-confirm="Supprimer l’organe {{ organe.nom }} et ses liaisons PDR ?">
