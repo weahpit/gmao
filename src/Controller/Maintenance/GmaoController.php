@@ -309,18 +309,43 @@ final class GmaoController extends AbstractController
         if (!$this->isGranted('ROLE_ADMIN')) { throw $this->createAccessDeniedException('Suppression réservée à l’administrateur.'); }
         $d = $this->dossier($id);
         $this->csrf($r, 'gmao_supprimer_'.$d->getId());
+        $dossierId = $d->getId()->toRfc4122();
+        $reference = $d->getReference();
         $conn = $this->em->getConnection();
         $conn->beginTransaction();
         try {
-            foreach (['maintenance.gmao_ligne', 'maintenance.gmao_reservation', 'maintenance.gmao_achat_lie'] as $table) {
-                $conn->executeStatement('DELETE FROM '.$table.' WHERE dossier_id = ?', [$id]);
+            // Même contexte transactionnel que toutes les écritures GMAO : les triggers
+            // de synchronisation GMAO / fiche_intervention attendent ce marqueur.
+            $conn->executeStatement("SELECT set_config('citrac.gmao_interne','1',true)");
+
+            // Verrouiller le dossier pour éviter qu'une ligne ou réservation soit ajoutée pendant la purge.
+            $verrou = $conn->fetchOne('SELECT id FROM maintenance.gmao_dossier WHERE id = ? FOR UPDATE', [$dossierId]);
+            if (!$verrou) {
+                $conn->rollBack();
+                $this->em->clear();
+                $this->addFlash('warning', 'Cette demande a déjà été supprimée.');
+                return $this->redirectToRoute('gmao_dossiers');
             }
-            $conn->executeStatement("DELETE FROM public.citrac_alerte_interne WHERE reference_id = ? AND code LIKE 'GM_%'", [$id]);
-            $conn->executeStatement('DELETE FROM maintenance.gmao_dossier WHERE id = ?', [$id]);
+
+            // Supprimer les réservations et achats liés avant les lignes du dossier.
+            foreach (['maintenance.gmao_reservation', 'maintenance.gmao_achat_lie', 'maintenance.gmao_ligne'] as $table) {
+                if ($conn->fetchOne('SELECT to_regclass(?)', [$table])) {
+                    $conn->executeStatement('DELETE FROM '.$table.' WHERE dossier_id = ?', [$dossierId]);
+                }
+            }
+
+            // Les alertes internes sont optionnelles : ne pas faire échouer la suppression si la table n'existe pas.
+            if ($conn->fetchOne("SELECT to_regclass('public.citrac_alerte_interne')")) {
+                $conn->executeStatement("DELETE FROM public.citrac_alerte_interne WHERE reference_id = ? AND code LIKE 'GM_%'", [$dossierId]);
+            }
+
+            $conn->executeStatement('DELETE FROM maintenance.gmao_dossier WHERE id = ?', [$dossierId]);
             $conn->commit();
-            $this->addFlash('success', 'Demande supprimée définitivement.');
+            $this->em->clear();
+            $this->addFlash('success', 'Demande '.$reference.' supprimée définitivement.');
         } catch (\Throwable $e) {
             if ($conn->isTransactionActive()) { $conn->rollBack(); }
+            $this->em->clear();
             $this->erreur($e);
         }
         return $this->redirectToRoute('gmao_dossiers');
