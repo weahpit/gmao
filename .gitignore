@@ -17,3 +17,10 @@
 ###> symfony/asset-mapper ###
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+# Firebase Admin SDK
+/config/firebase/*.json
+
+# Configuration locale Symfony
+.env.local
+.env.*.local
