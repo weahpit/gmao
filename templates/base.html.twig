@@ -499,7 +499,7 @@
             </div>
         {% endif %}
 
-        {% if is_granted('ROLE_COURRIER')%}
+        {% if is_granted('ROLE_COURRIER') and (not is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_ADMIN') or is_granted('ROLE_DG')) %}
             <div class="nav-section">
                 <!-- DA avec sous-menu -->
                 <div class="nav-group">
@@ -519,7 +519,7 @@
                 </div>
             </div>
         {% endif %}
-        {% if is_granted('VISITES_CONSULTER') %}
+        {% if is_granted('VISITES_CONSULTER') and (not is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_ADMIN') or is_granted('ROLE_DG')) %}
             {# ----------------------------- VISITES ----------------------------- #}
             <div class="nav-section">
                 <div class="nav-group">

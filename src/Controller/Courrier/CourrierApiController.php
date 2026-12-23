@@ -26,7 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * pieces. Le circuit metier est celui du module web : meme numerotation
  * (ENT-AAAA-NNNN / SOR-AAAA-NNNN), memes regles de pieces jointes.
  *
- * Roles : ROLE_COURRIER (agent courrier), ROLE_ADMIN, ROLE_TECHNICIAN
+ * Roles : ROLE_COURRIER (agent courrier), ROLE_ADMIN, ROLE_DG, ROLE_PDR
  * et ROLE_DG (hierarchie Symfony). Un utilisateur disposant d'un autre role
  * peut tout de meme LIRE le registre ; il ne peut pas enregistrer.
  */
@@ -41,7 +41,7 @@ class CourrierApiController extends AbstractController
     ) {}
 
     /** Roles autorises a ENREGISTRER / MODIFIER un courrier. */
-    private const ROLES_GESTION = ['ROLE_COURRIER', 'ROLE_ADMIN', 'ROLE_TECHNICIAN', 'ROLE_DG', 'ROLE_PDR'];
+    private const ROLES_GESTION = ['ROLE_COURRIER', 'ROLE_ADMIN', 'ROLE_DG', 'ROLE_PDR'];
 
     // ------------------------------------------------------------------
     //  Referentiel de l'ecran mobile

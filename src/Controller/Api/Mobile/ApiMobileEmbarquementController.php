@@ -135,7 +135,7 @@ final class ApiMobileEmbarquementController extends AbstractController
             // Les champs joints peuvent être NULL : LOWER(NULL) ne remonte pas
             // d'erreur et ne correspond simplement pas. Les parenthèses sont
             // importantes pour ne pas mélanger ce OR avec le filtre de statut.
-            $qb->andWhere('(LOWER(d.numero_ot) LIKE :q OR LOWER(d.booking) LIKE :q OR LOWER(d.numero_bl) LIKE :q OR LOWER(cl.nom_client) LIKE :q OR LOWER(p.denomination) LIKE :q OR LOWER(pr.libelle) LIKE :q)')
+            $qb->andWhere('(LOWER(d.numero_ot) LIKE :q OR LOWER(d.booking) LIKE :q OR LOWER(d.numeroBl) LIKE :q OR LOWER(cl.nom_client) LIKE :q OR LOWER(p.denomination) LIKE :q OR LOWER(pr.libelle) LIKE :q)')
                 ->setParameter('q', '%' . mb_strtolower($q, 'UTF-8') . '%');
         }
 

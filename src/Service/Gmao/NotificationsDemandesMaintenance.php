@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Service\Notifications\{LiensEmailsNotifications,ProgrammationNotifications};
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use App\Service\Chat\NotificationPush;
 
 /**
  * Notifications des demandes d'intervention.
@@ -23,6 +24,7 @@ final class NotificationsDemandesMaintenance
         private readonly EntityManagerInterface $em,
         private readonly ProgrammationNotifications $mails,
         private readonly LoggerInterface $logger,
+        private readonly NotificationPush $push,
     ) {}
 
     public function notifier(Dossier $d, string $etape, string $titre, string $detail = ''): void
@@ -77,6 +79,8 @@ final class NotificationsDemandesMaintenance
                 ));
             }
             $this->em->flush();
+            $users=array_map(static fn(array $row)=>$row['user'],$destinataires);
+            $this->push->envoyer($users,'CITRAC GMAO — '.$titre,'Demande '.$reference.' · '.$titre,['type'=>'gmao','demande_id'=>(string)$d->getId(),'reference'=>(string)$reference,'titre'=>'CITRAC GMAO — '.$titre,'corps'=>'Demande '.$reference.' · '.$titre]);
         } catch (\Throwable $e) {
             $this->logger->warning('Notification demande maintenance non enregistrée : '.$e->getMessage(), ['demande' => $d->getReference()]);
         }

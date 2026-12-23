@@ -34,7 +34,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class ApiVisiteMobileController extends AbstractController
 {
     /** Roles autorises a enregistrer / faire sortir (identiques au courrier). */
-    private const ROLES_GESTION = ['ROLE_COURRIER', 'ROLE_VIGIL', 'ROLE_ADMIN', 'ROLE_TECHNICIAN', 'ROLE_DG', 'ROLE_PDR', 'ROLE_DL', 'ROLE_CHEF_SERVICE'];
+    private const ROLES_GESTION = ['ROLE_COURRIER', 'ROLE_VIGIL', 'ROLE_ADMIN', 'ROLE_DG', 'ROLE_PDR', 'ROLE_DL', 'ROLE_CHEF_SERVICE'];
     private const ROLES_CONSULTATION = [...self::ROLES_GESTION, 'ROLE_AQ', 'ROLE_RESP_AQ'];
 
     public function __construct(

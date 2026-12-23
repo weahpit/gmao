@@ -203,7 +203,7 @@ class CourrierMobileApiController extends AbstractController
 
     private function peutGerer(): bool
     {
-        foreach (['ROLE_COURRIER', 'ROLE_ADMIN', 'ROLE_TECHNICIAN', 'ROLE_DG', 'ROLE_PDR'] as $role) {
+        foreach (['ROLE_COURRIER', 'ROLE_ADMIN', 'ROLE_DG', 'ROLE_PDR'] as $role) {
             if ($this->isGranted($role)) {
                 return true;
             }

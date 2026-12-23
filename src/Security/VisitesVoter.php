@@ -10,7 +10,7 @@ final class VisitesVoter extends Voter
 {
     public const CONSULTER = 'VISITES_CONSULTER';
     public const GERER = 'VISITES_GERER';
-    public const GESTION = ['ROLE_COURRIER','ROLE_VIGIL','ROLE_ADMIN','ROLE_DG','ROLE_DL','ROLE_TECHNICIAN','ROLE_PDR','ROLE_CHEF_SERVICE'];
+    public const GESTION = ['ROLE_COURRIER','ROLE_VIGIL','ROLE_ADMIN','ROLE_DG','ROLE_DL','ROLE_PDR','ROLE_CHEF_SERVICE'];
     public const QUALITE = ['ROLE_AQ','ROLE_RESP_AQ'];
 
     protected function supports(string $attribute, mixed $subject): bool
